@@ -100,6 +100,10 @@ async def google_callback(request: Request, db: Session = Depends(db_session)):
             db.add(user)
         else:
             user.google_sub = sub
+            if user.password_hash is not None:
+                # Rejestracja hasłem nie potwierdza adresu, Google tak.
+                user.password_hash = None
+                auth.end_other_sessions(user)
         db.commit()
     usage.bump(db, user.id, "login_google")
     auth.login_user(request, user)

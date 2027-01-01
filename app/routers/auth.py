@@ -21,7 +21,8 @@ router = APIRouter()
 
 NICK_ERRORS = {
     "nick_length": f"Nick musi mieć od {players.NICK_MIN} do {players.NICK_MAX} znaków.",
-    "nick_chars": "Nick może zawierać litery, cyfry, spację, kropkę, myślnik i podkreślnik.",
+    "nick_chars": ("Nick może zawierać litery alfabetu łacińskiego (także polskie), "
+                   "cyfry, spację, kropkę, myślnik i podkreślnik."),
     "nick_taken": "Ten nick jest już zajęty — wybierz inny.",
     "privacy": "Zaakceptuj informację o prywatności, żeby założyć konto.",
 }

@@ -1,6 +1,5 @@
 """Gracze i nicki. Warstwa wolna od FastAPI: błędy zgłasza wyjątkami
 domenowymi, nigdy HTTPException."""
-import re
 import unicodedata
 
 from sqlalchemy import select
@@ -11,8 +10,6 @@ from ..models import Player
 
 NICK_MIN = 2
 NICK_MAX = 20
-# Litery (także polskie i inne), cyfry, spacja, podkreślnik, kropka, myślnik.
-_NICK_CHARS = re.compile(r"[\w .\-]+")
 
 
 class NickTaken(Exception):
@@ -20,8 +17,8 @@ class NickTaken(Exception):
 
 
 def clean_nick(nick: str) -> str:
-    """Nick tak, jak go zapisujemy: bez spacji na brzegach i podwójnych w środku."""
-    return " ".join(nick.split())
+    """Nick zapisany w NFC, bez spacji na brzegach i podwójnych w środku."""
+    return " ".join(unicodedata.normalize("NFC", nick).split())
 
 
 def nick_norm(nick: str) -> str:
@@ -37,7 +34,13 @@ def nick_problem(nick: str) -> str | None:
     cleaned = clean_nick(nick)
     if not NICK_MIN <= len(cleaned) <= NICK_MAX:
         return "nick_length"
-    if not _NICK_CHARS.fullmatch(cleaned):
+    if not all(
+        (char.isascii() and (char.isalnum() or char in " _.-"))
+        or (not char.isascii()
+            and unicodedata.category(char).startswith("L")
+            and unicodedata.name(char, "").startswith("LATIN "))
+        for char in cleaned
+    ):
         return "nick_chars"
     return None
 

@@ -28,6 +28,8 @@ class User(Base):
     google_sub: Mapped[str | None] = mapped_column(String, unique=True)
     # Wersja noty /prywatnosc zaakceptowana przy rejestracji albo wyborze nicku.
     privacy_version: Mapped[str | None] = mapped_column(String)
+    # Zmiana wersji wygasza podpisane ciasteczka z poprzednich sesji.
+    session_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 

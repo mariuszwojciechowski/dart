@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T08c — logowanie po review: bezpieczne sesje i nicki (5.2.0)
+
+- Przywrócono testy kont T06; Google przejmujące konto z hasłem kasuje hasło i wygasza inne sesje.
+- Dodano `session_version` z migracją; `/` i autoryzacja API korzystają ze wspólnego sprawdzania sesji.
+- Nicki normalizują się do NFC i przyjmują tylko litery łacińskie, cyfry ASCII oraz wskazane znaki.
+- Pełna suita: 159 passed; ręczne logowanie, wylogowanie i sesja po restarcie przeszły.
+
 ## 2027-01-01 — T08b — poprawki statystyk użycia (5.1.0)
 
 - `/usage` dla administratora pokazuje aktywność w 7 i 30 dni oraz dzienne agregaty z polskimi etykietami i liczbą osób.

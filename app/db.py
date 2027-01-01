@@ -79,6 +79,10 @@ def _migrate(engine) -> None:
     UPDATE w tym samym kroku). Bez Alembic.
     """
     with engine.begin() as conn:
+        user_columns = _columns(conn, "user")
+        if user_columns and "session_version" not in user_columns:
+            conn.execute(text(
+                'ALTER TABLE "user" ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0'))
         if _columns(conn, "usage_daily"):
             _usage_daily_unique(conn)
 

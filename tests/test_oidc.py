@@ -134,14 +134,40 @@ def test_second_login_matches_by_sub_even_if_email_changed(client, google, monke
     assert len(_rows(client)[0]) == 1
 
 
-def test_existing_password_account_gets_sub_and_keeps_player(client, google):
+def test_existing_password_account_gets_sub_and_drops_password(client, google):
     register(client, email=ALLOWED, nick="Ola")
     client.cookies.clear()
     assert _callback(client).headers["location"] == "/"
     users, players = _rows(client)
     assert len(users) == 1 and len(players) == 1
-    assert users[0].google_sub == "g-1" and users[0].password_hash
+    assert users[0].google_sub == "g-1" and users[0].password_hash is None
     assert client.get("/").status_code == 200       # ma gracza — bez /nick
+
+
+def test_google_takeover_expires_password_user_sessions(client, google):
+    register(client, email=ALLOWED, nick="Ola")
+    assert client.get("/").status_code == 200
+    old_cookie = client.cookies.get("session")
+
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    with TestClient(app, follow_redirects=False) as owner:
+        owner.session_factory = client.session_factory
+        assert _callback(owner).headers["location"] == "/"
+        users, players = _rows(owner)
+        assert len(users) == 1 and len(players) == 1
+        assert users[0].google_sub == "g-1" and users[0].password_hash is None
+        assert owner.get("/").status_code == 200
+
+    assert client.post("/api/usage/tab", json={"tab": "mecz"}).status_code == 401
+    client.cookies.set("session", old_cookie)
+    home = client.get("/")
+    assert home.status_code == 303 and home.headers["location"] == "/login"
+    client.cookies.clear()
+    password_login = client.post(
+        "/login", data={"email": ALLOWED, "password": "tajnehaslo1"})
+    assert password_login.headers["location"] == "/login?error=bad"
 
 
 def test_callback_denies_email_outside_allowlist(client, google):

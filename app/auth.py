@@ -155,6 +155,22 @@ def reset_failed_invite(ip: str) -> None:
 
 def login_user(request: Request, user: User) -> None:
     request.session["user_id"] = user.id
+    request.session["sv"] = user.session_version
+
+
+def user_from_session(request: Request, db: Session) -> User | None:
+    """Zwraca użytkownika z ważnej sesji i czyści ciasteczko, gdy jest nieważne."""
+    user_id = request.session.get("user_id")
+    user = db.get(User, user_id) if user_id is not None else None
+    if user is None or request.session.get("sv", 0) != user.session_version:
+        request.session.clear()
+        return None
+    return user
+
+
+def end_other_sessions(user: User) -> None:
+    """Unieważnia inne ciasteczka; wywołujący zapisuje zmianę w bazie."""
+    user.session_version += 1
 
 
 def logout_user(request: Request) -> None:
@@ -167,11 +183,7 @@ def current_user(request: Request, db: Session = Depends(db_session)) -> User:
     Rzuca 401 — dla stron HTML globalny handler w main.py zamienia to na
     przekierowanie na /login.
     """
-    user_id = request.session.get("user_id")
-    if user_id is None:
-        raise HTTPException(401, "Nie zalogowano")
-    user = db.get(User, user_id)
-    if user is None:                     # konto skasowane, a ciasteczko zostało
-        request.session.clear()
+    user = user_from_session(request, db)
+    if user is None:
         raise HTTPException(401, "Nie zalogowano")
     return user

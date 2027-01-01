@@ -13,11 +13,7 @@ Lokalne testy działają (właściciel, 2027-01-01): na Macu z Intelem bcrypt
 tylko z gotowej paczki — `.venv/bin/pip install --only-binary bcrypt -e . pytest httpx`,
 potem `.venv/bin/python -m pytest -q`. Bez zielonego wyniku nie wolno pushować.
 
-Poprawki po review T04–T08 (2027-01-01) — **przed T09.1**, po kolei:
-
-| Karta | Zakres | Implementuje |
-|---|---|---|
-| [T08c](tasks/T08c.md) | przywrócone testy kont z T06, Google kasuje cudze hasło i sesje (`session_version`), nicki tylko łacińskie | Sonnet 5.5 high |
+Poprawki po review T04–T08 zakończone; szczegóły T08c są w [DONE.md](DONE.md).
 
 ## Dwa tory (decyzja G8)
 
@@ -44,7 +40,7 @@ python3.12 -m venv .venv
 
 | Etap | Tor A — `main` | Tor B — `silniki` |
 |---|---|---|
-| 1 | T08c → T09.1 → T11.1 | T12 → T13 |
+| 1 | T09.1 → T11.1 | T12 → T13 |
 | | **czeka:** T14.1 rusza, gdy T12 i T13 są na `main` | |
 | 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 → T17.1 → T17.2 |
 | | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |

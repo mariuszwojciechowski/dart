@@ -98,7 +98,7 @@ Porównaj ją ze sobą:
   Jedyny wyjątek: licznik offline X01 `static/x01-offline.js` (karta T15b.1),
   sprawdzany tymi samymi przypadkami `tests/x01_cases.json` co Python.
 - **Nie ruszaj po ich kartach:** `deploy/` i workflow CI (po T02),
-  `app/middleware.py` (po T04), `app/auth.py` i logowanie (po T06).
+  `app/middleware.py` (po T04), `app/auth.py` i logowanie (po T06 i T08c).
   Migracje bazy tylko addytywne (`db.py:_migrate()`, jak w fit).
 - **Tylko język polski** w interfejsie, teksty wprost w szablonach, bez
   i18n. Nazwy w kodzie po angielsku, komentarze po polsku (jak w fit).
@@ -122,7 +122,7 @@ Porównaj ją ze sobą:
 
 **Nota `/prywatnosc` musi być zgodna z kodem.** Karta, która uruchamia funkcję oznaczoną w nocie `(wkrótce)`, zdejmuje znacznik w tym samym commicie. Nowe dane, nowy odbiorca albo nowy cel = zmiana treści + nowa `PRIVACY_VERSION` (data).
 
-Auth per request: route z danymi wymaga auth.current_user; wyjątek / sprawdza sesję sam dla health checku deploy.sh. Dane gry wskazują player_id, nigdy user_id.
+Auth per request: route z danymi wymaga `auth.current_user`; wyjątek `/` sprawdza sesję sam dla health checku `deploy.sh`. Sesja to `user_id` + `sv`; `auth.user_from_session` jest jedynym miejscem, które ją czyta; `auth.end_other_sessions` wylogowuje wszystkie inne przeglądarki (użyć przy zmianie hasła, usunięciu konta — T09.4). Dane gry wskazują `player_id`, nigdy `user_id`.
 
 Cała aplikacja to app/templates/app.html — nowe funkcje lądują w zakładkach i działają przez /api/*. Strony server-rendered są tylko dla logowania, /nick, /prywatnosc i /usage.
 
@@ -130,4 +130,4 @@ Krok „Statystyki" w każdej karcie: nowe zdarzenia do usage.EVENTS i usage.bum
 
 ## Stan bieżący
 
-Fazy 0a i 0b zakończone (2027-01-01, 5.0.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07) i `/usage` (T08). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Prace idą dwoma torami (G8): A na `main` — T08c (poprawki po review, T08b zrobiona), potem T09.1, T11.1; B na gałęzi `silniki` — T12, T13. Pierwsze do napisania są karty T12 (partia K1) i T13 (K2); tory, etapy i partie w [TODO.md](TODO.md).
+Fazy 0a i 0b zakończone (2027-01-01, 5.2.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07), `/usage` (T08) i poprawkami kont po review (T08c). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Prace idą dwoma torami (G8): A na `main` — T09.1, potem T11.1; B na gałęzi `silniki` — T12, T13. Pierwsze do napisania są karty T12 (partia K1) i T13 (K2); tory, etapy i partie w [TODO.md](TODO.md).

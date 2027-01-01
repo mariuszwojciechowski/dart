@@ -92,3 +92,17 @@ def test_models_have_columns_for_later_cards():
     assert {"id", "nick", "nick_norm", "user_id", "created_by_user_id", "avatar_version",
             "prefs", "merged_into_player_id", "created_at",
             "deleted_at"} <= set(Player.__table__.c.keys())
+
+
+@pytest.mark.parametrize("nick", ["Аla", "Ωla", "Al\u200b a", "Al١"])
+def test_nick_problem_rejects_non_latin_and_invisible_characters(nick):
+    assert players.nick_problem(nick) == "nick_chars"
+
+
+@pytest.mark.parametrize("nick", ["Zoë", "José", "Müller", "Łukasz 2"])
+def test_nick_problem_accepts_latin_letters_and_polish(nick):
+    assert players.nick_problem(nick) is None
+
+
+def test_clean_nick_normalizes_to_nfc():
+    assert players.clean_nick("a\u0328la") == "\u0105la"
