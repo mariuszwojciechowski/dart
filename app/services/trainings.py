@@ -53,6 +53,64 @@ def _remaining(game: str, state) -> int | None:
     return None
 
 
+def _inner(game: str, state):
+    """Stan X01 w grze liczącej w dół: cały stan (x01_solo) albo bieżąca próba (checkout)."""
+    return state.match if game == "checkout" else state
+
+
+def _describe(game: str, state, dart: x01.Dart) -> tuple[int, bool, int]:
+    """(punkty, bust, lotki wizyty przed rzutem) lotki w X01 solo i checkout — jak w meczu (T14.4).
+    Bust i zamknięcie bierzemy ze stanu X01 po rzucie; przy końcu próby checkout stan `after`
+    silnika to już nowa próba, więc liczymy `throw_dart` na bieżącej próbie."""
+    before = _inner(game, state)
+    after = x01.throw_dart(before, dart)
+    remaining = before.scores[0]
+    if after.last_bust:
+        points = 0
+    elif after.last_checkout:
+        points = remaining
+    else:
+        points = remaining - after.scores[0]
+    return points, after.last_bust, before.visit_darts
+
+
+def reannotate_training(db: Session, session: TrainingSession) -> int:
+    """Liczy od nowa punkty, bust, wizytę i numer lotki w sesji X01 solo / checkout (T17.4).
+    Zmienia tylko wiersze z innymi wartościami; zwraca liczbę zmienionych."""
+    if session.game not in INFERRED_GAMES:
+        return 0
+    rows = _rows(db, session.id)
+    engine = training.GAMES[session.game]
+    state = engine.start(json.loads(session.config), session.seed)
+    wanted: list[list] = []                          # [points, is_bust, visit_no, dart_no]
+    visit_no = 0
+    for row in rows:
+        points, bust, visit_darts = _describe(session.game, state, x01.Dart(row.seg, row.ring))
+        if visit_darts == 0:
+            visit_no += 1
+        wanted.append([points, bust, visit_no, visit_darts + 1])
+        if bust:
+            for earlier in reversed(wanted[:-1]):
+                if earlier[2] != visit_no:
+                    break
+                earlier[0], earlier[1] = 0, True
+        state = engine.apply(state, x01.Dart(row.seg, row.ring))
+    changed = 0
+    for row, (points, bust, visit, dart_no) in zip(rows, wanted):
+        if (row.points, row.is_bust, row.visit_no, row.dart_no) != (points, bust, visit, dart_no):
+            row.points, row.is_bust, row.visit_no, row.dart_no = points, bust, visit, dart_no
+            changed += 1
+    return changed
+
+
+def reannotate_all(db: Session) -> int:
+    """Start aplikacji: naprawa lotek już zapisanych (T17.4); drugi start niczego nie zmienia."""
+    total = 0
+    for session in db.scalars(select(TrainingSession).where(TrainingSession.game.in_(INFERRED_GAMES))):
+        total += reannotate_training(db, session)
+    return total
+
+
 def create_training(db: Session, client_id: str, player_id: int, set_id: int, game: str,
                     config: dict | None, user_id: int) -> tuple[TrainingSession, bool]:
     existing = db.scalar(select(TrainingSession).where(TrainingSession.client_id == client_id))
@@ -138,14 +196,25 @@ def add_dart(db: Session, session: TrainingSession, *, seg: int, ring: str, clie
     remaining = _remaining(session.game, state)
     if not _claim_seq(db, session, client_seq):
         return _dart_retry(db, session, client_seq, seg, ring)
-    number = len(rows)
+    if session.game in INFERRED_GAMES:              # bust i koniec próby kończą wizytę wcześniej
+        points, bust, visit_darts = _describe(session.game, state, dart)
+        visit_no = (rows[-1].visit_no if rows else 0) + (0 if visit_darts else 1)
+        dart_no = visit_darts + 1
+        if bust:                                    # bust zeruje wcześniejsze lotki tej wizyty
+            for earlier in reversed(rows):
+                if earlier.visit_no != visit_no:
+                    break
+                earlier.points, earlier.is_bust = 0, True
+    else:
+        number = len(rows)
+        points, bust, visit_no, dart_no = dart.points, False, number // 3 + 1, number % 3 + 1
     db.add(Dart(training_id=session.id, player_id=session.player_id, seat=None,
-                set_id=session.set_id, visit_no=number // 3 + 1, dart_no=number % 3 + 1,
-                seg=dart.seg, ring=dart.ring, points=dart.points,
+                set_id=session.set_id, visit_no=visit_no, dart_no=dart_no,
+                seg=dart.seg, ring=dart.ring, points=points,
                 target_seg=target.seg if target else None,
                 target_ring=target.ring if target else None,
                 target_inferred=target is not None and session.game in INFERRED_GAMES,
-                is_bust=False, remaining_before=remaining, input_mode=input_mode,
+                is_bust=bust, remaining_before=remaining, input_mode=input_mode,
                 client_seq=client_seq, entered_by_user_id=user_id))
     events = {"training_dart": 1}
     after = engine.apply(state, dart)
@@ -172,6 +241,8 @@ def undo_last_dart(db: Session, session: TrainingSession, *, client_seq: int) ->
     if not _claim_seq(db, session, client_seq):
         return _command_retry()
     db.delete(rows[-1])
+    db.flush()
+    reannotate_training(db, session)                # cofnięty bust nie może zostawić wyzerowanej wizyty
     if session.status == "finished":                 # decyzja P2: wraca do gry
         session.status = "in_progress"
         session.summary = None

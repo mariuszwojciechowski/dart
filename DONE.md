@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.4 — lotki treningu X01 solo i checkout: punkty, bust, wizyta (19.3.3)
+
+- `trainings.add_dart` dla `x01_solo` i `checkout` liczy `points`, `is_bust`, `visit_no` i `dart_no` jak mecz: bust i zamknięcie ze stanu X01 (w checkout — bieżąca próba), bust zeruje wcześniejsze lotki wizyty, bust i koniec próby kończą wizytę.
+- `reannotate_training` / `reannotate_all`: naprawa lotek już zapisanych, wołana przy starcie aplikacji (`lifespan`, po `ensure_default_sets`); zmienia tylko różniące się wiersze, drugi start nic nie zmienia.
+- Poza kartą: cofnięcie lotki w tych grach też liczy pola od nowa (inaczej cofnięty bust zostawiał wizytę wyzerowaną); test `test_undo_of_bust_restores_visit`.
+- Testy: `tests/test_training_darts.py` (przypadki 1–7 z karty + cofnięcie bustu); zakres 51 passed. Pełnej suity nie uruchamiano.
+
 ## 2027-01-01 — T15.4 — kolejka lotek nie gubi lotek (19.3.2)
 
 - `mgPump`: sieć, 5xx, 408 i 429 zostawiają kolejkę i pokazują „Nie zapisano: N — Ponów"; 401 też, z komunikatem „Sesja wygasła — zaloguj się w nowej karcie, lotki czekają"; `seq_gap`/`seq_conflict`/`match_closed` odświeżają stan z serwera; inny 4xx zdejmuje tylko to polecenie i kolejka idzie dalej.

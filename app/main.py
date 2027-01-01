@@ -16,7 +16,7 @@ from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeade
 from .routers import auth as auth_router
 from .routers import home, nick, oidc, players_api, privacy, pwa, usage as usage_router
 from .routers import matches_api, sets_api, trainings_api
-from .services import sets
+from .services import sets, trainings
 from .services.usage import purge_old
 
 
@@ -51,6 +51,8 @@ async def lifespan(_app: FastAPI):
     try:
         purge_old(db)
         sets.ensure_default_sets(db)
+        db.commit()
+        trainings.reannotate_all(db)          # T17.4: popraw lotki X01 zapisane przed poprawką
         db.commit()
     finally:
         db.close()
