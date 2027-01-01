@@ -89,6 +89,8 @@ Porównaj ją ze sobą:
 
 Auth per request: route z danymi wymaga auth.current_user; wyjątek / sprawdza sesję sam dla health checku deploy.sh. Dane gry wskazują player_id, nigdy user_id.
 
+Cała aplikacja to app/templates/app.html — nowe funkcje lądują w zakładkach i działają przez /api/*. Strony server-rendered są tylko dla logowania, /nick, /prywatnosc i /usage.
+
 ## Stan bieżący
 
 Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. T04: nagłówki bezpieczeństwa, CSRF, filtr Host (`app/middleware.py`) — aktywne na produkcji. T05: nota `/prywatnosc` (`PRIVACY_VERSION` w `config.py`). Następne: T06–T08 (faza 0b).

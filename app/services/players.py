@@ -63,3 +63,12 @@ def create_player(db: Session, nick: str, *, user_id: int | None,
         db.rollback()
         raise NickTaken(nick) from exc
     return player
+
+
+def initials(nick: str) -> str:
+    """Inicjały do kółka awatara: pierwsze litery dwóch pierwszych słów,
+    a przy jednym słowie — dwie pierwsze litery. Wielkie litery."""
+    words = clean_nick(nick).split()
+    if len(words) >= 2:
+        return (words[0][0] + words[1][0]).upper()
+    return words[0][:2].upper()

@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T07 — powłoka aplikacji i PWA (4.0.0)
+
+- Główny szablon aplikacji z pięcioma zakładkami, nickiem i inicjałami.
+- Manifest, service worker i ikony PWA.
+- Testów lokalnych nie uruchomiono; zależności T06 nie są kompletne w venv.
+
 ## 2027-01-01 — T06b — logowanie Google i wybór nicku (3.0.0)
 
 - Logowanie Google OIDC z allowlistą lub limitem otwartych kont.

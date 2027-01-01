@@ -10,8 +10,7 @@ Jedyne źródło prawdy: plik [VERSION](VERSION) w korzeniu repo, format `X.Y.Z`
 (bez prefiksu `v`, bez znaku nowej linii poza jednym `\n` na końcu).
 
 `app/config.py` czyta `VERSION` do `APP_VERSION`, `app/routers/home.py`
-przekazuje ją do `app/templates/soon.html`, stopka pokazuje `vX.Y.Z`. Od T07
-wersję pokazuje główny szablon aplikacji — T07 aktualizuje ten akapit.
+przekazuje ją do `app/templates/app.html`, gdzie stopka pokazuje `vX.Y.Z`.
 
 Żeby podnieść wersję: **edytuj tylko plik `VERSION`.** Nie trzeba nic więcej
 zmieniać w kodzie.

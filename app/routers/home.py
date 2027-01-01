@@ -25,4 +25,5 @@ def home(request: Request, db: Session = Depends(db_session)):
     if player is None:                  # konto Google bez nicku
         return RedirectResponse("/nick", status_code=303)
     return templates.TemplateResponse(
-        request, "soon.html", {"app_version": APP_VERSION, "nick": player.nick})
+        request, "app.html", {"app_version": APP_VERSION, "nick": player.nick,
+                                 "initials": players.initials(player.nick)})

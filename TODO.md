@@ -15,7 +15,6 @@ Faza 0a (T01–T03) zakończona 2027-01-01 — [DONE.md](DONE.md).
 | Karta | Zakres | Model (rekomendacja) |
 |---|---|---|
 | [T06](tasks/T06.md) | konta z hasłem, `User` + `Player` z nickiem, `/` za logowaniem | Sonnet 5.5 high |
-| [T07](tasks/T07.md) | powłoka `app.html` (5 zakładek) + PWA i ikony | Haiku 5.5 medium |
 | [T08](tasks/T08.md) | `/usage` (statystyki użycia, admin) | Sonnet 5.5 medium |
 
 Każda karta w osobnej sesji, po kolei (każda zmienia `main.py`). Testy

@@ -12,7 +12,7 @@ from .db import init_db
 from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
 from .routers import auth as auth_router
-from .routers import home, nick, oidc, privacy
+from .routers import home, nick, oidc, privacy, pwa
 
 
 def install_hardening(app: FastAPI, *, debug: bool, allowed_hosts: list[str],
@@ -62,6 +62,7 @@ app.include_router(privacy.router)
 app.include_router(auth_router.router)
 app.include_router(oidc.router)
 app.include_router(nick.router)
+app.include_router(pwa.router)
 
 
 # 401 z current_user na stronie HTML → redirect na /login (przeglądarka).

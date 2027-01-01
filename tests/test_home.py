@@ -59,16 +59,47 @@ def test_account_without_player_goes_to_nick_screen(client):
     assert r.status_code == 303 and r.headers["location"] == "/nick"
 
 
-def test_home_shows_nick_and_logout(page):
-    assert "Zalogowano jako <strong>Ala</strong>" in page
+TABS = [("mecz", "Mecz"), ("trening", "Trening"), ("statystyki", "Statystyki"),
+        ("gracze", "Gracze"), ("turniej", "Turniej")]
+
+
+def test_app_shell_has_five_tabs(page):
+    for tab, label in TABS:
+        assert f'id="tab-{tab}"' in page, tab
+        assert f'<a href="#{tab}" data-tab="{tab}">{label}</a>' in page, tab
+
+
+def test_tournament_tab_is_a_stub(page):
+    section = page.split('id="tab-turniej"', 1)[1].split("</section>", 1)[0]
+    assert "po MVP" in section
+
+
+def test_header_shows_initials_nick_and_logout(page):
+    assert '<span class="avatar" aria-hidden="true">AL</span>' in page   # nick „Ala"
+    assert "<span>Ala</span>" in page
     assert '<form method="post" action="/logout">' in page
 
 
-def test_home_says_what_it_is(page):
+def test_app_shell_basics(page):
     assert "<title>Dart Krasnal</title>" in page
-    assert "<h1>Dart Krasnal</h1>" in page
     assert 'lang="pl"' in page
+    assert 'src="/static/logo.svg"' in page
+    assert re.search(r'<img [^>]*alt="[^"]+"', page), "logo musi mieć tekst alternatywny"
+    assert 'href="/prywatnosc"' in page
 
+
+def test_app_shell_is_installable(page):
+    assert '<link rel="manifest" href="/manifest.webmanifest">' in page
+    assert '<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">' in page
+    assert '<meta name="apple-mobile-web-app-capable" content="yes">' in page
+    assert '<meta name="apple-mobile-web-app-title" content="Dart">' in page
+    assert 'navigator.serviceWorker.register("/sw.js"' in page
+
+
+def test_app_shell_has_no_external_resources(page):
+    assert "http://" not in page
+    assert re.findall(r'(?:src|href)="(https://[^"]*)"', page) == ["https://krasnal.cc"]
+    assert re.findall(r"<script[^>]*\bsrc=", page) == []     # tylko skrypt w szablonie
 
 def test_home_shows_version(page):
     assert f"v{APP_VERSION}" in page
@@ -79,18 +110,6 @@ def test_home_uses_dartboard_palette(page):
     for color in PALETTE:
         assert color.lower() in t, color
     assert '<meta name="theme-color" content="#141414">' in t
-
-
-def test_home_shows_logo_and_links_to_privacy(page):
-    assert 'src="/static/logo.svg"' in page
-    assert re.search(r'<img [^>]*alt="[^"]+"', page), "logo musi mieć tekst alternatywny"
-    assert 'href="/prywatnosc"' in page
-
-
-def test_home_has_no_external_resources_and_no_js(page):
-    assert "<script" not in page.lower()
-    assert "http://" not in page
-    assert re.findall(r'(?:src|href)="(https://[^"]*)"', page) == ["https://krasnal.cc"]
 
 
 def test_logo_is_public_svg():
