@@ -133,3 +133,10 @@ def test_logout_clears_shell_cache(client):
     """T17.5: wylogowanie czyści kopię powłoki z cache przeglądarki."""
     register(client)
     assert 'caches.delete("dart-shell")' in client.get("/").text
+
+
+def test_header_logo_links_to_match_and_avatar_to_training(page):
+    """T07.1: logo → #mecz, własny awatar → #trening."""
+    assert re.search(r'<a href="#mecz"[^>]*><img src="/static/logo.svg"', page)
+    m = re.search(r'<a href="#trening"[^>]*>(.*?)</a>', page, re.S)
+    assert m and '<span class="avatar" aria-hidden="true">AL</span>' in m.group(1)

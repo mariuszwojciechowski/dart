@@ -1,5 +1,10 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T07.1 — nawigacja z nagłówka: logo → Mecz, awatar → Trening (19.10.2)
+
+- Logo w nagłówku owinięte w `<a href="#mecz" aria-label="Mecz">`, własny awatar w `<a href="#trening" aria-label="Trening">` (sam `span.avatar` bez zmian; nick i „Wyloguj" bez zmian). Tylko zmiana `location.hash`, obsługa tras robi resztę.
+- Styl `header a.hdr-link`: bez podkreślenia, bez zmiany rozmiaru (obszar dotyku 36 px logo, 32 px awatar).
+- Test w `tests/test_home.py` (19 passed w pliku). Ręcznie (375 px): tap w logo na ekranie Treningu → „Mecz", tap w awatar → „Trening", zakładki na dole podświetlają właściwą pozycję.
 ## 2027-01-02 — T09.5 — przejęcie nie kasuje danych scalonego gościa (19.10.1)
 
 - `players.is_empty` uznaje za niepustego gracza, w którego scalono gościa (niecofnięty `PlayerMerge`); nowa `has_merged_guest`.
