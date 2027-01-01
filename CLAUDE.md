@@ -60,7 +60,7 @@ Porównaj ją ze sobą:
   frameworków JS ani bundlerów: jeden szablon SPA-lite jak `mobile.html`
   w fit, czysty JS.
 - **Reguły gry tylko w Pythonie** (`app/games/`, bez importów FastAPI).
-  Jedyny wyjątek: licznik offline X01 `static/x01-offline.js` (karta T15b),
+  Jedyny wyjątek: licznik offline X01 `static/x01-offline.js` (karta T15b.1),
   sprawdzany tymi samymi przypadkami `tests/x01_cases.json` co Python.
 - **Nie ruszaj po ich kartach:** `deploy/` i workflow CI (po T02),
   `app/middleware.py` (po T04), `app/auth.py` i logowanie (po T06).
@@ -95,4 +95,4 @@ Krok „Statystyki" w każdej karcie: nowe zdarzenia do usage.EVENTS i usage.bum
 
 ## Stan bieżący
 
-Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. T04: nagłówki bezpieczeństwa, CSRF, filtr Host (`app/middleware.py`) — aktywne na produkcji. T05: nota `/prywatnosc` (`PRIVACY_VERSION` w `config.py`). Następne: T06–T08 (faza 0b).
+Fazy 0a i 0b zakończone (2027-01-01, 5.0.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07) i `/usage` (T08). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Następne: krok 0.1 z TODO.md (lokalne testy: w `.venv` brakuje zależności), potem karty partii K1 (T09.1, T11.1, T12).

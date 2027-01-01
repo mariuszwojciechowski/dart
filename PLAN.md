@@ -267,6 +267,16 @@ Kluczowa decyzja modelu: **`User` ≠ `Player`**. Wszystkie dane gry
     w meczach, treningi i zestawy przechodzą na gracza docelowego; scalany
     dostaje `merged_into_player_id`, a `player_merge` trzyma listę
     przeniesionych wierszy → admin może scalenie cofnąć;
+  - **rejestr kolumn wskazujących gracza** (T09.3): scalenie przenosi
+    wiersze według rejestru, a test czyta metadane SQLAlchemy i sprawdza,
+    że każda kolumna `player_id` / `*_player_id` jest w rejestrze albo
+    jawnie wyłączona (`player_log`, `player_merge`,
+    `player.merged_into_player_id`). Karta, która doda tabelę z graczem
+    i nie dopisze jej do rejestru, ma czerwone CI — tabele z T11–T17
+    powstają po T09.3;
+  - **scalenie dwóch graczy z tego samego meczu jest dozwolone** (decyzja
+    B8, 2027-01-01) — ELO pomija wtedy parę „sam ze sobą" (§8), a tabele
+    meczu są kluczowane po `seat`, nie po `player_id` (§10);
   - graczy z kontem to nie dotyczy: ich nick i profil zmienia tylko
     właściciel (albo admin).
 - Nick: unikalny bez względu na wielkość liter i polskie znaki
@@ -446,7 +456,8 @@ czekają w kolejce i same dosyłają się na serwer po powrocie sieci.
   tylko na serwerze" — ograniczone do samego liczenia X01. Zgodność pilnuje
   wspólny plik `tests/x01_cases.json` (lotki → oczekiwany stan): pytest
   sprawdza na nim silnik Python, a `node tests/js/x01_offline.test.mjs` —
-  licznik JS. Krok `node` dochodzi do joba `test` w workflow (Node jest na
+  licznik JS. Plik powstaje już w **T12** jako testy akceptacyjne silnika
+  (loader w pytest); T15b.1 tylko dopina test `node`. Krok `node` dochodzi do joba `test` w workflow (Node jest na
   runnerze GitHuba) — rozjazd silników = czerwone CI = brak deploya.
 - Zakres MVP: **mecz rozpoczęty online gra się do końca offline** (także
   kolejne legi i sety). Start nowego meczu bez sieci — później (gracze
@@ -738,11 +749,12 @@ set_slot(id, set_id, slot[barrel|shaft|flight|point|accessory],
 match(id, rules JSON, status[in_progress|finished|abandoned],   -- tylko X01
       winner_player_id, tournament_id NULL, created_by_user_id,
       started_at, finished_at)
-match_player(match_id, player_id, seat)
-leg_place(leg_id, player_id, place)         -- tylko przy rules.leg_end = placements
+match_player(match_id, seat, player_id)     -- PK (match_id, seat); bez UNIQUE
+                                            -- (match_id, player_id) — scalenie, B8
+leg_place(leg_id, seat, player_id, place)   -- tylko przy rules.leg_end = placements
 leg(id, match_id, set_no, leg_no, starter_player_id, winner_player_id,
     started_at, finished_at)
-leg_player_set(leg_id, player_id, set_id)   -- zestaw gracza w tym legu (obowiązkowy)
+leg_player_set(leg_id, seat, player_id, set_id)  -- zestaw gracza w tym legu (obowiązkowy)
 training_session(id, player_id, set_id, game_type, config JSON, status,
                  summary JSON, started_at, finished_at, entered_by_user_id)
 dart(id, leg_id NULL, training_id NULL, player_id, set_id NULL,
@@ -789,6 +801,25 @@ wpisania lotki, przerwane mecze, błędy zapisu lotki (kolejka / powtórki
 - Poza Google brak odbiorców zewnętrznych (brak LLM, brak integracji) →
   brak zgód poza akceptacją noty.
 
+### Znaczniki „(wkrótce)" w nocie — kto je zdejmuje
+
+Karta, która uruchamia funkcję, zdejmuje jej znacznik w tym samym commicie
+(CLAUDE.md). Przeniesienie albo zdjęcie znacznika to nie nowe dane, odbiorca
+ani cel — bez nowej `PRIVACY_VERSION`.
+
+| Znacznik | Karta |
+|---|---|
+| „Nick zmienisz sam w profilu (wkrótce)" | T09.1 |
+| „Goście (wkrótce)" w nagłówku | T09.1 — znacznik przechodzi na zdanie o scalaniu i usuwaniu gości (decyzja B7, 2027-01-01) |
+| „(wkrótce)" przy scalaniu i usuwaniu gości | T09.3 |
+| „Dane gry (wkrótce)" | T11.1 — pierwsze dane gry: zestawy i elementy |
+| „Awatar ze zdjęcia (wkrótce, opcjonalnie)" | T10 — zostaje „opcjonalnie" |
+| „Przycisk usunięcia konta (wkrótce)" | T09.4 |
+| zdanie objaśniające znaczniki (początek noty) | ostatnia z kart powyżej |
+
+T20 (współrzędne x/y lotki) — rekomendacja planu: nowa treść noty i nowa
+`PRIVACY_VERSION`; autor karty T20 pyta właściciela.
+
 ## 13. Fazy (złożoność w skali z TODO.md fit: 1 = chwila, 10 = tygodnie)
 
 | Faza | Zakres | Złożoność |
@@ -820,18 +851,24 @@ zadanie trafi do implementacji.
 | Model | Wysiłek | Do czego |
 |---|---|---|
 | **Sonnet 5.5** | **medium** | większość zadań: API, modele danych, zestawy, gracze, awatar, statystyki, treningi, UI |
-| **Sonnet 5.5** | **high** | tam, gdzie błąd kosztuje najwięcej: **silnik X01**, **podpowiadacz trasy**, zapis meczu (idempotencja, cofanie), **kopia logowania i utwardzenia**, **wdrożenie** (wspólna VM) |
-| **Haiku 5.5** | medium | rzeczy mechaniczne: szablony HTML, CSS z paletą, teksty, dokumenty (DONE, README), ikony ze skryptu |
+| **Sonnet 5.5** | **high** | tam, gdzie błąd kosztuje najwięcej: **silnik X01**, **podpowiadacz trasy**, zapis meczu (idempotencja, cofanie), gra offline, scalanie gości i usuwanie konta, tarcza, **kopia logowania i utwardzenia**, **wdrożenie** (wspólna VM) |
+| **Haiku 5.5** | medium | rzeczy mechaniczne: szablony HTML, CSS z paletą, teksty, dokumenty (DONE, README), ikony ze skryptu. Od T09 żadna karta nie jest czysto mechaniczna (każda ma API albo logikę w JS) — Haiku tylko do porządków i środowiska |
 | Gemini | — | nie porównywałem na tym zadaniu — bez rekomendacji wersji; `GEMINI.md` i tak dostanie te same zasady |
 
-Dostępny jest Sonnet 5.5 (nie 5.6) — rekomendacje w kartach są pod niego.
-Sonnet 5.6, gdy się pojawi, jest w skali wyżej, więc karty dalej działają.
+Minimum w kartach to Sonnet 5.5. Od 2027-01-01 dostępny jest też
+**Sonnet 5.6** — w skali wyżej, więc wykonuje każdą kartę Sonnet 5.5 bez
+pytania. Zalecany dla kart z implementacją **high** (T12, T13, T14.x,
+T15b.x, T09.3, T09.4, T20); przy „medium" Sonnet 5.5 wystarczy.
 
-Przegląd mocniejszym modelem (np. `/code-review`) po **każdej** karcie
-(decyzja właściciela 2027-01-01) — najważniejszy po zadaniach z wysiłkiem
-high, bo to one mogą po cichu zepsuć wyniki albo bezpieczeństwo. Jeśli przy T12 albo T13 testy akceptacyjne nie zielenieją
-po dwóch podejściach na Sonnet 5.5 high — stop i zgłoszenie; właściciel
-decyduje, czy przejść na mocniejszy model.
+Przegląd mocniejszym modelem (Opus, `/code-review`) po **każdej** karcie
+(decyzja właściciela 2027-01-01), na poziomie z kolumny „Review" tabeli
+niżej: **high** tam, gdzie błąd jest cichy (silniki, statystyki, ELO, zapis
+meczu, scalanie, usuwanie, upload), **medium** przy UI i CRUD. Poprawki po
+review robi ten sam model i wysiłek co implementacja. Jeśli przy karcie
+z implementacją high testy akceptacyjne nie zielenieją po dwóch podejściach
+— stop i zgłoszenie; właściciel decyduje, czy przejść na mocniejszy model.
+Wpis w DONE.md podaje wynik pełnego pytest („N passed") — bez niego karta
+nie jest zrobiona.
 
 ### Zasady dla implementującego (są już w `CLAUDE.md` repo — napisane przed T01, bo implementujący czyta je przed pierwszą kartą)
 
@@ -880,37 +917,60 @@ decyduje, czy przejść na mocniejszy model.
 
 Karty powstają przed startem fazy (pisze je mocniejszy model, po
 rozstrzygnięciu pytań z TODECIDE, od których zależą); gotowe leżą w
-`tasks/`, indeks w `TODO.md`. **Zrobione: T01–T03** (2027-01-01, faza 0a —
-`dart.krasnal.cc` na produkcji). **Napisane: T04–T08 z T06b** (2027-01-01,
-faza 0b). Kolejność:
+`tasks/`, indeks w `TODO.md`. **Zrobione: T01–T08 z T06b** (2027-01-01,
+fazy 0a i 0b — `dart.krasnal.cc` na produkcji z kontami, powłoką i
+`/usage`, wersja 5.0.0).
 
-| Karta | Zakres | Zależy od | Implementuje (model / wysiłek) | Pisze kartę |
-|---|---|---|---|---|
-| T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `.gitignore`, `.env.example`, `README.md`; bez kont i bez bazy (`CLAUDE.md` + `GEMINI.md` już są) | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium | Opus 5.5 ✓ |
-| T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), dopisywanie bloku Caddy przez testowany `caddy-add-site.sh`, health check na `/`, kroki ręczne właściciela w `deploy/README.md` | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
-| T03 | karta „Dart Krasnal" na `krasnal.cc` — **w repo bilans-kcal** (`deploy/landing/index.html`, zasady i `VERSION` bilans-kcal) | G2 ✓, logo §2, T02 na produkcji | Haiku 5.5 medium | Opus 5.5 ✓ |
-| T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
-| T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium | Opus 5.5 ✓ |
-| T06 | konta z hasłem: `db.py` z `_migrate`, modele `User` + `Player`, `auth.py`, `routers/auth.py` (rejestracja z nickiem), start odmawia bez `DART_SECRET_KEY`; `/` od teraz za logowaniem | A ✓, B1 ✓, T04, T05 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
-| T06b | logowanie Google (`routers/oidc.py`) i ekran „Wybierz nick" dla kont Google bez gracza (wydzielone z T06 — rozmiar karty) | T06 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
-| T07 | powłoka UI: szablon z zakładkami (Mecz, Trening, Statystyki, Gracze, Turniej — zaślepka), paleta CSS, PWA (manifest, `sw.js`, `routers/pwa.py`), skrypt ikon | logo §2, T06b | Haiku 5.5 medium | Opus 5.5 ✓ |
-| T08 | `/usage` (kopia z fit, zdarzenia darta) | T07 | Sonnet 5.5 medium | Opus 5.5 ✓ |
-| T09 | gracze i goście: lista, profil, zmiana nicku, edycja/usuwanie/scalanie gości z `player_log` i cofaniem, widok admina: przejęcie gościa, przywracanie, cofanie scaleń; usunięcie konta → gość | B ✓ | Sonnet 5.5 medium | Opus 5.5 high |
-| T10 | awatar: upload, Pillow, limit, serwowanie, inicjały; gość → 403 | G1 ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
-| T11 | magazyn elementów + zestawy: sloty z historią od–do, schemat pól per rodzaj, uprawnienia (właściciel / goście — każdy), autouzupełnianie, UI | C | Sonnet 5.5 medium | Opus 5.5 high |
-| T12 | **silnik X01** (`games/x01.py`) + testy akceptacyjne | D | Sonnet 5.5 **high** | Opus 5.5 high |
-| T13 | **podpowiadacz trasy** (`games/route.py`) + testy z §5 | D, E | Sonnet 5.5 **high** | Opus 5.5 **xhigh** |
-| T14 | mecz: API, zapis per lotka, `client_seq`, cofnij, poprawka, wznowienie | D, E | Sonnet 5.5 **high** | Opus 5.5 high |
-| T15 | UI meczu: ustawienia, klawiatura, tablica, trasa, szybki rząd, Wake Lock | E ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
-| T15b | gra offline: `x01-offline.js`, kolejka w IndexedDB, cache powłoki w `sw.js`, przeliczenie na serwerze po powrocie sieci, `tests/x01_cases.json` + test `node` w CI | T12, T14, T15 | Sonnet 5.5 **high** | Opus 5.5 high |
-| T16 | statystyki meczowe + per zestaw / układ / element (testy na ręcznie policzonych legach) | F ✓ | Sonnet 5.5 medium | Opus 5.5 high |
-| T16b | **ELO**: `services/elo.py` (`replay`, testy: 1500 vs 1500 → ±16, remis, 3–4 graczy parami, kolejność po `finished_at`, późna synchronizacja offline, scalenie gości, `abandoned` i solo pominięte), ranking z filtrem, ELO i wykres w profilu, zmiana w podsumowaniu meczu, admin: mecz → `abandoned` | T14, F2 ✓ | Sonnet 5.5 medium | Opus 5.5 high |
-| T17 | silnik treningów (jednoosobowych, G4 ✓): rejestr + 6 gier + testy | G4 ✓ | Sonnet 5.5 medium | Opus 5.5 high |
-| T18 | UI treningów | — | Sonnet 5.5 medium | Sonnet 5.5 high |
-| T19 | statystyki treningowe + mapa pól | F ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
-| T20 | tarcza SVG z lupą, zapis x/y | E1 | Sonnet 5.5 **high** | Opus 5.5 high |
-| T21 | heatmapy, porównanie zestawów | — | Sonnet 5.5 medium | Sonnet 5.5 high |
-| T22 | turniej: drabinka | G5 ✓, T16b | później | Opus 5.5 high |
+**Karty od T09 — podział i kolejność** (decyzje G6 i G7, 2027-01-01):
+T09, T11, T14, T15, T15b, T16 i T17 w pierwotnym zakresie przekraczały
+~400 linii, więc są podzielone (numer z kropką = część dawnej karty);
+dochodzą nowe karty **T13b** (preferencje trasy — nikt nie robił panelu
+`player.prefs`) i **T17.3** (API treningów — T17 to silnik, T18 to UI).
+Wiersze od T09.1 idą **w kolejności realizacji**: najpierw najkrótsza droga
+do pierwszego meczu na produkcji, potem reszta. Twarde są tylko zależności
+z kolumny „Zależy od". Stare odwołania „T09" i „T15b" w komentarzach kodu
+oznaczają odpowiednią część (np. `deleted_at` → T09.2, scalenie → T09.3,
+usunięcie konta → T09.4, cache w `sw.js` → T15b.2).
+
+| Karta | Zakres | Zależy od | Implementuje (model / wysiłek) | Pisze kartę | Review (Opus) |
+|---|---|---|---|---|---|
+| T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `.gitignore`, `.env.example`, `README.md`; bez kont i bez bazy (`CLAUDE.md` + `GEMINI.md` już są) | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium | Opus 5.5 ✓ | — |
+| T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), dopisywanie bloku Caddy przez testowany `caddy-add-site.sh`, health check na `/`, kroki ręczne właściciela w `deploy/README.md` | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ | — |
+| T03 | karta „Dart Krasnal" na `krasnal.cc` — **w repo bilans-kcal** (`deploy/landing/index.html`, zasady i `VERSION` bilans-kcal) | G2 ✓, logo §2, T02 na produkcji | Haiku 5.5 medium | Opus 5.5 ✓ | — |
+| T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ | — |
+| T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium | Opus 5.5 ✓ | — |
+| T06 | konta z hasłem: `db.py` z `_migrate`, modele `User` + `Player`, `auth.py`, `routers/auth.py` (rejestracja z nickiem), start odmawia bez `DART_SECRET_KEY`; `/` od teraz za logowaniem | A ✓, B1 ✓, T04, T05 | Sonnet 5.5 **high** | Opus 5.5 ✓ | — |
+| T06b | logowanie Google (`routers/oidc.py`) i ekran „Wybierz nick" dla kont Google bez gracza (wydzielone z T06 — rozmiar karty) | T06 | Sonnet 5.5 **high** | Opus 5.5 ✓ | — |
+| T07 | powłoka UI: szablon z zakładkami (Mecz, Trening, Statystyki, Gracze, Turniej — zaślepka), paleta CSS, PWA (manifest, `sw.js`, `routers/pwa.py`), skrypt ikon | logo §2, T06b | Haiku 5.5 medium | Opus 5.5 ✓ | — |
+| T08 | `/usage` (kopia z fit, zdarzenia darta) | T07 | Sonnet 5.5 medium | Opus 5.5 ✓ | — |
+| T09.1 | gracze i goście: zakładka Gracze — lista (gość z dopiskiem), profil publiczny, zmiana własnego nicku, dodanie gościa, zmiana nicku gościa z `player_log` | B ✓ | Sonnet 5.5 medium | Opus 5.5 high | medium |
+| T11.1 | zestawy — backend: `component`, `dart_set`, `set_slot` z historią od–do, schemat `attrs` per rodzaj, uprawnienia (swoje — właściciel, gościa — każdy), zestaw z samą nazwą, autouzupełnianie marka/model, funkcja „układ zestawu w chwili t" | C ✓, T09.1 | Sonnet 5.5 medium | Opus 5.5 high | medium |
+| T12 | **silnik X01** (`games/x01.py`); testy akceptacyjne jako `tests/x01_cases.json` + loader w pytest | D ✓ | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T13 | **podpowiadacz trasy** (`games/route.py`) + testy z §5, test czasu liczenia | D ✓, E ✓, T12 | Sonnet 5.5 **high** | Opus 5.5 **xhigh** | high |
+| T14.1 | mecz API — rdzeń: tabele meczu (klucze po `seat`, B8), `POST /api/matches`, `GET` (stan + trasa), `POST …/darts` z `client_seq`, stan = funkcja listy lotek | T11.1, T12, T13 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T14.2 | mecz API — korekty: cofnij, poprawka lotki w bieżącym legu, blokada zakończonego lega i odblokowanie, zmiana zestawu między legami, `abandon`, wznowienie na innym urządzeniu | T14.1 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T15.1 | UI: start meczu — gracze (+ gość na miejscu), zestawy (+ nowy zestaw samą nazwą), reguły, kolejność / losowanie | T14.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T15.2 | UI: ekran gry — klawiatura w kolorach tarczy, tablica, trasa, szybki rząd, toast „Cofnij", wibracja, Wake Lock, klawiatura fizyczna, podsumowanie meczu | T14.2, T15.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| | **kamień milowy: pierwszy mecz na produkcji** — smoke z testerami | | | | |
+| T13b | preferencje trasy: API `player.prefs` + panel w profilu (kolejność preferencji, ulubione doubly, przełączniki trasy) | T09.1, T13 | Sonnet 5.5 medium | Sonnet 5.5 high | low |
+| T15b.1 | licznik offline: `static/x01-offline.js`, `node tests/js/x01_offline.test.mjs` na `x01_cases.json`, krok `node` w jobie `test` workflow (**karta wprost pozwala zmienić workflow**) | T12 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T15b.2 | gra bez sieci: kolejka w IndexedDB, cache powłoki w `sw.js`, dosyłanie, przeliczenie na serwerze, rozbieżność do `/usage` | T14.2, T15.2, T15b.1 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T09.2 | usuwanie gości i admin graczy: usunięcie gościa (`deleted_at` + log); widok admina — przywracanie, przejęcie gościa przez puste konto, podgląd `player_log` | T09.1 | Sonnet 5.5 medium | Opus 5.5 high | high |
+| T09.3 | scalanie gości i cofnięcie (`player_merge.moved_rows`), rejestr kolumn gracza + test metadanych (§3), przejęcie gościa przez konto, które już grało | T09.2, T14.2 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T10 | awatar: upload, Pillow + pillow-heif (**karta dopisuje te zależności**; po pierwszym deployu właściciel sprawdza OOM na VM bez swapu), limit, WebP 256 px bez EXIF, serwowanie z wersją, inicjały; gość → 403 | G1 ✓, T09.1 | Sonnet 5.5 medium | Sonnet 5.5 high | high |
+| T09.4 | usunięcie konta → gość: przycisk z potwierdzeniem; kasuje e-mail, hasło, `google_sub`, awatar i sesję (karta mówi, czego w `auth.py` wolno użyć) | B6 ✓, T09.1, T10 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T11.2 | UI zestawów i magazynu: zakładki Zestawy i Magazyn, „Wymień", historia slotu, „Dodaj taki sam" | T11.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T16.1 | statystyki meczowe — silnik `services/stats.py` (testy na ręcznie policzonych legach): średnie, first 9, checkout %, lotki na lega, 180/171+/…, busty, bilans, h2h, per zestaw / układ / element, mecz mieszany | F ✓, T14.2, T11.1 | Sonnet 5.5 medium | Opus 5.5 high | high |
+| T16.2 | statystyki meczowe — API i UI: zakładka Statystyki, filtry, rekordy osobiste | T16.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T16b | **ELO**: `services/elo.py` (`replay`, testy: 1500 vs 1500 → ±16, remis, 3–4 graczy parami, kolejność po `finished_at`, późna synchronizacja offline, scalenie gości, `abandoned` i solo pominięte), ranking z filtrem, ELO i wykres w profilu, zmiana w podsumowaniu meczu, admin: mecz → `abandoned`; na granicy 400 linii — autor karty może ją podzielić | F2 ✓, T14.2, T09.3 | Sonnet 5.5 medium | Opus 5.5 high | high |
+| T17.1 | treningi — silnik 1 (jednoosobowe, G4 ✓): rejestr gier + Dookoła zegara, Celność na polu, Bob's 27 | G4 ✓ | Sonnet 5.5 medium | Opus 5.5 high | medium |
+| T17.2 | treningi — silnik 2: Punktowanie, Checkout (z trybem 121), X01 solo na `x01.py` | T12, T17.1 | Sonnet 5.5 medium | Opus 5.5 high | medium |
+| T17.3 | treningi — API: `training_session`, lotki z celem, `client_seq`, cofnij, koniec, `summary`; tabela w rejestrze scalania | T17.2, T14.2 (wzór) | Sonnet 5.5 medium | Opus 5.5 high | high |
+| T18 | UI treningów | T17.3 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T19 | statystyki treningowe + mapa pól | F ✓, T17.3, T16.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T20 | tarcza SVG z lupą, zapis x/y; nota — §12 | E1 ✓, T15.2 | Sonnet 5.5 **high** | Opus 5.5 high | medium |
+| T21 | heatmapy, porównanie zestawów | T20, T16.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T22 | turniej: drabinka | G5 ✓, T16b | później | Opus 5.5 high | — |
 
 
 **Kto pisze kartę** (decyzja 2027-01-01): karta niesie testy akceptacyjne,

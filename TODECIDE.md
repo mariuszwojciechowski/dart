@@ -23,7 +23,13 @@ Haiku 5.5 (§14); cel lotki w meczu wnioskowany z trasy (§5); standardowe
 definicje statystyk (§8); **ranking ELO w MVP** — wszyscy gracze z gośćmi,
 mecze 3–4-osobowe parami wg miejsc (§8); goście bez awatara ze zdjęcia
 (§3); tylko język polski (§14); treningi jednoosobowe (§7); turniej —
-single elimination po MVP (§9).
+single elimination po MVP (§9); **podział kart od T09** — T09 na 4 części,
+T11, T14, T15, T15b i T16 na 2, T17 na 3, nowe karty T13b i T17.3 (G6,
+§14); **kolejność** — najpierw droga do pierwszego meczu na produkcji (G7,
+§14); nota: znacznik „(wkrótce)" z nagłówka „Goście" przechodzi w T09.1 na
+zdanie o scalaniu i usuwaniu gości, bez nowej `PRIVACY_VERSION` (B7, §12);
+scalenie dwóch graczy z tego samego meczu dozwolone, tabele meczu kluczowane
+po `seat` (B8, §3, §10).
 
 ---
 
