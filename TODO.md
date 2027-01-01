@@ -48,8 +48,9 @@ python3.12 -m venv .venv
 | | T14.1 może ruszać (T11.1b i T11.1c są na `main`) | |
 | 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 → T17.1 → T17.2 |
 | | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |
-| 3 | T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T16.1 |
-| 4 | T16.2 → T16b → T17.3 → T18 → T19 → T20 → T21 | — |
+| | **czeka:** T17.3 rusza, gdy T14.2 i T17.2 są na `main` | |
+| 3 | T17.3 → T18 → **pierwszy trening na produkcji** → T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T16.1 |
+| 4 | T16.2 → T16b → T19 → T20 → T21 | — |
 | po MVP | T22 | — |
 
 Karty toru A, które czekają na tor B: T14.1 (T12, T13), T15b.2 (T15b.1),
@@ -69,6 +70,8 @@ w której powstaje karta (niżej).
 | [T14.2](tasks/T14.2.md) | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | [T15.1](tasks/T15.1.md) | UI: start meczu | Sonnet 5.5 medium | A | K6 |
 | [T15.2](tasks/T15.2.md) | UI: ekran gry | Sonnet 5.5 medium | A | K6 |
+| T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
+| T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
 | T13b | preferencje trasy | Sonnet 5.5 medium | A | K6 |
 | [T15b.1](tasks/T15b.1.md) | licznik offline + test `node` w CI | Sonnet 5.5 **high** (lepiej 5.6) | B | K4 |
 | T15b.2 | gra bez sieci | Sonnet 5.5 **high** (lepiej 5.6) | A | K8 |
@@ -82,8 +85,6 @@ w której powstaje karta (niżej).
 | T16b | ELO | Sonnet 5.5 medium | A | K10 |
 | [T17.1](tasks/T17.1.md) | treningi — silnik 1 | Sonnet 5.5 medium | B | K4 |
 | [T17.2](tasks/T17.2.md) | treningi — silnik 2 | Sonnet 5.5 medium | B | K4 |
-| T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
-| T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
 | T19 | statystyki treningowe + mapa pól | Sonnet 5.5 medium | A | K11b |
 | T20 | tarcza SVG z lupą | Sonnet 5.5 **high** (lepiej 5.6) | A | K12 |
 | T21 | heatmapy, porównanie zestawów | Sonnet 5.5 medium | A | K12b |
@@ -110,7 +111,8 @@ po przeczytaniu kodu, na którym stoją.
 | K9b | razem z K9 | T10, T11.2 | Sonnet 5.5 high | A |
 | K10 | po T09.4 | T16b | Opus high | A |
 | K10b | razem z K10 | T16.2 | Sonnet 5.5 high | A |
-| K11 | po T16b i T17.2 | T17.3 | Opus high | A |
-| K11b | razem z K11 | T18, T19 | Sonnet 5.5 high | A |
+| K11 | po T14.2 i T17.2 | T17.3 | Opus high | A |
+| K11b | razem z K11 | T18 | Sonnet 5.5 high | A |
+| K11c | po T16.1 | T19 | Sonnet 5.5 high | A |
 | K12 | po K11 | T20 | Opus high | A |
 | K12b | razem z K12 | T21 | Sonnet 5.5 high | A |

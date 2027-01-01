@@ -938,7 +938,8 @@ T09, T11, T14, T15, T15b, T16 i T17 w pierwotnym zakresie przekraczały
 dochodzą nowe karty **T13b** (preferencje trasy — nikt nie robił panelu
 `player.prefs`) i **T17.3** (API treningów — T17 to silnik, T18 to UI).
 Wiersze od T09.1 idą **w kolejności realizacji**: najpierw najkrótsza droga
-do pierwszego meczu na produkcji, potem reszta. Twarde są tylko zależności
+do pierwszego meczu na produkcji, zaraz po nim trening (T17.3, T18 —
+decyzja właściciela 2027-01-01), potem reszta. Twarde są tylko zależności
 z kolumny „Zależy od". Czyste silniki (T12, T13, T15b.1, T17.1, T17.2,
 T16.1) idą osobnym torem na gałęzi `engines`, równolegle z resztą (G8) —
 etapy obu torów w TODO.md. Stare odwołania „T09" i „T15b" w komentarzach kodu
@@ -964,12 +965,14 @@ usunięcie konta → T09.4, cache w `sw.js` → T15b.2).
 | T14.2 | mecz API — korekty: cofnij, poprawka lotki w bieżącym legu, blokada zakończonego lega i odblokowanie, zmiana zestawu między legami, `abandon`, wznowienie na innym urządzeniu | T14.1 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T15.1 | UI: start meczu — gracze (+ gość na miejscu), zestawy (+ nowy zestaw samą nazwą), reguły, kolejność / losowanie | T14.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
 | T15.2 | UI: ekran gry — klawiatura w kolorach tarczy, tablica, trasa, szybki rząd, toast „Cofnij", wibracja, Wake Lock, klawiatura fizyczna, podsumowanie meczu | T14.2, T15.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
+| T17.3 | treningi — API: `training_session`, lotki z celem, `client_seq`, cofnij, koniec, `summary`; tabele treningu do rejestru scalania dopisze T09.3 (idzie później) | T17.2, T14.2 (wzór) | Sonnet 5.5 medium | Opus 5.5 high | high |
+| T18 | UI treningów | T17.3 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
 | | **kamień milowy: pierwszy mecz na produkcji** — smoke z testerami | | | | |
 | T13b | preferencje trasy: API `player.prefs` + panel w profilu (kolejność preferencji, ulubione doubly, przełączniki trasy) | T09.1, T13 | Sonnet 5.5 medium | Sonnet 5.5 high | low |
 | T15b.1 | licznik offline: `static/x01-offline.js`, `node tests/js/x01_offline.test.mjs` na `x01_cases.json`, krok `node` w jobie `test` workflow (**karta wprost pozwala zmienić workflow**) | T12 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T15b.2 | gra bez sieci: kolejka w IndexedDB, cache powłoki w `sw.js`, dosyłanie, przeliczenie na serwerze, rozbieżność do `/usage` | T14.2, T15.2, T15b.1 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T09.2 | usuwanie gości i admin graczy: usunięcie gościa (`deleted_at` + log); widok admina — przywracanie, przejęcie gościa przez puste konto, podgląd `player_log` | T09.1 | Sonnet 5.5 medium | Opus 5.5 high | high |
-| T09.3 | scalanie gości i cofnięcie (`player_merge.moved_rows`), rejestr kolumn gracza + test metadanych (§3), przejęcie gościa przez konto, które już grało | T09.2, T14.2 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T09.3 | scalanie gości i cofnięcie (`player_merge.moved_rows`), rejestr kolumn gracza (także tabele treningu z T17.3) + test metadanych (§3), przejęcie gościa przez konto, które już grało | T09.2, T14.2 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T10 | awatar: upload, Pillow + pillow-heif (**karta dopisuje te zależności**; po pierwszym deployu właściciel sprawdza OOM na VM bez swapu), limit, WebP 256 px bez EXIF, serwowanie z wersją, inicjały; gość → 403 | G1 ✓, T09.1 | Sonnet 5.5 medium | Sonnet 5.5 high | high |
 | T09.4 | usunięcie konta → gość: przycisk z potwierdzeniem; kasuje e-mail, hasło, `google_sub`, awatar i sesję (karta mówi, czego w `auth.py` wolno użyć) | B6 ✓, T09.1, T10 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T11.2 | UI zestawów i magazynu: zakładki Zestawy i Magazyn, „Wymień", historia slotu, „Dodaj taki sam" | T11.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
@@ -978,8 +981,6 @@ usunięcie konta → T09.4, cache w `sw.js` → T15b.2).
 | T16b | **ELO**: `services/elo.py` (`replay`, testy: 1500 vs 1500 → ±16, remis, 3–4 graczy parami, kolejność po `finished_at`, późna synchronizacja offline, scalenie gości, `abandoned` i solo pominięte), ranking z filtrem, ELO i wykres w profilu, zmiana w podsumowaniu meczu, admin: mecz → `abandoned`; na granicy 400 linii — autor karty może ją podzielić | F2 ✓, T14.2, T09.3 | Sonnet 5.5 medium | Opus 5.5 high | high |
 | T17.1 | treningi — silnik 1 (jednoosobowe, G4 ✓): rejestr gier + Dookoła zegara, Celność na polu, Bob's 27 | G4 ✓ | Sonnet 5.5 medium | Opus 5.5 high | medium |
 | T17.2 | treningi — silnik 2: Punktowanie, Checkout (z trybem 121), X01 solo na `x01.py` | T12, T17.1 | Sonnet 5.5 medium | Opus 5.5 high | medium |
-| T17.3 | treningi — API: `training_session`, lotki z celem, `client_seq`, cofnij, koniec, `summary`; tabela w rejestrze scalania | T17.2, T14.2 (wzór) | Sonnet 5.5 medium | Opus 5.5 high | high |
-| T18 | UI treningów | T17.3 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
 | T19 | statystyki treningowe + mapa pól | F ✓, T17.3, T16.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
 | T20 | tarcza SVG z lupą, zapis x/y; nota — §12 | E1 ✓, T15.2 | Sonnet 5.5 **high** | Opus 5.5 high | medium |
 | T21 | heatmapy, porównanie zestawów | T20, T16.1 | Sonnet 5.5 medium | Sonnet 5.5 high | medium |
