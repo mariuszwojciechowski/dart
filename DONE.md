@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.2c — silniki treningu: liczba w checkoucie i preferencje trasy (16.1.0)
+
+- `checkout.summary` ma pola `current_number` i `remaining` (`match.scores[0]`).
+- Każda gra z `GAMES`: `next_target(state, prefs=None)`; `x01_solo` i `checkout` używają `RoutePreferences`, pozostałe ignorują.
+- `_eligible_numbers` zostaje przy domyślnych preferencjach; `apply` bez zmian.
+- Testy w `tests/test_training_2.py`; zakres `test_training_1/2`: 67 passed. Pełnej suity nie uruchamiano na prośbę właściciela.
+
 ## 2027-01-01 — T17.2b — Bob's 27: runda bull tylko za bull (16.0.2)
 
 - Runda 21: punkty tylko za trafienie w bull (S25 = +25, D25 = +50); lotki poza bullem dają 0, zero trafień = −50.

@@ -120,7 +120,7 @@ def start(game_config: dict, seed: int) -> State:
     )
 
 
-def next_target(state: State) -> Target | None:
+def next_target(state: State, prefs: RoutePreferences | None = None) -> Target | None:
     if state.is_finished:
         return None
     route = suggest_route(
@@ -128,7 +128,7 @@ def next_target(state: State) -> Target | None:
         state.match.rules,
         state.match.opened[0],
         state.match.visit_darts,
-        PREFERENCES,
+        prefs or PREFERENCES,
     )
     if route is None or not route.darts:
         return None
@@ -213,4 +213,6 @@ def summary(state: State) -> dict:
         ],
         "successes": successes,
         "max_level": max_level,
+        "current_number": state.current_number,
+        "remaining": state.match.scores[0],
     }

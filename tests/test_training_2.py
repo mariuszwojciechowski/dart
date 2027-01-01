@@ -168,3 +168,46 @@ def test_x01_solo_rejects_invalid_config():
     ):
         with pytest.raises(ValueError):
             GAMES["x01_solo"].config(raw_config)
+
+
+def test_checkout_summary_has_current_number_and_remaining():
+    cfg = {"mode": "121"}
+    state = replay("checkout", cfg, 1, [])
+    summary = GAMES["checkout"].summary(state)
+    assert (summary["current_number"], summary["remaining"]) == (121, 121)
+    state = replay("checkout", cfg, 1, [dart(20, "T"), dart(1, "S")])
+    summary = GAMES["checkout"].summary(state)
+    assert (summary["current_number"], summary["remaining"]) == (121, 60)
+
+
+def test_checkout_summary_after_closed_attempt_shows_next_number():
+    state = replay("checkout", {"mode": "121"}, 1,
+                   [dart(20, "T"), dart(11, "S"), dart(25, "D")])
+    summary = GAMES["checkout"].summary(state)
+    assert (summary["current_number"], summary["remaining"]) == (122, 122)
+
+
+def test_x01_solo_next_target_uses_route_preferences():
+    state = replay("x01_solo", {"start_score": 101, "out_mode": "straight"}, 1,
+                   [dart(1, "S"), dart(20, "S"), dart(20, "S")])
+    nine = RoutePreferences(order=("nine_dart",))
+    assert target_pair("x01_solo", state) == (20, "S")
+    target = GAMES["x01_solo"].next_target(state, nine)
+    assert (target.seg, target.ring) == (20, "T")
+
+
+def test_checkout_next_target_uses_route_preferences():
+    state = replay("checkout", {"mode": "121"}, 1,
+                   [dart(1, "S"), dart(20, "S"), dart(20, "S")])
+    nine = RoutePreferences(order=("nine_dart",))
+    assert target_pair("checkout", state) == (20, "S")
+    target = GAMES["checkout"].next_target(state, nine)
+    assert (target.seg, target.ring) == (20, "D")
+
+
+@pytest.mark.parametrize("game_id", sorted(GAMES))
+def test_next_target_none_prefs_equals_default(game_id):
+    game = GAMES[game_id]
+    raw = {"preset": "t19"} if game_id == "target_practice" else {}
+    state = game.start(game.config(raw), 1)
+    assert game.next_target(state, None) == game.next_target(state)

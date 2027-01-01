@@ -32,11 +32,12 @@ def start(game_config: dict, seed: int) -> MatchState:
     return initial_state(rules, players=1)
 
 
-def next_target(state: MatchState) -> Target | None:
+def next_target(state: MatchState, prefs: RoutePreferences | None = None) -> Target | None:
     if state.finished:
         return None
     route = suggest_route(
-        state.scores[0], state.rules, state.opened[0], state.visit_darts, PREFERENCES,
+        state.scores[0], state.rules, state.opened[0], state.visit_darts,
+        prefs or PREFERENCES,
     )
     if route is None or not route.darts:
         return None

@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.games.x01 import Dart
+from app.games.route import RoutePreferences
 from app.games.training.base import Target, checked_config, is_int
 
 
@@ -31,7 +32,7 @@ def start(game_config: dict, seed: int) -> State:
     return State(target_seg=game_config["target_seg"], visits=game_config["visits"])
 
 
-def next_target(state: State) -> Target | None:
+def next_target(state: State, prefs: RoutePreferences | None = None) -> Target | None:
     return None if finished(state) else Target(state.target_seg, "T")
 
 

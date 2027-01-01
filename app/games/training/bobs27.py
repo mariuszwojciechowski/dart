@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.games.x01 import Dart
+from app.games.route import RoutePreferences
 from app.games.training.base import Target, checked_config
 
 
@@ -28,7 +29,7 @@ def start(game_config: dict, seed: int) -> State:
     return State()
 
 
-def next_target(state: State) -> Target | None:
+def next_target(state: State, prefs: RoutePreferences | None = None) -> Target | None:
     if state.is_finished:
         return None
     if state.round_no <= 20:

@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 
 from app.games.x01 import Dart
+from app.games.route import RoutePreferences
 from app.games.training.base import Target, checked_config, is_int, random_double
 
 
@@ -98,7 +99,7 @@ def start(game_config: dict, seed: int) -> State:
     )
 
 
-def next_target(state: State) -> Target | None:
+def next_target(state: State, prefs: RoutePreferences | None = None) -> Target | None:
     if finished(state):
         return None
     if state.random_double:
