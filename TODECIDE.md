@@ -37,7 +37,8 @@ T17.2 i T16.1 na gałęzi `engines` w osobnym worktree, równolegle z `main`
 nieparzyste), sety first to N (1–9), każdy gracz z zestawem „Domyślny",
 poprawka lotki zmieniająca przebieg lega → 409, reguły treningów A1–D2
 (PLAN §4, §5; karty T11.1c, T14.1, T14.2, T17.1, T17.2); ten sam gracz na dwóch miejscach meczu (po scaleniu) — ELO liczy
-każde miejsce osobno wobec rywali, parę z samym sobą pomija (2027-01-02, T16b.1 Q1).
+każde miejsce osobno wobec rywali, parę z samym sobą pomija (2027-01-02, T16b.1 Q1); celem pola single jest środek wewnętrznego singla,
+57,45 mm od środka tarczy (2027-01-02, T20.1 Q1, karta T20.2).
 
 ---
 
