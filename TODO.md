@@ -60,7 +60,7 @@ gdy T20 i T21.1. T11.2 nie blokuje niczego; T10 blokuje tylko T09.4.
 **Blokady** (karty nienapisane albo wstrzymane):
 - T16b i T21 nie są napisane — piszemy je po T09.3 (T16b) i T20 (T21),
   bo stoją na ich kodzie.
-- T20 nie rusza bez odpowiedzi na pytanie 1 (test portu JS w CI).
+- T20: test portu JS rozstrzygnięty (rozszerzony `x01_offline.test.mjs`); czeka jeszcze na pytania 2 i 3 w karcie.
 - Karty z sekcją „Pytania do właściciela przed startem" czekają na
   odpowiedzi: T15b.2, T09.2, T09.3, T10, T09.4, T20. T16b.1, T20.1 i T16.2
   ruszają bez odpowiedzi (karta mówi, co wtedy).
