@@ -68,7 +68,7 @@ gdy T20 i T21.1. T11.2 nie blokuje niczego; T10 blokuje tylko T09.4.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A — T15.4, T17.4, T15b.2, T09.2, T10,
-T09.3, T09.4, T11.2, T16.2, T19, T20; tor B — T19.1, T21.1.
+T09.3, T09.4, T11.2, T16.2, T19, T20; tor B — T19.1.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
