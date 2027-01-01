@@ -1,5 +1,10 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T16.2b — Statystyki bez spóźnionych odpowiedzi (19.17.1)
+
+- `app.html`: liczniki żądań `st.seq` (`stRender`, `stSetView`), `stt.seq` (`sttRender`), `fm.seq` (`fmLoad`); po każdym `await` (także w `catch`) numer różny od licznika → `return` bez zmian na ekranie. Dawne sprawdzenie gracza zastąpił licznik.
+- Test: `test_stats_functions_drop_late_responses` w `tests/test_stats_api.py`; `test_stats_api`, `test_home`, `test_training_ui` — zielone. Bez zmian API, wyglądu i tekstów; pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T20 — tarcza SVG z lupą: wpis lotek dotykiem (19.17.0)
 
 - `app.html`: `<template id="board-tpl">` (SVG `viewBox` ±195 mm) i `<script src="/static/board.js">`; `boardMount` rysuje tarczę w `#mv-dartboard` (mecz) i `#tr-dartboard` (trening). Dotyk pokazuje lupę 2,5× z nazwą pola, puszczenie zapisuje lotkę z `x_mm`/`y_mm` (zaokrąglone do 0,01, obcięte do ±225), `pointercancel` nic nie zapisuje. Trasa podświetlona na tarczy.

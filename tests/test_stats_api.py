@@ -100,3 +100,14 @@ def test_9_html_has_stats_tab_without_placeholder(world):
     html = world.client.get("/").text
     tab = html.split('id="tab-statystyki"', 1)[1].split("</section>", 1)[0]
     assert "wkrótce" not in tab and 'id="stats-trainings"' in tab
+
+
+def test_stats_functions_drop_late_responses():
+    """T16.2b — każda funkcja zakładki porównuje swój numer żądania z licznikiem `.seq`."""
+    html = open("app/templates/app.html", encoding="utf-8").read()
+    for name in ("stRender", "stSetView", "sttRender", "fmLoad"):
+        start = html.index(f"async function {name}(")
+        end = html.index("\nasync function ", start + 1) if "\nasync function " in html[start + 1:] else len(html)
+        end = min(end, html.index("\nfunction ", start + 1), html.index("\nconst ", start + 1))
+        body = html[start:end]
+        assert ".seq" in body and "seq !== " in body, name

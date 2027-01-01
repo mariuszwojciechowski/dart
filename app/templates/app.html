@@ -1059,7 +1059,7 @@ async function loadPlayers() {
   } catch (e) { playersList.textContent = e.message; }
 }
 // --- Statystyki meczowe (T16.2): API /api/stats, liczy serwer ---
-const st = {players: [], mine: null, loaded: false};
+const st = {players: [], mine: null, loaded: false, seq: 0};
 const stFmt = (v, unit = "") => v == null ? "—" : `${v}${unit}`;
 const stDate = iso => iso ? new Date(iso).toLocaleDateString("pl-PL") : "";
 function stCard(label, value, note, wide = false) {
@@ -1137,30 +1137,33 @@ async function stLoad() {
   stRender();
 }
 async function stRender() {
-  const id = byId("st-player").value, q = stQuery();
+  const id = byId("st-player").value, q = stQuery(), seq = ++st.seq;   // spóźniona odpowiedź nie nadpisuje ekranu
   byId("st-msg").textContent = ""; byId("st-set-view").hidden = true; byId("st-main").hidden = false;
   try {
     const report = await api(`/api/stats/players/${id}` + (q ? `?${q}` : ""));
-    if (byId("st-player").value !== id) return;
+    if (seq !== st.seq) return;
     byId("st-matches").replaceChildren(stMatchCards(report.stats));
     byId("st-records").replaceChildren(stRecordCards(report.records));
     const sets = await api(`/api/players/${id}/sets?archived=1`);
+    if (seq !== st.seq) return;
     byId("st-sets").replaceChildren(...sets.map(x => {
       const b = msEl("button", {type: "button", className: "player-card", textContent: x.name + (x.is_default ? " · domyślny" : "") + (x.archived ? " · zarchiwizowany" : "")});
       b.onclick = () => stSetView(id, x.id, q);
       return b;
     }));
-  } catch (e) { byId("st-msg").textContent = e.message; }
+  } catch (e) { if (seq !== st.seq) return; byId("st-msg").textContent = e.message; }
   sttRender(true); fmLoad();
 }
 async function stSetView(playerId, setId, q) {
+  const seq = ++st.seq;
   try {
     const r = await api(`/api/stats/players/${playerId}/sets/${setId}` + (q ? `?${q}` : ""));
+    if (seq !== st.seq) return;
     const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Statystyki"});
     back.onclick = () => { byId("st-set-view").hidden = true; byId("st-main").hidden = false; };
     byId("st-set-view").replaceChildren(back, msEl("h3", {textContent: `Zestaw: ${r.set.name}`}), stSetCards(r.stats));
     byId("st-main").hidden = true; byId("st-set-view").hidden = false;
-  } catch (e) { byId("st-msg").textContent = e.message; }
+  } catch (e) { if (seq !== st.seq) return; byId("st-msg").textContent = e.message; }
 }
 const stForm = document.getElementById("st-filters");      // byId jest zdefiniowane niżej
 stForm.addEventListener("change", stRender);
@@ -1197,8 +1200,9 @@ const STT_CARDS = {
 };
 const sttEl = id => document.getElementById(id);
 const stDays = () => sttEl("st-days").value;
+const stt = {seq: 0};
 async function sttRender(reset) {
-  const id = sttEl("st-player").value;
+  const id = sttEl("st-player").value, seq = ++stt.seq;
   if (!sttEl("stt-game").options.length) {
     sttEl("stt-game").replaceChildren(...Object.entries(TR_GAMES).map(([k, v]) => msEl("option", {value: k, textContent: v})));
   }
@@ -1209,29 +1213,30 @@ async function sttRender(reset) {
   };
   try {
     let report = await get(reset ? "" : sttEl("stt-variant").value);
-    if (sttEl("st-player").value !== id) return;
+    if (seq !== stt.seq) return;
     if (reset) {
       sttEl("stt-variant").replaceChildren(msEl("option", {value: "", textContent: "wszystkie razem"}),
         ...report.variants.map(v => msEl("option", {value: v.key, textContent: `${v.label} (${v.sessions})`})));
       if (report.variants.length) {                       // domyślnie wariant z największą liczbą sesji
         sttEl("stt-variant").value = report.variants[0].key;
         report = await get(report.variants[0].key);
+        if (seq !== stt.seq) return;
       }
     }
     const n = report.sessions;
     sttEl("stt-meta").textContent = `Sesje: ukończone ${n.finished} · przerwane ${n.abandoned} · w toku ${n.in_progress}`;
     sttEl("stt-cards").replaceChildren(msEl("div", {className: "st-grid"},
       ...STT_CARDS[game](report.stats).map(([label, value, note, wide]) => stCard(label, value, note, wide))));
-  } catch (e) { sttEl("stt-meta").textContent = e.message; sttEl("stt-cards").replaceChildren(); }
+  } catch (e) { if (seq !== stt.seq) return; sttEl("stt-meta").textContent = e.message; sttEl("stt-cards").replaceChildren(); }
 }
-const fm = {data: null};
+const fm = {data: null, seq: 0};
 async function fmLoad() {
-  const id = sttEl("st-player").value, q = stDays() ? `?days=${stDays()}` : "";
+  const id = sttEl("st-player").value, q = stDays() ? `?days=${stDays()}` : "", seq = ++fm.seq;
   try {
     const data = await api(`/api/stats/players/${id}/field-map${q}`);
-    if (sttEl("st-player").value !== id) return;
+    if (seq !== fm.seq) return;
     fm.data = data;
-  } catch (e) { fm.data = null; sttEl("fm-list").textContent = e.message; return; }
+  } catch (e) { if (seq !== fm.seq) return; fm.data = null; sttEl("fm-list").textContent = e.message; return; }
   fmRender();
 }
 function fmRows(part, ring) {
