@@ -48,21 +48,22 @@ python3.12 -m venv .venv
 | | T14.1 może ruszać (T11.1b i T11.1c są na `main`) | |
 | 2 | T14.1 ✓ → T14.2 ✓ → T15.1 ✓ → T15.2 ✓ → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 ✓ |
 | | T14.3 (poprawki po review) — przed T17.3 | T17.2b (Bob's 27) — przed T16.1 |
-| 3 | T14.3 → T17.3 → T18 → **pierwszy trening na produkcji** → T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T17.2b → T16.1 |
+| 3 | T14.3 → T17.3 → T18 → **pierwszy trening na produkcji** → T13b → T13c → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T17.2b → T17.2c → T16.1 |
+| | **czeka:** T18 i T13c ruszają, gdy T17.2c jest na `main` | |
 | 4 | T16.2 → T16b → T19 → T20 → T21 | — |
 | po MVP | T22 | — |
 
 Karty toru A, które czekają na tor B: T14.1 (T12, T13), T15b.2 (T15b.1),
-T16.2 i T19 (T16.1), T17.3 (T17.2). T09.2–T09.4, T10 i T11.2 nie blokują
+T16.2 i T19 (T16.1), T17.3 (T17.2), T18 i T13c (T17.2c). T09.2–T09.4, T10 i T11.2 nie blokują
 drogi do meczu — można je wpleść wcześniej. Twarde zależności: PLAN.md
 §14, kolumna „Zależy od".
 
 ## Karty (pozostałe karty nie są jeszcze napisane)
 
-Napisane, czekają na odpowiedzi właściciela (sekcja pytań na górze karty —
-bez odpowiedzi implementujący nie zaczyna): [T13b](tasks/T13b.md),
-[T16.1](tasks/T16.1.md), [T17.3](tasks/T17.3.md), [T18](tasks/T18.md).
-Gotowe bez pytań: [T14.3](tasks/T14.3.md), [T17.2b](tasks/T17.2b.md).
+Gotowe (decyzje właściciela wpisane 2027-01-01): tor A —
+[T14.3](tasks/T14.3.md), [T17.3](tasks/T17.3.md), [T18](tasks/T18.md),
+[T13b](tasks/T13b.md), [T13c](tasks/T13c.md); tor B —
+[T17.2b](tasks/T17.2b.md), [T17.2c](tasks/T17.2c.md), [T16.1](tasks/T16.1.md).
 
 Każda karta w osobnej sesji. Po każdej — review Opusem (`/code-review`,
 poziom w PLAN.md §14) i poprawki tym samym modelem. „Partia" = sesja,
@@ -72,9 +73,11 @@ w której powstaje karta (niżej).
 |---|---|---|---|---|
 | T14.3 | poprawki po review: zestaw „Domyślny" przy starcie, wyścig `client_seq` | Sonnet 5.5 **high** | A | review |
 | T17.2b | Bob's 27: runda bull tylko za bull | Haiku 5.5 medium | B | review |
+| T17.2c | checkout: liczba i reszta w `summary`; `next_target(state, prefs)` | Haiku 5.5 high | B | K11 |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
 | T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
-| T13b | preferencje trasy | Sonnet 5.5 medium | A | K6 |
+| T13b | preferencje trasy, znaczek „N-darter” | Sonnet 5.5 medium | A | K6 |
+| T13c | preferencje trasy w treningach | Haiku 5.5 high | A | K11 |
 | T15b.2 | gra bez sieci | Sonnet 5.5 **high** (lepiej 5.6) | A | K8 |
 | T09.2 | usuwanie gości, admin graczy | Sonnet 5.5 medium | A | K9 |
 | T09.3 | scalanie gości | Sonnet 5.5 **high** (lepiej 5.6) | A | K9 |
