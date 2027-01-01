@@ -1,0 +1,44 @@
+[Unit]
+Description=Dart Krasnal (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=dart
+Group=dart
+WorkingDirectory=/opt/dart
+
+# Sekrety i konfiguracja poza repo (root:dart, chmod 640).
+EnvironmentFile=/etc/dart/env
+
+# Allowlista logowania z metadanych instancji GCE (jedno źródło prawdy w GCP).
+# ExecStartPre pisze /run/dart/env; drugi EnvironmentFile nadpisuje
+# wartości z /etc. Poza GCE plik jest pusty i nic się nie zmienia.
+RuntimeDirectory=dart
+RuntimeDirectoryMode=0750
+ExecStartPre=/opt/dart/deploy/fetch-metadata-env.sh /run/dart/env
+EnvironmentFile=-/run/dart/env
+
+# Nasłuch TYLKO na loopbacku — z internetu wejście wyłącznie przez Caddy (HTTPS).
+# Jeden proces uvicorna: throttle logowania trzymany jest w pamięci procesu.
+ExecStart=/opt/dart/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8323 --timeout-graceful-shutdown 10
+
+# Restart przy deployu wisiał do SIGKILL po 90 s, bo otwarte połączenia nie
+# pozwalały uvicornowi wyjść.
+TimeoutStopSec=20
+Restart=always
+RestartSec=3
+
+# Ograniczenie uprawnień procesu.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/dart
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

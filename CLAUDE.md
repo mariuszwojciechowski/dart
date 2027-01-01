@@ -87,4 +87,4 @@ Porównaj ją ze sobą:
 
 ## Stan bieżący
 
-Działa szkielet (T01): strona „wkrótce" na `/`, bez kont i bazy. Następna karta: T02.
+Strona „wkrótce" (T01) i pliki wdrożenia (T02). Kroki ręczne właściciela: `deploy/README.md`, „Pierwsze uruchomienie". Następna karta: T03, gdy dart działa na produkcji.
