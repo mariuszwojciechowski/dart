@@ -150,5 +150,36 @@
     "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2, "leg_end": "first_checkout"},
     "darts": [{"seg": 1, "ring": "D"}],
     "expected": {"finished": false, "starter_seat": 1, "active_seat": 1, "legs_won": [1, 0, 0, 0]}
+  },
+  {
+    "name": "starter-rotuje-co-set-przy-parzystej-liczbie-legow",
+    "players": 2,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2, "sets_to_win": 2},
+    "darts": [
+      {"seg": 1, "ring": "D"}, {"seg": 0, "ring": "MISS"}, {"seg": 0, "ring": "MISS"},
+      {"seg": 0, "ring": "MISS"}, {"seg": 1, "ring": "D"}
+    ],
+    "expected": {"sets_won": [1, 0], "legs_won": [0, 0], "set_no": 2, "leg_no": 1, "starter_seat": 1, "active_seat": 1, "finished": false}
+  },
+  {
+    "name": "legi-w-secie-rotuja-od-startera-seta",
+    "players": 2,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2, "sets_to_win": 2},
+    "darts": [
+      {"seg": 1, "ring": "D"}, {"seg": 0, "ring": "MISS"}, {"seg": 0, "ring": "MISS"},
+      {"seg": 0, "ring": "MISS"}, {"seg": 1, "ring": "D"}, {"seg": 1, "ring": "D"}
+    ],
+    "expected": {"sets_won": [1, 0], "legs_won": [0, 1], "set_no": 2, "leg_no": 2, "starter_seat": 0, "active_seat": 0}
+  },
+  {
+    "name": "starter-seta-dla-trzech-graczy",
+    "players": 3,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2, "sets_to_win": 2},
+    "darts": [
+      {"seg": 1, "ring": "D"}, {"seg": 0, "ring": "MISS"}, {"seg": 0, "ring": "MISS"},
+      {"seg": 0, "ring": "MISS"}, {"seg": 0, "ring": "MISS"}, {"seg": 0, "ring": "MISS"},
+      {"seg": 0, "ring": "MISS"}, {"seg": 1, "ring": "D"}
+    ],
+    "expected": {"sets_won": [1, 0, 0], "set_no": 2, "leg_no": 1, "starter_seat": 1, "active_seat": 1}
   }
 ]

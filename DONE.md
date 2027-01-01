@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T12b — X01: zaczynający rotuje także co set (9.0.1)
+
+- Zmieniono wyliczanie `starter_index` w `_new_leg` na `(set_no - 1 + leg_no - 1) % state.players`.
+- Dodano 3 przypadki akceptacyjne w `tests/x01_cases.json`; przed poprawką wszystkie 3 nie przeszły (23 istniejące zielone).
+- `tests/test_x01_cases.py`: 26 passed. Pełnego `pytest` przerwano na polecenie właściciela (wcześniej pojawiło się 5 porażek w logu przed przerwaniem); bez pusha.
+
 ## 2027-01-01 — T13 — podpowiadacz trasy X01 (9.0.0)
 
 - Programowanie dynamiczne z cache'em, legalnymi trasami i trudnością pól.

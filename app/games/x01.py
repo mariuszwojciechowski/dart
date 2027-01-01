@@ -182,7 +182,7 @@ def _new_leg(state: MatchState, legs_won: tuple[int, ...], sets_won: tuple[int, 
             finished=True, winner_seat=winner, last_leg_winner=last_winner,
             last_placements=placements, leg_places=placements, visit_darts=0,
         )
-    starter_index = (state.starter_index + 1) % state.players
+    starter_index = (set_no - 1 + leg_no - 1) % state.players
     starter = state.start_order[starter_index]
     opened = state.rules.in_mode == "straight"
     return replace(
