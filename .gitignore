@@ -1,0 +1,30 @@
+# ── Dane prywatne / runtime — NIGDY nie commitować ──────────────
+data/
+*.db
+*.sqlite
+*.sqlite3
+uploads/
+
+# Sekrety i konfiguracja lokalna
+.env
+.env.*
+!.env.example
+*.secret
+secrets/
+
+# ── Python ───────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ── System / IDE ─────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/

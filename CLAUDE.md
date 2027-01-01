@@ -87,6 +87,4 @@ Porównaj ją ze sobą:
 
 ## Stan bieżący
 
-Repo ma plan, logo i karty T01–T03; kodu jeszcze nie ma. Kolejność startu
-(najpierw infrastruktura i strona „wkrótce", kroki właściciela i modelu):
-PLAN.md §1, tabela „Kolejność startu".
+Działa szkielet (T01): strona „wkrótce" na `/`, bez kont i bazy. Następna karta: T02.

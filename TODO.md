@@ -12,7 +12,6 @@ w PLAN.md §1, tabela „Kolejność startu" — karty T02 i T03 je przypominaj�
 
 | Karta | Zakres | Zależy od | Model |
 |---|---|---|---|
-| [T01](tasks/T01.md) | szkielet FastAPI + strona „Dart Krasnal — wkrótce" | — | Sonnet 5.5 medium |
 | [T02](tasks/T02.md) | pliki wdrożenia (systemd, Caddy, CI, `setup-vm.sh` na wspólną VM) | T01 | Sonnet 5.5 high |
 | [T03](tasks/T03.md) | karta „Dart Krasnal" na `krasnal.cc` (w repo bilans-kcal) | T02 na produkcji | Haiku 5.5 medium |
 
