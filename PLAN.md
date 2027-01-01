@@ -883,32 +883,40 @@ rozstrzygnięciu pytań z TODECIDE, od których zależą); gotowe leżą w
 `tasks/`, indeks w `TODO.md`. **Zrobione: T01–T03** (2027-01-01, faza 0a —
 `dart.krasnal.cc` na produkcji). Kolejność:
 
-| Karta | Zakres | Zależy od | Model / wysiłek |
-|---|---|---|---|
-| T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `.gitignore`, `.env.example`, `README.md`; bez kont i bez bazy (`CLAUDE.md` + `GEMINI.md` już są) | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium |
-| T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), dopisywanie bloku Caddy przez testowany `caddy-add-site.sh`, health check na `/`, kroki ręczne właściciela w `deploy/README.md` | T01 | Sonnet 5.5 **high** |
-| T03 | karta „Dart Krasnal" na `krasnal.cc` — **w repo bilans-kcal** (`deploy/landing/index.html`, zasady i `VERSION` bilans-kcal) | G2 ✓, logo §2, T02 na produkcji | Haiku 5.5 medium |
-| T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** |
-| T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium |
-| T06 | konta: `db.py` z `_migrate`, modele `User` + `Player`, `auth.py`, `routers/auth.py` (+ nick), `routers/oidc.py`, ekran „Wybierz nick", start odmawia bez `DART_SECRET_KEY`, testy z fit; `/` od teraz za logowaniem | A ✓, B1 ✓, T04, T05 | Sonnet 5.5 **high** |
-| T07 | powłoka UI: szablon z zakładkami (Mecz, Trening, Statystyki, Gracze, Turniej — zaślepka), paleta CSS, PWA (manifest, `sw.js`, `routers/pwa.py`), skrypt ikon | logo §2, T06 | Haiku 5.5 medium |
-| T08 | `/usage` (kopia z fit, zdarzenia darta) | T06 | Sonnet 5.5 medium |
-| T09 | gracze i goście: lista, profil, zmiana nicku, edycja/usuwanie/scalanie gości z `player_log` i cofaniem, widok admina: przejęcie gościa, przywracanie, cofanie scaleń; usunięcie konta → gość | B ✓ | Sonnet 5.5 medium |
-| T10 | awatar: upload, Pillow, limit, serwowanie, inicjały; gość → 403 | G1 ✓ | Sonnet 5.5 medium |
-| T11 | magazyn elementów + zestawy: sloty z historią od–do, schemat pól per rodzaj, uprawnienia (właściciel / goście — każdy), autouzupełnianie, UI | C | Sonnet 5.5 medium |
-| T12 | **silnik X01** (`games/x01.py`) + testy akceptacyjne | D | Sonnet 5.5 **high** |
-| T13 | **podpowiadacz trasy** (`games/route.py`) + testy z §5 | D, E | Sonnet 5.5 **high** |
-| T14 | mecz: API, zapis per lotka, `client_seq`, cofnij, poprawka, wznowienie | D, E | Sonnet 5.5 **high** |
-| T15 | UI meczu: ustawienia, klawiatura, tablica, trasa, szybki rząd, Wake Lock | E ✓ | Sonnet 5.5 medium |
-| T15b | gra offline: `x01-offline.js`, kolejka w IndexedDB, cache powłoki w `sw.js`, przeliczenie na serwerze po powrocie sieci, `tests/x01_cases.json` + test `node` w CI | T12, T14, T15 | Sonnet 5.5 **high** |
-| T16 | statystyki meczowe + per zestaw / układ / element (testy na ręcznie policzonych legach) | F ✓ | Sonnet 5.5 medium |
-| T16b | **ELO**: `services/elo.py` (`replay`, testy: 1500 vs 1500 → ±16, remis, 3–4 graczy parami, kolejność po `finished_at`, późna synchronizacja offline, scalenie gości, `abandoned` i solo pominięte), ranking z filtrem, ELO i wykres w profilu, zmiana w podsumowaniu meczu, admin: mecz → `abandoned` | T14, F2 ✓ | Sonnet 5.5 medium |
-| T17 | silnik treningów (jednoosobowych, G4 ✓): rejestr + 6 gier + testy | G4 ✓ | Sonnet 5.5 medium |
-| T18 | UI treningów | — | Sonnet 5.5 medium |
-| T19 | statystyki treningowe + mapa pól | F ✓ | Sonnet 5.5 medium |
-| T20 | tarcza SVG z lupą, zapis x/y | E1 | Sonnet 5.5 **high** |
-| T21 | heatmapy, porównanie zestawów | — | Sonnet 5.5 medium |
-| T22 | turniej: drabinka | G5 ✓, T16b | później |
+| Karta | Zakres | Zależy od | Implementuje (model / wysiłek) | Pisze kartę |
+|---|---|---|---|---|
+| T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `.gitignore`, `.env.example`, `README.md`; bez kont i bez bazy (`CLAUDE.md` + `GEMINI.md` już są) | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium | Opus 5.5 ✓ |
+| T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), dopisywanie bloku Caddy przez testowany `caddy-add-site.sh`, health check na `/`, kroki ręczne właściciela w `deploy/README.md` | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
+| T03 | karta „Dart Krasnal" na `krasnal.cc` — **w repo bilans-kcal** (`deploy/landing/index.html`, zasady i `VERSION` bilans-kcal) | G2 ✓, logo §2, T02 na produkcji | Haiku 5.5 medium | Opus 5.5 ✓ |
+| T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** | Opus 5.5 |
+| T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium | Opus 5.5 |
+| T06 | konta: `db.py` z `_migrate`, modele `User` + `Player`, `auth.py`, `routers/auth.py` (+ nick), `routers/oidc.py`, ekran „Wybierz nick", start odmawia bez `DART_SECRET_KEY`, testy z fit; `/` od teraz za logowaniem | A ✓, B1 ✓, T04, T05 | Sonnet 5.5 **high** | Opus 5.5 |
+| T07 | powłoka UI: szablon z zakładkami (Mecz, Trening, Statystyki, Gracze, Turniej — zaślepka), paleta CSS, PWA (manifest, `sw.js`, `routers/pwa.py`), skrypt ikon | logo §2, T06 | Haiku 5.5 medium | Opus 5.5 |
+| T08 | `/usage` (kopia z fit, zdarzenia darta) | T06 | Sonnet 5.5 medium | Opus 5.5 |
+| T09 | gracze i goście: lista, profil, zmiana nicku, edycja/usuwanie/scalanie gości z `player_log` i cofaniem, widok admina: przejęcie gościa, przywracanie, cofanie scaleń; usunięcie konta → gość | B ✓ | Sonnet 5.5 medium | Opus 5.5 high |
+| T10 | awatar: upload, Pillow, limit, serwowanie, inicjały; gość → 403 | G1 ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
+| T11 | magazyn elementów + zestawy: sloty z historią od–do, schemat pól per rodzaj, uprawnienia (właściciel / goście — każdy), autouzupełnianie, UI | C | Sonnet 5.5 medium | Opus 5.5 high |
+| T12 | **silnik X01** (`games/x01.py`) + testy akceptacyjne | D | Sonnet 5.5 **high** | Opus 5.5 high |
+| T13 | **podpowiadacz trasy** (`games/route.py`) + testy z §5 | D, E | Sonnet 5.5 **high** | Opus 5.5 **xhigh** |
+| T14 | mecz: API, zapis per lotka, `client_seq`, cofnij, poprawka, wznowienie | D, E | Sonnet 5.5 **high** | Opus 5.5 high |
+| T15 | UI meczu: ustawienia, klawiatura, tablica, trasa, szybki rząd, Wake Lock | E ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
+| T15b | gra offline: `x01-offline.js`, kolejka w IndexedDB, cache powłoki w `sw.js`, przeliczenie na serwerze po powrocie sieci, `tests/x01_cases.json` + test `node` w CI | T12, T14, T15 | Sonnet 5.5 **high** | Opus 5.5 high |
+| T16 | statystyki meczowe + per zestaw / układ / element (testy na ręcznie policzonych legach) | F ✓ | Sonnet 5.5 medium | Opus 5.5 high |
+| T16b | **ELO**: `services/elo.py` (`replay`, testy: 1500 vs 1500 → ±16, remis, 3–4 graczy parami, kolejność po `finished_at`, późna synchronizacja offline, scalenie gości, `abandoned` i solo pominięte), ranking z filtrem, ELO i wykres w profilu, zmiana w podsumowaniu meczu, admin: mecz → `abandoned` | T14, F2 ✓ | Sonnet 5.5 medium | Opus 5.5 high |
+| T17 | silnik treningów (jednoosobowych, G4 ✓): rejestr + 6 gier + testy | G4 ✓ | Sonnet 5.5 medium | Opus 5.5 high |
+| T18 | UI treningów | — | Sonnet 5.5 medium | Sonnet 5.5 high |
+| T19 | statystyki treningowe + mapa pól | F ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
+| T20 | tarcza SVG z lupą, zapis x/y | E1 | Sonnet 5.5 **high** | Opus 5.5 high |
+| T21 | heatmapy, porównanie zestawów | — | Sonnet 5.5 medium | Sonnet 5.5 high |
+| T22 | turniej: drabinka | G5 ✓, T16b | później | Opus 5.5 high |
+
+
+**Kto pisze kartę** (decyzja 2027-01-01): karta niesie testy akceptacyjne,
+na których opiera się tańszy model, więc jej autor jest mocniejszy niż
+implementujący. Opus tam, gdzie błąd w teście kosztuje najwięcej (silniki,
+bezpieczeństwo, dane), Sonnet 5.5 high przy UI i prostych agregatach.
+Autor karty sprawdza jej testy na prototypie (jak przy T01–T02), zanim
+karta trafi do `tasks/`.
 
 ### Wzór karty `tasks/Txx.md`
 
