@@ -15,7 +15,7 @@ from ..config import AUTH_MODE, INVITE_CODE, PRIVACY_VERSION
 from ..db import db_session
 from ..deps import templates
 from ..models import User
-from ..services import players
+from ..services import players, usage
 
 router = APIRouter()
 
@@ -79,6 +79,7 @@ def login_submit(request: Request, email: str = Form(...), password: str = Form(
         auth.note_failed_login(email)
         return RedirectResponse("/login?error=bad", status_code=303)
     auth.reset_failed_login(email)
+    usage.bump(db, user.id, "login")
     auth.login_user(request, user)
     return RedirectResponse("/", status_code=303)
 
@@ -125,6 +126,7 @@ def register_submit(request: Request, email: str = Form(...), nick: str = Form(.
         db.rollback()                            # bez gracza nie ma też konta
         return RedirectResponse("/register?error=nick_taken", status_code=303)
     db.commit()
+    usage.bump(db, user.id, "register")
     auth.login_user(request, user)
     return RedirectResponse("/", status_code=303)
 

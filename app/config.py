@@ -76,3 +76,5 @@ def ensure_dirs() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":
         DATA_DIR.chmod(0o700)
+USAGE_SALT = os.getenv("DART_USAGE_SALT", "")
+ADMIN_EMAIL = (os.getenv("DART_ADMIN_EMAIL") or "krasnal@krasnal.cc").strip().lower()

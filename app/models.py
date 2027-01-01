@@ -5,7 +5,7 @@ wszystkich (nick). Wszystkie dane gry wskazują `player_id`, nigdy `user_id`.
 Gość = `Player` bez `User` (`user_id` NULL)."""
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -48,3 +48,13 @@ class Player(Base):
     merged_into_player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))  # T09
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime)                 # T09
+
+
+class UsageDaily(Base):
+    __tablename__ = "usage_daily"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_ref: Mapped[str] = mapped_column(String, index=True)
+    date: Mapped[date] = mapped_column(Date, index=True)
+    event: Mapped[str] = mapped_column(String, index=True)
+    count: Mapped[int] = mapped_column(Integer, default=1)

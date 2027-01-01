@@ -11,7 +11,7 @@ from .. import auth
 from ..config import PRIVACY_VERSION
 from ..db import db_session
 from ..models import User
-from ..services import players
+from ..services import players, usage
 from .auth import NICK_ERRORS, auth_page
 
 router = APIRouter()
@@ -42,4 +42,5 @@ def nick_submit(nick: str = Form(...), privacy: bool = Form(False),
         return RedirectResponse("/nick?error=nick_taken", status_code=303)
     user.privacy_version = PRIVACY_VERSION
     db.commit()
+    usage.bump(db, user.id, "nick_chosen")
     return RedirectResponse("/", status_code=303)

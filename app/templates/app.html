@@ -115,7 +115,11 @@ function showTab() {
     else a.removeAttribute("aria-current");
   });
 }
-window.addEventListener("hashchange", showTab);
+window.addEventListener("hashchange", () => {
+  showTab();
+  const tab = location.hash.slice(1);
+  if (TABS.includes(tab)) fetch("/api/usage/tab", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({tab})}).catch(() => {});
+});
 showTab();
 
 if ("serviceWorker" in navigator) {

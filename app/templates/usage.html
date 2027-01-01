@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dart Krasnal — statystyki</title>
+<style>:root{--black:#141414;--black-2:#262322;--cream:#F1E4C3;--green:#4CB276}body{margin:0;background:var(--black);color:var(--cream);font:16px sans-serif}main{max-width:760px;margin:auto;padding:20px}a{color:var(--green)}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #444}</style></head>
+<body><main><h1>Statystyki użycia</h1><p><a href="/">Powrót do aplikacji</a></p><table><thead><tr><th>Data</th><th>Zdarzenie</th><th>Liczba</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.date }}</td><td>{{ row.event }}</td><td>{{ row.count }}</td></tr>{% else %}<tr><td colspan="3">Brak danych.</td></tr>{% endfor %}
+</tbody></table></main></body></html>

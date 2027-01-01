@@ -6,7 +6,7 @@ from ..config import APP_VERSION
 from ..db import db_session
 from ..deps import templates
 from ..models import User
-from ..services import players
+from ..services import players, usage
 
 router = APIRouter()
 
@@ -24,6 +24,7 @@ def home(request: Request, db: Session = Depends(db_session)):
     player = players.player_of_user(db, user.id)
     if player is None:                  # konto Google bez nicku
         return RedirectResponse("/nick", status_code=303)
+    usage.bump(db, user.id, "app_open")
     return templates.TemplateResponse(
         request, "app.html", {"app_version": APP_VERSION, "nick": player.nick,
                                  "initials": players.initials(player.nick)})

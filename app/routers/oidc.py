@@ -20,6 +20,7 @@ from ..config import (ALLOW_ANY_EMAIL, ALLOWED_EMAILS, AUTH_MODE, GOOGLE_CLIENT_
                       GOOGLE_CLIENT_SECRET, MAX_USERS, PUBLIC_URL)
 from ..db import db_session
 from ..models import User
+from ..services import usage
 from .auth import auth_page
 
 router = APIRouter()
@@ -100,5 +101,6 @@ async def google_callback(request: Request, db: Session = Depends(db_session)):
         else:
             user.google_sub = sub
         db.commit()
+    usage.bump(db, user.id, "login_google")
     auth.login_user(request, user)
     return RedirectResponse("/", status_code=303)
