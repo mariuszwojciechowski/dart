@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T19a — statystyki treningowe — serwis zapytań (19.13.0)
+
+- `app/services/training_stats_db.py`: `parse_training_filters` (`days`, `set_id` tego gracza, `variant`; `StatsFilterError`), `training_report` (warianty z etykietami po polsku, liczba sesji wg statusu, `stats` z silnika T19.1; nieznana gra → `LookupError`), `field_map_report` (lotki z celem z meczów i treningów).
+- Warianty liczone bez filtra `variant`, malejąco po liczbie sesji; `variant_label` opisuje `config` każdej z 6 gier.
+- Testy karty przez API treningów i meczu (5 przypadków).
+- Testy zakresu: 5 testów karty; razem z T16.2a i T19.1: 30 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T16.2a — statystyki meczowe — serwis zapytań (19.12.0)
 
 - `app/services/match_stats.py`: `parse_filters` (`days`, `start_score`, `out_mode`, `opponent_id`, `players`; `StatsFilterError`), `player_report` (`stats` z silnika T16.1 + `records`), `set_report` (`LookupError` dla cudzego zestawu).

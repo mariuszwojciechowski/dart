@@ -63,14 +63,13 @@ Tor A po T18.1 czeka na T16.2a, jeśli tor B jeszcze jej nie wypchnął.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T18.1, T16b.3, T16.2, T19, T20; tor B — T19a, T20a.
+T18.1, T16b.3, T16.2, T19, T20; tor B — T20a.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T19a | statystyki treningowe i mapa pól — serwis zapytań | Sonnet 5.5 medium | B |
 | T20a | tarcza — port JS, walidacja x/y, `prefs.input` | Sonnet 5.5 medium | B |
 | T16.2 | statystyki meczowe — API i UI (po T16.2a) | Sonnet 5.5 medium | A |
 | T19 | statystyki treningowe + mapa pól — API i UI (po T19a) | Sonnet 5.5 medium | A |
