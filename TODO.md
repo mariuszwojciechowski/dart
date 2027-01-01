@@ -45,7 +45,7 @@ python3.12 -m venv .venv
 | Etap | Tor A — `main` | Tor B — `engines` |
 |---|---|---|
 | 1 | T09.1 ✓ → T11.1 ✓ → T11.1b ✓ → T12b ✓ → T11.1c ✓ | T12 ✓ → T13 ✓ |
-| | **czeka:** T14.1 rusza po T11.1b i T11.1c | |
+| | T14.1 może ruszać (T11.1b i T11.1c są na `main`) | |
 | 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 → T17.1 → T17.2 |
 | | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |
 | 3 | T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T16.1 |
@@ -65,7 +65,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| [T11.1b](tasks/T11.1b.md) | poprawki po review: błędy w UI, historia slotu, `usage.bump` | Sonnet 5.5 medium | A | review |
 | [T14.1](tasks/T14.1.md) | mecz API — rdzeń | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | [T14.2](tasks/T14.2.md) | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | [T15.1](tasks/T15.1.md) | UI: start meczu | Sonnet 5.5 medium | A | K6 |

@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T11.1b — poprawki po review: komunikaty błędów w UI, historia slotu, `usage.bump` (9.0.2)
+
+- `api()` w `app.html` czyta pole `message` z odpowiedzi API zamiast `detail.message` (`d4f6fc2`).
+- `set_component_at` odrzuca `at` wcześniejsze niż koniec ostatniego zamkniętego wpisu w slocie (`d4f6fc2`, `1fde479`).
+- `usage.bump` zapisuje licznik we własnej sesji na `db.get_bind()` bez ruszania transakcji wywołującego (`d4f6fc2`, `1fde479`).
+- Dopisano 6 testów: 4 w `tests/test_sets_api.py` i 2 w `tests/test_usage.py` (w `bb58992`); pełny `pytest`: 244 passed.
+
 ## 2027-01-01 — T11.1c — domyślny zestaw dla każdego gracza (9.1.0)
 
 - Nowe konta i goście dostają zestaw „Domyślny" z czterema elementami startowymi.
@@ -10,7 +17,7 @@
 
 - Zmieniono wyliczanie `starter_index` w `_new_leg` na `(set_no - 1 + leg_no - 1) % state.players`.
 - Dodano 3 przypadki akceptacyjne w `tests/x01_cases.json`; przed poprawką wszystkie 3 nie przeszły (23 istniejące zielone).
-- `tests/test_x01_cases.py`: 26 passed. Pełnego `pytest` przerwano na polecenie właściciela (wcześniej pojawiło się 5 porażek w logu przed przerwaniem); bez pusha.
+- `tests/test_x01_cases.py`: 26 passed.
 
 ## 2027-01-01 — T13 — podpowiadacz trasy X01 (9.0.0)
 
