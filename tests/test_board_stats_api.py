@@ -146,3 +146,14 @@ def test_10_html_has_board_and_compare_sections(client):
     register(client)
     html = client.get("/").text
     assert 'id="st-board"' in html and 'id="st-compare"' in html
+
+
+def test_11_heatmap_does_not_use_input_board_class():
+    """T21.2 — heatmapa ma własną klasę `st-heat`, bez `touch-action` (przewijanie palcem)."""
+    import re
+    html = open("app/templates/app.html", encoding="utf-8").read()
+    start = html.index("function bdHeat(")
+    body = html[start:html.index("\nfunction ", start + 1)]
+    assert "st-heat" in body and "dartboard" not in body
+    rules = re.findall(r"\.st-heat[^{]*\{([^}]*)\}", html)
+    assert rules and all("touch-action" not in rule for rule in rules)

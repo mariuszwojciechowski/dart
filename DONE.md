@@ -1,5 +1,10 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T21.2 — heatmapa nie blokuje przewijania (19.18.1)
+
+- `app.html`: `bdHeat` owija tarczę w `div.st-heat` zamiast `div.dartboard` (ta klasa ma `touch-action: none`); reguły `.st-heat` (szerokość 100%, `max-width: 420px`, wyśrodkowana) bez `touch-action` i `user-select`. `.dartboard` i tarcza do wpisu lotek bez zmian.
+- Test `test_11_heatmap_does_not_use_input_board_class` w `tests/test_board_stats_api.py` (11 passed). Zrobiona przed T16.2c na polecenie właściciela (karta wskazywała odwrotną kolejność). Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T21 — heatmapa, skupienie grupy, porównanie zestawów (19.18.0)
 
 - `services/board_stats_db.py`: `board_darts`, `board_report` (lotki z `x_mm`/`y_mm`, `singles` wewnętrzny < 99 mm / zewnętrzny), `compare_report` (`name`, `archived`, `t20_pct`); liczby z `board_stats`. Trasy `GET /api/stats/players/{id}/board` (filtry jak mapa pól, bez `variant`) i `.../compare?sets=A,B[,C]` (2–3 różne zestawy, inaczej 422; cudzy zestaw 404). Zdarzenia `board_stats_viewed`, `sets_compared`.

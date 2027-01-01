@@ -74,6 +74,8 @@ details.player-card { display: block; }
 .st-cmp th, .st-cmp td { border-bottom: 1px solid #ccc; padding: 4px; text-align: left; }
 .dartboard { position: relative; margin: 8px auto; max-width: 420px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dartboard .board-svg { width: 100%; height: auto; display: block; }
+.st-heat { margin: 8px auto; max-width: 420px; }
+.st-heat .board-svg { width: 100%; height: auto; display: block; }
 .bd-black { fill: #1c1a19; } .bd-cream { fill: var(--cream); } .bd-red { fill: var(--red); } .bd-green { fill: var(--green); }
 .bd-wire { stroke: #6b645e; stroke-width: .6; }
 .bd-route { stroke: #ffd34d; stroke-width: 3; }
@@ -1291,7 +1293,7 @@ function bdHeat(box, report) {
     svg.append(rect);
   }
   svg.setAttribute("class", "board-svg");
-  return msEl("div", {className: "dartboard"}, svg);
+  return msEl("div", {className: "st-heat"}, svg);
 }
 function bdOffsetText(g) {
   if (!g.offset) return "—";
