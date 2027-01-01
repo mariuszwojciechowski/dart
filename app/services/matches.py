@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.games import x01
 from app.games.route import RoutePreferences, suggest_route
-from . import elo_db, players as players_service
+from . import board_input, elo_db, players as players_service
 from ..models import (Dart, DartSet, Leg, LegPlace, LegPlayerSet, Match,
                       MatchPlayer, Player, SetSlot, utcnow)
 
@@ -182,7 +182,8 @@ def _dart_retry(db: Session, match: Match, client_seq: int, seg: int,
 
 
 def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
-             input_mode: str, user_id: int, offline: bool = False) -> tuple[bool, bool, x01.MatchState | None]:
+             input_mode: str, user_id: int, offline: bool = False,
+             x_mm: float | None = None, y_mm: float | None = None) -> tuple[bool, bool, x01.MatchState | None]:
     """Zapisuje lotkę. Zwraca (zmieniono, powtórka, stan po lotce); stan None przy powtórce.
 
     Mecz jest odtwarzany raz (stan przed lotką); stan po lotce to `throw_dart`, a opis
@@ -197,12 +198,13 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
         _fail("match_closed", "Mecz jest zakończony lub przerwany.")
     if client_seq > match.last_client_seq + 1:
         _fail("seq_gap", "Brakuje wcześniejszego polecenia.", match.last_client_seq + 1)
-    if input_mode not in {"keys", "kbd"}:
-        _fail("bad_dart", "Nieznany sposób wpisywania lotki.")
     try:
         dart = x01.Dart(seg, ring)
     except (TypeError, ValueError):
         _fail("bad_dart", "Nieprawidłowe pole lotki.")
+    problem = board_input.check_dart_input(input_mode, seg, ring, x_mm, y_mm)
+    if problem:
+        _fail("bad_dart", problem)
     state = load_state(db, match)
     match_players = _players(db, match.id)
     active_seat = state.active_seat
@@ -237,8 +239,8 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
             earlier.points, earlier.is_bust = 0, True
     row = Dart(leg_id=leg.id, player_id=player.player_id, seat=active_seat,
                set_id=leg_set.set_id, visit_no=visit_no, dart_no=state.visit_darts + 1,
-               seg=dart.seg, ring=dart.ring, points=points, target_seg=target_seg,
-               target_ring=target_ring, target_inferred=target_inferred,
+               seg=dart.seg, ring=dart.ring, points=points, x_mm=x_mm, y_mm=y_mm,
+               target_seg=target_seg, target_ring=target_ring, target_inferred=target_inferred,
                is_bust=after_state.last_bust, remaining_before=remaining,
                input_mode=input_mode, client_seq=client_seq, entered_by_user_id=user_id)
     db.add(row)

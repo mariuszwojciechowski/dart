@@ -11,6 +11,7 @@ from conftest import login, register
 from test_matches_api import _dart, _start
 
 DEFAULT = {"order": [], "doubles": [], "show_route": True}
+READ_DEFAULT = {**DEFAULT, "input": "keys"}      # odpowiedź API (T20a: klucz `input`)
 ALA = "ala@example.com"
 BARTEK = "bartek@example.com"
 ADMIN = "admin@example.com"
@@ -64,23 +65,23 @@ def _route_first(body):
 # --- API ------------------------------------------------------------------------
 
 def test_default_prefs_without_saved_data(client, world):
-    assert client.get(f"/api/players/{world['ala']}").json()["prefs"] == DEFAULT
-    assert all(row["prefs"] == DEFAULT for row in client.get("/api/players").json())
+    assert client.get(f"/api/players/{world['ala']}").json()["prefs"] == READ_DEFAULT
+    assert all(row["prefs"] == READ_DEFAULT for row in client.get("/api/players").json())
 
 
 def test_owner_saves_and_reads_prefs(client, world):
     _as(client, ALA)
     saved = {"order": ["bull_finish", "preferred_doubles"], "doubles": ["D16", "D8"], "show_route": True}
     response = client.put(f"/api/players/{world['ala']}/prefs", json=saved)
-    assert response.status_code == 200 and response.json()["prefs"] == saved
-    assert client.get(f"/api/players/{world['ala']}").json()["prefs"] == saved
+    assert response.status_code == 200 and response.json()["prefs"] == {**saved, "input": "keys"}
+    assert client.get(f"/api/players/{world['ala']}").json()["prefs"] == {**saved, "input": "keys"}
 
 
 def test_guest_and_admin_can_edit_but_other_account_cannot(client, world):
     assert _prefs(client, world["guest"]).status_code == 200            # Bartek: prefs Gościa
     denied = _prefs(client, world["ala"], order=["big_fish"])
     assert denied.status_code == 403
-    assert client.get(f"/api/players/{world['ala']}").json()["prefs"] == DEFAULT
+    assert client.get(f"/api/players/{world['ala']}").json()["prefs"] == READ_DEFAULT
     _as(client, ADMIN)
     assert _prefs(client, world["ala"], order=["big_fish"]).status_code == 200
 
@@ -109,7 +110,7 @@ def test_broken_prefs_in_database_give_defaults_not_500(client, world):
     db = client.session_factory()
     db.get(Player, world["bartek"]).prefs = "{zepsuty"
     db.commit(); db.close()
-    assert client.get(f"/api/players/{world['bartek']}").json()["prefs"] == DEFAULT
+    assert client.get(f"/api/players/{world['bartek']}").json()["prefs"] == READ_DEFAULT
     match_id = _pair(client, world, {"start_score": 101})
     assert client.get(f"/api/matches/{match_id}").status_code == 200
 

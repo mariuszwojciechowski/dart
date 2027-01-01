@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.games import training, x01
-from . import players as players_service
+from . import board_input, players as players_service
 from ..models import Dart, DartSet, Player, TrainingSession, utcnow
 
 logger = logging.getLogger(__name__)
@@ -180,7 +180,8 @@ def _command_retry():
 
 
 def add_dart(db: Session, session: TrainingSession, *, seg: int, ring: str, client_seq: int,
-             input_mode: str, user_id: int) -> tuple[bool, dict]:
+             input_mode: str, user_id: int, x_mm: float | None = None,
+             y_mm: float | None = None) -> tuple[bool, dict]:
     """Zapisuje lotkę. Zwraca (powtórka, zdarzenia do zliczenia po commicie)."""
     _valid_seq(client_seq)
     if client_seq <= session.last_client_seq:                # powtórka przed statusem
@@ -189,12 +190,13 @@ def add_dart(db: Session, session: TrainingSession, *, seg: int, ring: str, clie
         _fail("closed", "Trening jest zakończony lub przerwany.")
     if client_seq > session.last_client_seq + 1:
         _fail("seq_gap", "Brakuje wcześniejszego polecenia.", session.last_client_seq + 1)
-    if input_mode not in {"keys", "kbd"}:
-        _fail("bad_dart", "Nieznany sposób wpisywania lotki.")
     try:
         dart = x01.Dart(seg, ring)
     except (TypeError, ValueError):
         _fail("bad_dart", "Nieprawidłowe pole lotki.")
+    problem = board_input.check_dart_input(input_mode, seg, ring, x_mm, y_mm)
+    if problem:
+        _fail("bad_dart", problem)
     rows = _rows(db, session.id)
     state = _state(session, rows)
     engine = training.GAMES[session.game]
@@ -216,7 +218,7 @@ def add_dart(db: Session, session: TrainingSession, *, seg: int, ring: str, clie
         points, bust, visit_no, dart_no = dart.points, False, number // 3 + 1, number % 3 + 1
     db.add(Dart(training_id=session.id, player_id=session.player_id, seat=None,
                 set_id=session.set_id, visit_no=visit_no, dart_no=dart_no,
-                seg=dart.seg, ring=dart.ring, points=points,
+                seg=dart.seg, ring=dart.ring, points=points, x_mm=x_mm, y_mm=y_mm,
                 target_seg=target.seg if target else None,
                 target_ring=target.ring if target else None,
                 target_inferred=target is not None and session.game in INFERRED_GAMES,

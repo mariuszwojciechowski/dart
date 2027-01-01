@@ -1,13 +1,21 @@
 # DONE — zrobione karty
 
-## 2027-01-01 — T19a — statystyki treningowe — serwis zapytań (19.13.0)
+## 2027-01-02 — T20a — tarcza — port JS, zapis x/y, prefs.input (19.15.0)
+
+- `app/static/board.js` (`DartBoard.fieldAt`): port geometrii z `board.py`; `tests/js/x01_offline.test.mjs` sprawdza go na 20 przypadkach z `board_cases.json` (50 passed).
+- `matches.add_dart` i `trainings.add_dart`: `x_mm`, `y_mm`, `input_mode` `board`; wspólna walidacja w `services/board_input.py` (oba pola, |wartość| ≤ 225, pole zgodne z `field_at`), błąd `bad_dart`; zapis w `Dart.x_mm/y_mm`.
+- `DEFAULT_PREFS` ma `input` (`keys`/`board`); stare `prefs` bez `input` czytają się jako `keys`.
+- Poprawione oczekiwane odpowiedzi API w `test_route_prefs.py` i `test_players_api.py` (nowy klucz `input`). Router `PrefsBody` zmieni T20.
+- Testy zakresu: 11 testów karty + test JS; regresja prefs/players/treningi/mecze: 104 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
+## 2027-01-02 — T19a — statystyki treningowe — serwis zapytań (19.13.0)
 
 - `app/services/training_stats_db.py`: `parse_training_filters` (`days`, `set_id` tego gracza, `variant`; `StatsFilterError`), `training_report` (warianty z etykietami po polsku, liczba sesji wg statusu, `stats` z silnika T19.1; nieznana gra → `LookupError`), `field_map_report` (lotki z celem z meczów i treningów).
 - Warianty liczone bez filtra `variant`, malejąco po liczbie sesji; `variant_label` opisuje `config` każdej z 6 gier.
 - Testy karty przez API treningów i meczu (5 przypadków).
 - Testy zakresu: 5 testów karty; razem z T16.2a i T19.1: 30 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
 
-## 2027-01-01 — T16.2a — statystyki meczowe — serwis zapytań (19.12.0)
+## 2027-01-02 — T16.2a — statystyki meczowe — serwis zapytań (19.12.0)
 
 - `app/services/match_stats.py`: `parse_filters` (`days`, `start_score`, `out_mode`, `opponent_id`, `players`; `StatsFilterError`), `player_report` (`stats` z silnika T16.1 + `records`), `set_report` (`LookupError` dla cudzego zestawu).
 - Rekordy osobiste z meczów `finished`: `best_checkout`, `best_leg`, `best_visit`, `best_avg3` jako `{value, date, match_id}`, remis → wcześniejszy mecz.

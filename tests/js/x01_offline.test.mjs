@@ -5,7 +5,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("../..", import.meta.url)));
 await import(pathToFileURL(resolve(root, "app/static/x01-offline.js")).href);
-const { X01Offline } = globalThis;
+await import(pathToFileURL(resolve(root, "app/static/board.js")).href);
+const { X01Offline, DartBoard } = globalThis;
 const cases = JSON.parse(await readFile(resolve(root, "tests/x01_cases.json"), "utf8"));
 let passed = 0;
 let failed = 0;
@@ -64,6 +65,16 @@ check("lotka po końcu meczu rzuca błąd", () => {
   );
   assert.equal(X01Offline.snapshot(state).finished, true);
   assert.throws(() => X01Offline.throwDart(state, { seg: 1, ring: "D" }));
+});
+
+const boardCases = JSON.parse(await readFile(resolve(root, "tests/board_cases.json"), "utf8"));
+boardCases.forEach((boardCase, index) => {
+  check(`tarcza B${index + 1}`, () => {
+    assert.deepEqual(
+      DartBoard.fieldAt(boardCase.x, boardCase.y),
+      { seg: boardCase.seg, ring: boardCase.ring },
+    );
+  });
 });
 
 process.stdout.write(`${passed} passed\n`);

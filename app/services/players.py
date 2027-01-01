@@ -18,19 +18,21 @@ NICK_MAX = 20
 
 
 # Preferencje trasy (T13b): `player.prefs` to JSON {"order", "doubles", "show_route"}.
-DEFAULT_PREFS = {"order": [], "doubles": [], "show_route": True}
+DEFAULT_PREFS = {"order": [], "doubles": [], "show_route": True, "input": "keys"}
 
 
 def validate_prefs(data) -> dict:
     """Pełny, poprawny kształt preferencji albo ValueError (walidację listy robi silnik)."""
-    if (not isinstance(data, dict) or set(data) != set(DEFAULT_PREFS)
+    if (not isinstance(data, dict) or set(data) - set(DEFAULT_PREFS)
+            or set(DEFAULT_PREFS) - {"input"} - set(data)
             or not isinstance(data["show_route"], bool)
+            or data.get("input", "keys") not in ("keys", "board")
             or not isinstance(data["order"], list) or not isinstance(data["doubles"], list)
             or not all(isinstance(item, str) for item in data["order"] + data["doubles"])):
         raise ValueError("bad prefs shape")
     RoutePreferences(order=tuple(data["order"]), preferred_doubles=tuple(data["doubles"]))
     return {"order": list(data["order"]), "doubles": list(data["doubles"]),
-            "show_route": data["show_route"]}
+            "show_route": data["show_route"], "input": data.get("input", "keys")}
 
 
 def read_prefs(player: Player) -> dict:
