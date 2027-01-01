@@ -63,7 +63,7 @@ Tor A po T18.1 czeka na T16.2a, jeśli tor B jeszcze jej nie wypchnął.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T19, T20; tor B — T20a.
+T19, T20; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
