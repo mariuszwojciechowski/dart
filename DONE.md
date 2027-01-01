@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15.4 — kolejka lotek nie gubi lotek (19.3.2)
+
+- `mgPump`: sieć, 5xx, 408 i 429 zostawiają kolejkę i pokazują „Nie zapisano: N — Ponów"; 401 też, z komunikatem „Sesja wygasła — zaloguj się w nowej karcie, lotki czekają"; `seq_gap`/`seq_conflict`/`match_closed` odświeżają stan z serwera; inny 4xx zdejmuje tylko to polecenie i kolejka idzie dalej.
+- Polecenie pamięta swój mecz (`matchId`); odpowiedź starego meczu jest ignorowana, kolejka i `mg.data` nowego zostają nietknięte.
+- `mgOpen` innego meczu przy niepustej kolejce albo trwającej wysyłce zostaje w bieżącym meczu z komunikatem „Poczekaj, aż zapiszą się lotki (N)"; kolejka wysyła się w tle.
+- Testy: 2 nowe w `tests/test_match_setup.py`; zakres `test_match_setup`, `test_home` zielony, pełnej suity nie uruchamiano. Ręcznie (375 px, podmieniony `fetch`): 502, 401, zmiana meczu przy kolejce, „Ponów" — działa.
+
 ## 2027-01-01 — T21.1 — analiza trafień z tarczy i porównanie zestawów, silnik (19.3.0)
 
 - `app/services/board_stats.py`: `group` (przesunięcie, rozrzut RMS, centrum), `heatmap` (siatka `cell_mm`, klucze `i,j` w polu `cells`), `compare_sets` (2–3 zestawy: `set_stats` bez zmian + `board`).

@@ -60,3 +60,22 @@ def test_dart_keys_do_not_depend_on_busy(client):
     html = _home(client)
     keys = html.split("function mgRenderKeys", 1)[1].split("async function mgRenderSummary", 1)[0]
     assert "mg.busy" not in keys
+
+
+# --- T15.4: kolejka lotek nie gubi lotek (testy z karty, nie zmieniaj) ---
+
+def _pump(client):
+    html = _home(client)
+    return html.split("async function mgPump", 1)[1].split("byId(\"mv-retry-btn\")", 1)[0]
+
+
+def test_pump_keeps_queue_on_server_errors_and_401(client):
+    body = _pump(client)
+    assert "status >= 500" in body and "401" in body
+    assert body.index("status >= 500") < body.index("mgRefresh")
+    assert body.index("401") < body.index("mgRefresh")
+
+
+def test_pump_ignores_response_of_other_match(client):
+    body = _pump(client)
+    assert "cmd.matchId" in body and "mg.id" in body

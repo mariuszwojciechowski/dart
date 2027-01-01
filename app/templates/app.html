@@ -830,6 +830,12 @@ window.addEventListener("beforeunload", event => {
 });
 
 async function mgOpen(id) {
+  if (mg.id !== null && mg.id !== id && (mg.queue.length || mg.busy)) {
+    // Kolejka starego meczu jeszcze się zapisuje: zostajemy w nim, wysyła się dalej w tle.
+    location.hash = "#mecz/" + mg.id;
+    mgMsg(`Poczekaj, aż zapiszą się lotki (${mg.queue.length})`);
+    return;
+  }
   if (mg.id !== id) { mgReset(); mg.id = id; }
   mg.active = true; mgWake();
   if (mg.data && (mg.queue.length || mg.busy)) { mgRender(); return; }      // kolejka jeszcze nie zapisana
@@ -897,6 +903,7 @@ function mgRoute(loc) {
 // --- Kolejka poleceń: client_seq nadawany przy wysyłce (po kolei), ten sam przy ponowieniu ---
 function mgEnqueue(spec) {
   if (!mg.data) return false;
+  spec.matchId = mg.id;
   mg.queue.push(spec);
   mgPump();
   return true;
@@ -910,12 +917,25 @@ async function mgPump() {
   try {
     data = await api(cmd.url, {method: cmd.method, body: JSON.stringify({...cmd.body, client_seq: cmd.client_seq})});
   } catch (e) {
+    if (cmd.matchId !== mg.id) return;               // odpowiedź starego meczu — ignoruj
     mg.busy = false;
-    if (e instanceof TypeError) { mg.stalled = true; mgRenderRetry(); return; }   // sieć: kolejka zostaje
+    // sieć, 5xx (np. wdrożenie), 408, 429: kolejka zostaje, „Ponów"
+    if (e instanceof TypeError || e.status >= 500 || e.status === 408 || e.status === 429) {
+      mg.stalled = true; mgRenderRetry(); return;
+    }
+    if (e.status === 401) {                           // sesja wygasła: lotki czekają na ponowne zalogowanie
+      mg.stalled = true; mgRenderRetry();
+      mgMsg("Sesja wygasła — zaloguj się w nowej karcie, lotki czekają");
+      return;
+    }
     // seq_gap, seq_conflict, match_closed: ktoś inny zmienił mecz — stan z serwera.
-    await mgRefresh(["seq_gap", "seq_conflict", "match_closed"].includes(e.code) ? MG_REFRESHED : e.message);
+    if (["seq_gap", "seq_conflict", "match_closed"].includes(e.code)) { await mgRefresh(MG_REFRESHED); return; }
+    // inny 4xx: to polecenie odpada, reszta kolejki idzie dalej
+    mg.queue.shift(); mgMsg(e.message); mgRender();
+    if (mg.queue.length) mgPump();
     return;
   }
+  if (cmd.matchId !== mg.id) return;                  // odpowiedź starego meczu — ignoruj
   const expected = mgApply(confirmed, [cmd]).map(e => [e.seg, e.ring]);
   const same = JSON.stringify(expected) === JSON.stringify(data.darts);
   mg.busy = false; mg.queue.shift(); mg.data = data;
