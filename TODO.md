@@ -106,3 +106,4 @@ po przeczytaniu kodu, na którym stoją.
 | K19 | wykonana 2027-01-02 (po review T16.2a–T20a) | T16.2b | Opus high | A |
 | K20 | wykonana 2027-01-02 (decyzja T20.1 Q1) | T20.2 | Opus high | B |
 | K21 | wykonana 2027-01-02 (po review T19–T20, bez poprawek) | T21 | Opus high | A |
+| K22 | wykonana 2027-01-02 (decyzja: lotki na lega per wariant) | T16.2c | Opus high | A |
