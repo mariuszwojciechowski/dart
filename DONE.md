@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T14.2 — mecz API: korekty (15.0.0)
+
+- Cofnij (z `unlock` dla zakończonego lega i meczu), poprawka lotki w bieżącym legu (`patch_conflict` przy zmianie przebiegu), zmiana zestawu między legami, przerwanie; wszystkie z `client_seq` i powtórką bez skutku.
+- `GET /api/matches?status=in_progress` (lista do wznowienia) i `GET /api/matches/{id}/summary` (miejsce, legi, sety, avg3, najlepsza wizyta i checkout).
+- Zdarzenia usage: `dart_undone`, `dart_corrected`, `leg_unlocked`, `match_set_changed`, `match_abandoned`.
+- 19 przypadków akceptacyjnych w `tests/test_matches_api.py`. Pełny `pytest`: 336 passed.
+
 ## 2027-01-01 — T15.1 — UI: start meczu (14.0.0)
 
 - Zakładka Mecz: wybór 2–4 graczy, gość na miejscu, kolejność (↑, ↓, ✕, losowanie) i zestaw każdego gracza z „+ nowy zestaw".

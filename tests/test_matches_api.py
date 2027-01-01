@@ -209,3 +209,252 @@ def test_invalid_dart_and_missing_match(client):
         assert response.status_code == 422
     missing = client.get("/api/matches/999")
     assert missing.status_code == 404 and missing.json()["error"] == "not_found"
+
+
+# --- T14.2: korekty (cofnij, poprawka, zestaw między legami, przerwanie, wznowienie, podsumowanie) ---
+
+R101 = {"start_score": 101}
+CHECKOUT_101 = ((20, "T"), (1, "S"), (20, "D"))
+
+
+def _post(client, mid, path, **body):
+    return client.post(f"/api/matches/{mid}/{path}", json=body)
+
+
+def _undo(client, mid, seq, **extra):
+    return _post(client, mid, "undo", client_seq=seq, **extra)
+
+
+def _patch(client, mid, dart_id, seg, ring, seq):
+    return client.patch(f"/api/matches/{mid}/darts/{dart_id}",
+                        json={"seg": seg, "ring": ring, "client_seq": seq})
+
+
+def _put_set(client, mid, seat, set_id, seq):
+    return client.put(f"/api/matches/{mid}/seats/{seat}/set",
+                      json={"set_id": set_id, "client_seq": seq})
+
+
+def _throw(client, mid, darts, first_seq=1):
+    for offset, (seg, ring) in enumerate(darts):
+        response = _dart(client, mid, seg, ring=ring, seq=first_seq + offset)
+        assert response.status_code == 200, response.json()
+    return response
+
+
+def _match(client, rules=None, extra_players=0):
+    players = _two_players(client)
+    for index in range(extra_players):
+        players.append(client.post("/api/players", json={"nick": f"Gosc{index}"}).json())
+    started, selected = _start(client, players=players, rules=rules)
+    return started.json()["id"], players, selected
+
+
+def test_undo_removes_last_dart_and_is_idempotent(client):
+    mid, _players, _sel = _match(client)
+    _dart(client, mid, 20, seq=1)
+    undone = _undo(client, mid, 2)
+    assert undone.status_code == 200
+    body = undone.json()
+    assert body["leg_darts"] == [] and body["state"]["scores"] == [501, 501]
+    assert body["last_client_seq"] == 2
+    again = _undo(client, mid, 2)
+    assert again.status_code == 200 and again.json()["duplicate"] is True
+    assert again.json()["state"]["scores"] == [501, 501]
+    db = client.session_factory()
+    assert db.scalar(select(func.count()).select_from(Dart)) == 0
+    db.close()
+
+
+def test_undo_without_darts_is_rejected(client):
+    mid, _players, _sel = _match(client)
+    response = _undo(client, mid, 1)
+    assert response.status_code == 409 and response.json()["error"] == "nothing_to_undo"
+
+
+def test_undo_of_bust_restores_first_dart(client):
+    mid, _players, _sel = _match(client, R101)
+    _throw(client, mid, [(20, "T"), (20, "T")])
+    body = _undo(client, mid, 3).json()
+    assert body["state"]["scores"] == [41, 101] and body["state"]["active_seat"] == 0
+    db = client.session_factory()
+    row = db.scalar(select(Dart))
+    assert (row.is_bust, row.points) == (False, 60)
+    db.close()
+
+
+def test_undo_of_leg_ending_dart_needs_unlock(client):
+    mid, _players, _sel = _match(client, {**R101, "legs_best_of": 3})
+    _throw(client, mid, CHECKOUT_101)
+    locked = _undo(client, mid, 4)
+    assert locked.status_code == 409 and locked.json()["error"] == "leg_locked"
+    db = client.session_factory()
+    assert db.scalar(select(func.count()).select_from(Leg)) == 2
+    db.close()
+    opened = _undo(client, mid, 4, unlock=True)
+    assert opened.status_code == 200
+    body = opened.json()
+    assert len(body["leg_darts"]) == 2
+    assert body["state"]["leg_no"] == 1 and body["state"]["active_seat"] == 0
+    db = client.session_factory()
+    leg = db.scalar(select(Leg))
+    assert db.scalar(select(func.count()).select_from(Leg)) == 1
+    assert leg.winner_player_id is None and leg.finished_at is None
+    assert db.scalar(select(UsageDaily.count).where(UsageDaily.event == "leg_unlocked")) == 1
+    assert db.scalar(select(UsageDaily.count).where(UsageDaily.event == "dart_undone")) == 1
+    db.close()
+
+
+def test_unlock_reopens_finished_match(client):
+    mid, players, _sel = _match(client, R101)
+    assert _throw(client, mid, CHECKOUT_101).json()["status"] == "finished"
+    body = _undo(client, mid, 4, unlock=True).json()
+    assert body["status"] == "in_progress"
+    db = client.session_factory()
+    match = db.get(Match, mid)
+    assert match.winner_player_id is None and match.finished_at is None
+    db.close()
+    assert _dart(client, mid, 20, ring="D", seq=5).status_code == 200
+
+
+def test_correction_recomputes_dart_and_keeps_target(client):
+    mid, _players, _sel = _match(client)
+    dart_id = _dart(client, mid, 20, seq=1).json()["leg_darts"][0]["id"]
+    body = _patch(client, mid, dart_id, 20, "S", 2).json()
+    assert body["state"]["scores"] == [481, 501]
+    assert body["leg_darts"][0]["points"] == 20
+    db = client.session_factory()
+    row = db.scalar(select(Dart))
+    assert (row.remaining_before, row.target_seg, row.target_ring) == (501, 20, "T")
+    assert db.scalar(select(UsageDaily.count).where(UsageDaily.event == "dart_corrected")) == 1
+    db.close()
+
+
+def test_correction_of_finished_leg_is_locked(client):
+    mid, _players, _sel = _match(client, {**R101, "legs_best_of": 3})
+    _throw(client, mid, CHECKOUT_101)
+    _dart(client, mid, 1, ring="S", seq=4)
+    old = client.get(f"/api/matches/{mid}").json()
+    db = client.session_factory()
+    first_id = db.scalar(select(Dart.id).order_by(Dart.id))
+    db.close()
+    assert old["state"]["leg_no"] == 2
+    response = _patch(client, mid, first_id, 19, "S", 5)
+    assert response.status_code == 409 and response.json()["error"] == "leg_locked"
+
+
+def test_correction_that_changes_visit_flow_is_a_conflict(client):
+    mid, _players, _sel = _match(client, R101)
+    _throw(client, mid, [(1, "S"), (1, "S"), (1, "S"), (1, "S")])
+    ids = [row["id"] for row in client.get(f"/api/matches/{mid}").json()["leg_darts"]]
+    first = _patch(client, mid, ids[0], 20, "T", 5)
+    assert first.status_code == 200 and first.json()["state"]["scores"] == [39, 100]
+    second = _patch(client, mid, ids[1], 20, "T", 6)
+    assert second.status_code == 409 and second.json()["error"] == "patch_conflict"
+    assert client.get(f"/api/matches/{mid}").json()["state"]["scores"] == [39, 100]
+
+
+def test_correction_validates_dart_and_match(client):
+    mid, _players, _sel = _match(client)
+    dart_id = _dart(client, mid, 20, seq=1).json()["leg_darts"][0]["id"]
+    bad = _patch(client, mid, dart_id, 25, "T", 2)
+    assert bad.status_code == 422 and bad.json()["error"] == "bad_dart"
+    assert _patch(client, mid, 9999, 20, "S", 2).status_code == 404
+
+
+def test_set_can_change_before_first_dart_of_leg(client):
+    mid, players, selected = _match(client)
+    second = client.post(f"/api/players/{players[1]['id']}/sets", json={"name": "Drugi"}).json()
+    response = _put_set(client, mid, 1, second["id"], 1)
+    assert response.status_code == 200
+    assert response.json()["players"][1]["set_id"] == second["id"]
+    db = client.session_factory()
+    assert db.scalar(select(UsageDaily.count).where(UsageDaily.event == "match_set_changed")) == 1
+    db.close()
+
+
+def test_set_change_is_blocked_after_first_dart(client):
+    mid, players, _sel = _match(client)
+    second = client.post(f"/api/players/{players[1]['id']}/sets", json={"name": "Drugi"}).json()
+    _dart(client, mid, 20, seq=1)
+    response = _put_set(client, mid, 1, second["id"], 2)
+    assert response.status_code == 409 and response.json()["error"] == "leg_started"
+
+
+def test_set_must_belong_to_the_seat_player(client):
+    mid, players, selected = _match(client)
+    response = _put_set(client, mid, 1, selected[0]["set_id"], 1)
+    assert response.status_code == 422 and response.json()["error"] == "bad_set"
+    assert _put_set(client, mid, 5, selected[0]["set_id"], 1).status_code == 404
+
+
+def test_set_change_applies_to_next_leg_only(client):
+    mid, players, selected = _match(client, {**R101, "legs_best_of": 3})
+    second = client.post(f"/api/players/{players[1]['id']}/sets", json={"name": "Drugi"}).json()
+    _throw(client, mid, CHECKOUT_101)
+    assert _put_set(client, mid, 1, second["id"], 4).status_code == 200
+    _dart(client, mid, 1, ring="S", seq=5)
+    db = client.session_factory()
+    assert db.scalar(select(Dart.set_id).order_by(Dart.id.desc())) == second["id"]
+    legs = list(db.scalars(select(Leg).order_by(Leg.id)))
+    old = db.get(LegPlayerSet, (legs[0].id, 1))
+    assert old.set_id == selected[1]["set_id"]
+    db.close()
+
+
+def test_abandon_closes_match(client):
+    mid, _players, _sel = _match(client)
+    body = _post(client, mid, "abandon", client_seq=1).json()
+    assert body["status"] == "abandoned"
+    assert _dart(client, mid, 20, seq=2).status_code == 409
+    assert _post(client, mid, "abandon", client_seq=1).json()["duplicate"] is True
+    assert _post(client, mid, "abandon", client_seq=2).status_code == 409
+    assert _undo(client, mid, 2).json()["error"] == "match_closed"
+    db = client.session_factory()
+    assert db.get(Match, mid).finished_at is not None
+    assert db.scalar(select(UsageDaily.count).where(UsageDaily.event == "match_abandoned")) == 1
+    db.close()
+
+
+def test_list_of_matches_in_progress(client):
+    first, players, _ = _match(client, R101)
+    second = _start(client, players=players)[0].json()["id"]
+    third = _start(client, players=players, rules=R101)[0].json()["id"]
+    _throw(client, third, CHECKOUT_101)
+    response = client.get("/api/matches?status=in_progress")
+    assert response.status_code == 200
+    items = response.json()
+    assert [item["id"] for item in items] == [second, first]
+    assert [row["nick"] for row in items[0]["players"]] == ["Ala", "Tomek"]
+    assert items[0]["scores"] == [501, 501] and items[0]["legs_won"] == [0, 0]
+    assert client.get("/api/matches?status=finished").status_code == 422
+
+
+def test_second_account_resumes_with_last_client_seq(client):
+    mid, _players, _sel = _match(client)
+    _dart(client, mid, 20, seq=1)
+    client.post("/logout")
+    register(client, email="ola@example.com", nick="Ola")
+    seq = client.get(f"/api/matches/{mid}").json()["last_client_seq"]
+    assert _dart(client, mid, 20, seq=seq + 1).status_code == 200
+
+
+def test_summary_of_finished_leg(client):
+    mid, players, _sel = _match(client, R101)
+    _throw(client, mid, CHECKOUT_101)
+    body = client.get(f"/api/matches/{mid}/summary").json()
+    assert body["status"] == "finished" and body["winner_player_id"] == players[0]["id"]
+    ala, tomek = body["players"]
+    assert (ala["place"], ala["legs_won"], ala["darts"], ala["avg3"], ala["best_visit"],
+            ala["best_checkout"]) == (1, 1, 3, 101.0, 101, 101)
+    assert (tomek["place"], tomek["darts"], tomek["avg3"], tomek["best_visit"],
+            tomek["best_checkout"]) == (2, 0, 0, None, None)
+    assert ala["nick"] == "Ala" and ala["seat"] == 0
+
+
+def test_summary_ignores_bust_visits(client):
+    mid, _players, _sel = _match(client, R101)
+    _throw(client, mid, [(20, "T"), (20, "T")])
+    ala = client.get(f"/api/matches/{mid}/summary").json()["players"][0]
+    assert (ala["darts"], ala["avg3"], ala["best_visit"]) == (2, 0, None)
+    assert client.get("/api/matches/999/summary").status_code == 404

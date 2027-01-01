@@ -24,7 +24,8 @@ def test_events_are_exactly_darts():
         "login", "login_google", "register", "nick_chosen", "app_open",
         "tab_mecz", "tab_trening", "tab_statystyki", "tab_gracze", "tab_turniej",
         "guest_added", "nick_changed", "component_created", "set_created", "slot_changed",
-        "match_started", "dart_entered", "dart_retry", "match_finished"}
+        "match_started", "dart_entered", "dart_retry", "match_finished",
+        "dart_undone", "dart_corrected", "leg_unlocked", "match_set_changed", "match_abandoned"}
     assert all(label and label[0].isupper() for label in usage.EVENTS.values())
 
 

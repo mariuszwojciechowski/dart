@@ -260,3 +260,193 @@ def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
     if duplicate:
         result["duplicate"] = True
     return result
+
+
+# --- T14.2: korekty meczu ---------------------------------------------------
+
+def _check_command(match: Match, client_seq: int) -> bool:
+    """Wspólna reguła `client_seq` dla poleceń. True = powtórka (nic nie robić)."""
+    if not isinstance(client_seq, int) or isinstance(client_seq, bool) or client_seq < 1:
+        _fail("bad_dart", "Nieprawidłowy numer polecenia.")
+    if client_seq <= match.last_client_seq:
+        return True
+    if client_seq > match.last_client_seq + 1:
+        _fail("seq_gap", "Brakuje wcześniejszego polecenia.", match.last_client_seq + 1)
+    return False
+
+
+def _current_leg(db: Session, match: Match, state: x01.MatchState) -> Leg:
+    legs = _legs(db, match.id)
+    return next((row for row in legs if row.set_no == state.set_no and row.leg_no == state.leg_no),
+                legs[-1])
+
+
+def undo_last_dart(db: Session, match: Match, *, client_seq: int,
+                   unlock: bool) -> tuple[bool, dict]:
+    """Cofa ostatnią lotkę. Zwraca (duplikat, zdarzenia do zliczenia)."""
+    if _check_command(match, client_seq):
+        return True, {}
+    if match.status == "abandoned":
+        _fail("match_closed", "Mecz jest przerwany.")
+    rows = _dart_rows(db, match.id)
+    if not rows:
+        _fail("nothing_to_undo", "Nie ma lotki do cofnięcia.")
+    last = rows[-1]
+    leg = db.get(Leg, last.leg_id)
+    unlocked = False
+    if leg.finished_at is not None:
+        if not unlock:
+            _fail("leg_locked", "Leg jest zakończony. Odblokuj go, żeby cofnąć lotkę.")
+        unlocked = True
+        for later in _legs(db, match.id):
+            if (later.set_no, later.leg_no, later.id) > (leg.set_no, leg.leg_no, leg.id):
+                for selection in db.scalars(select(LegPlayerSet).where(LegPlayerSet.leg_id == later.id)):
+                    db.delete(selection)
+                db.delete(later)
+        for place in db.scalars(select(LegPlace).where(LegPlace.leg_id == leg.id)):
+            db.delete(place)
+        leg.winner_player_id = None
+        leg.finished_at = None
+        if match.status == "finished":
+            match.status = "in_progress"
+            match.winner_player_id = None
+            match.finished_at = None
+    db.delete(last)
+    match.last_client_seq = client_seq
+    db.flush()
+    _annotate_rows(db, match, _dart_rows(db, match.id))
+    db.flush()
+    return False, {"dart_undone": 1, "leg_unlocked": int(unlocked)}
+
+
+def correct_dart(db: Session, match: Match, dart_id: int, *, seg: int, ring: str,
+                 client_seq: int) -> bool:
+    """Poprawka pola lotki w bieżącym legu. True = powtórka."""
+    row = db.scalar(select(Dart).join(Leg, Dart.leg_id == Leg.id)
+                    .where(Leg.match_id == match.id, Dart.id == dart_id))
+    if row is None:
+        _fail("not_found", "Nie znaleziono lotki.")
+    if _check_command(match, client_seq):
+        return True
+    if match.status != "in_progress":
+        _fail("match_closed", "Mecz jest zakończony lub przerwany.")
+    try:
+        new = x01.Dart(seg, ring)
+    except (TypeError, ValueError):
+        _fail("bad_dart", "Nieprawidłowe pole lotki.")
+    if db.get(Leg, row.leg_id).finished_at is not None:
+        _fail("leg_locked", "Lotka jest z zakończonego lega.")
+    rows = _dart_rows(db, match.id)
+    players = len(_players(db, match.id))
+    rules = rules_for(match)
+    before = x01.annotate(rules, players, [x01.Dart(item.seg, item.ring) for item in rows])
+    patched = [new if item.id == dart_id else x01.Dart(item.seg, item.ring) for item in rows]
+    conflict = ("Ta poprawka zmienia przebieg lega. Cofnij do tej lotki i wpisz od nowa.")
+    try:
+        after = x01.annotate(rules, players, patched)
+        state_before = x01.replay(rules, players, [x01.Dart(item.seg, item.ring) for item in rows])
+        state_after = x01.replay(rules, players, patched)
+    except ValueError:
+        _fail("patch_conflict", conflict)
+    same_flow = all((a.seat, a.set_no, a.leg_no) == (b.seat, b.set_no, b.leg_no)
+                    for a, b in zip(before, after))
+    if (not same_flow or state_after.finished
+            or (state_after.set_no, state_after.leg_no) != (state_before.set_no, state_before.leg_no)):
+        _fail("patch_conflict", conflict)
+    row.seg, row.ring = new.seg, new.ring
+    match.last_client_seq = client_seq
+    db.flush()
+    _annotate_rows(db, match, rows)
+    db.flush()
+    return False
+
+
+def change_seat_set(db: Session, match: Match, seat: int, set_id: int, *,
+                    client_seq: int) -> bool:
+    """Zmiana zestawu gracza między legami. True = powtórka."""
+    seat_row = db.get(MatchPlayer, (match.id, seat)) if isinstance(seat, int) else None
+    if seat_row is None:
+        _fail("not_found", "Nie ma takiego miejsca w meczu.")
+    if _check_command(match, client_seq):
+        return True
+    if match.status != "in_progress":
+        _fail("match_closed", "Mecz jest zakończony lub przerwany.")
+    leg = _current_leg(db, match, load_state(db, match))
+    if db.scalar(select(Dart.id).where(Dart.leg_id == leg.id)) is not None:
+        _fail("leg_started", "Zestaw można zmienić tylko przed pierwszą lotką lega.")
+    dart_set = db.get(DartSet, set_id) if isinstance(set_id, int) and not isinstance(set_id, bool) else None
+    if dart_set is None or dart_set.player_id != seat_row.player_id or dart_set.archived_at is not None:
+        _fail("bad_set", "Wybierz aktywny zestaw tego gracza.")
+    selection = db.get(LegPlayerSet, (leg.id, seat))
+    selection.set_id = dart_set.id
+    match.last_client_seq = client_seq
+    db.flush()
+    return False
+
+
+def abandon_match(db: Session, match: Match, *, client_seq: int) -> bool:
+    """Przerwanie meczu. True = powtórka."""
+    if _check_command(match, client_seq):
+        return True
+    if match.status != "in_progress":
+        _fail("match_closed", "Mecz jest zakończony lub przerwany.")
+    match.status = "abandoned"
+    match.finished_at = utcnow()
+    match.last_client_seq = client_seq
+    db.flush()
+    return False
+
+
+def list_in_progress(db: Session, limit: int = 20) -> list[dict]:
+    rows = db.scalars(select(Match).where(Match.status == "in_progress")
+                      .order_by(Match.started_at.desc(), Match.id.desc()).limit(limit)).all()
+    result = []
+    for match in rows:
+        snapshot = load_state(db, match).snapshot()
+        result.append({
+            "id": match.id, "started_at": match.started_at.isoformat(),
+            "players": [{"seat": item.seat, "nick": db.get(Player, item.player_id).nick}
+                        for item in _players(db, match.id)],
+            "scores": snapshot["scores"], "legs_won": snapshot["legs_won"],
+            "sets_won": snapshot["sets_won"]})
+    return result
+
+
+def summary_json(db: Session, match: Match) -> dict:
+    """Agregat z kolumn lotek; reguły gry tylko z silnika (wygrane legi i sety)."""
+    match_players = _players(db, match.id)
+    snapshot = load_state(db, match).snapshot()
+    winner_seat = next((item.seat for item in match_players
+                        if item.player_id == match.winner_player_id), None)
+    visits: dict[tuple[int, int, int], list[Dart]] = {}
+    for row in _dart_rows(db, match.id):
+        visits.setdefault((row.leg_id, row.seat, row.visit_no), []).append(row)
+    stats = {item.seat: {"darts": 0, "points": 0, "best_visit": None, "best_checkout": None}
+             for item in match_players}
+    for (_leg_id, seat, _visit_no), darts in visits.items():
+        item = stats[seat]
+        item["darts"] += len(darts)
+        item["points"] += sum(row.points for row in darts)
+        if darts[0].is_bust:
+            continue
+        total = sum(row.points for row in darts)
+        if item["best_visit"] is None or total > item["best_visit"]:
+            item["best_visit"] = total
+        if total == darts[0].remaining_before and (
+                item["best_checkout"] is None or total > item["best_checkout"]):
+            item["best_checkout"] = total
+    keys = {seat: (seat == winner_seat, snapshot["sets_won"][seat], snapshot["legs_won"][seat])
+            for seat in stats}
+    players = []
+    for item in match_players:
+        item_stats = stats[item.seat]
+        darts = item_stats["darts"]
+        players.append({
+            "seat": item.seat, "player_id": item.player_id,
+            "nick": db.get(Player, item.player_id).nick,
+            "place": 1 + sum(1 for other in keys.values() if other > keys[item.seat]),
+            "legs_won": snapshot["legs_won"][item.seat], "sets_won": snapshot["sets_won"][item.seat],
+            "darts": darts, "avg3": round(item_stats["points"] / darts * 3, 2) if darts else 0.0,
+            "best_visit": item_stats["best_visit"], "best_checkout": item_stats["best_checkout"]})
+    players.sort(key=lambda row: (row["place"], row["seat"]))
+    return {"status": match.status, "winner_player_id": match.winner_player_id, "players": players}

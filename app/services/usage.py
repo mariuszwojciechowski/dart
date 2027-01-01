@@ -41,6 +41,11 @@ EVENTS = {
     "match_finished": "Mecz zakończony",
     "dart_entered": "Wpisana lotka",
     "dart_retry": "Powtórzona lotka (client_seq)",
+    "dart_undone": "Cofnięta lotka",
+    "dart_corrected": "Poprawiona lotka",
+    "leg_unlocked": "Odblokowany leg",
+    "match_set_changed": "Zmiana zestawu w meczu",
+    "match_abandoned": "Przerwany mecz",
 }
 
 
