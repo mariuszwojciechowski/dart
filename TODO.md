@@ -14,7 +14,6 @@ Faza 0a (T01–T03) zakończona 2027-01-01 — [DONE.md](DONE.md).
 
 | Karta | Zakres | Model (rekomendacja) |
 |---|---|---|
-| [T05](tasks/T05.md) | nota `/prywatnosc` — **właściciel czyta tekst przed pushem** | Haiku 5.5 medium |
 | [T06](tasks/T06.md) | konta z hasłem, `User` + `Player` z nickiem, `/` za logowaniem | Sonnet 5.5 high |
 | [T06b](tasks/T06b.md) | logowanie Google i ekran „Wybierz nick" | Sonnet 5.5 high |
 | [T07](tasks/T07.md) | powłoka `app.html` (5 zakładek) + PWA i ikony | Haiku 5.5 medium |

@@ -85,6 +85,8 @@ Porównaj ją ze sobą:
 - FastAPI nie odpowiada na `HEAD` na trasach `GET` (405). Sprawdzaj
   adresy przez `curl -fsS -o /dev/null -w '%{http_code}\n'`, nie `curl -I`.
 
+**Nota `/prywatnosc` musi być zgodna z kodem.** Karta, która uruchamia funkcję oznaczoną w nocie `(wkrótce)`, zdejmuje znacznik w tym samym commicie. Nowe dane, nowy odbiorca albo nowy cel = zmiana treści + nowa `PRIVACY_VERSION` (data).
+
 ## Stan bieżący
 
-Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. T04: nagłówki bezpieczeństwa, CSRF, filtr Host (`app/middleware.py`) — aktywne na produkcji. Następne: T05–T08 (faza 0b).
+Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. T04: nagłówki bezpieczeństwa, CSRF, filtr Host (`app/middleware.py`) — aktywne na produkcji. T05: nota `/prywatnosc` (`PRIVACY_VERSION` w `config.py`). Następne: T06–T08 (faza 0b).

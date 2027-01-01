@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T05 — nota prywatności (1.0.0)
+
+- Publiczna strona `/prywatnosc` z wersją noty i pełnym opisem danych, widoczności, retencji i praw.
+- Link do noty w stopce strony „wkrótce".
+- Pełna suita: 52 passed.
+
 ## 2027-01-01 — T04 — utwardzenie HTTP (0.2.0)
 
 - Nagłówki bezpieczeństwa z CSP, ochrona CSRF po Origin, filtr Host.

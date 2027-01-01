@@ -41,3 +41,9 @@ ALLOWED_HOSTS = [
 ] or ["*"]
 # Limit wysyłanego awatara (karta T10) — middleware odrzuca po Content-Length.
 MAX_AVATAR_BYTES = 2 * 1024 * 1024
+
+
+# Wersja noty /prywatnosc = data wdrożenia jej treści (RRRR-MM-DD). Zmieniaj
+# tylko przy istotnej zmianie: nowe dane, nowy odbiorca, nowy cel. Zdjęcie
+# znacznika „(wkrótce)" z funkcji, która właśnie weszła, nie zmienia wersji.
+PRIVACY_VERSION = os.getenv("DART_PRIVACY_VERSION", "2027-01-01")

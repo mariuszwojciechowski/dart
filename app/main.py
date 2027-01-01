@@ -5,7 +5,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .config import ALLOWED_HOSTS, DEBUG, MAX_AVATAR_BYTES
 from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
-from .routers import home
+from .routers import home, privacy
 
 
 def install_hardening(app: FastAPI, *, debug: bool, allowed_hosts: list[str],
@@ -25,3 +25,4 @@ app = FastAPI(title="Dart Krasnal", docs_url=None, redoc_url=None, openapi_url=N
 install_hardening(app, debug=DEBUG, allowed_hosts=ALLOWED_HOSTS)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(home.router)
+app.include_router(privacy.router)
