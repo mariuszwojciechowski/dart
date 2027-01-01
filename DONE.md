@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T06b — logowanie Google i wybór nicku (3.0.0)
+
+- Logowanie Google OIDC z allowlistą lub limitem otwartych kont.
+- Konto Google bez gracza przechodzi do publicznego ekranu wyboru nicku i akceptacji noty.
+- Testów lokalnie nie uruchomiono; instalacja Authlib/cryptography w venv nie powiodła się.
+
 ## 2027-01-01 — T06 — konta z hasłem i gracze (2.0.0)
 
 - Konto User i publiczny Player z nickiem; rejestracja tworzy oba w jednej transakcji.

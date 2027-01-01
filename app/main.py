@@ -12,7 +12,7 @@ from .db import init_db
 from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
 from .routers import auth as auth_router
-from .routers import home, privacy
+from .routers import home, nick, oidc, privacy
 
 
 def install_hardening(app: FastAPI, *, debug: bool, allowed_hosts: list[str],
@@ -60,10 +60,12 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(home.router)
 app.include_router(privacy.router)
 app.include_router(auth_router.router)
+app.include_router(oidc.router)
+app.include_router(nick.router)
 
 
 # 401 z current_user na stronie HTML → redirect na /login (przeglądarka).
-# Pierwszy użytkownik: /nick (T06b); od T07 kolejne strony i /api/*.
+# Pierwszy użytkownik wybiera nick na /nick; od T07 kolejne strony i /api/*.
 # Endpointy JSON /api/* zostają przy 401 (fetch w aplikacji sam to obsłuży).
 @app.exception_handler(HTTPException)
 async def _redirect_html_on_401(request: Request, exc: HTTPException):

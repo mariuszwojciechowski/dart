@@ -1,0 +1,21 @@
+{% extends "auth_base.html" %}
+{% block title %}wybierz nick{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Wybierz nick</h2>
+  <p class="muted">Pod tym nickiem widzą cię inni gracze — w meczach, statystykach
+  i rankingu. Twojego e-maila nie widzi nikt poza administratorem.</p>
+  <form method="post" action="/nick">
+    <label for="nick">Nick</label>
+    <input id="nick" name="nick" required minlength="{{ nick_min }}" maxlength="{{ nick_max }}"
+           autocomplete="nickname" autofocus>
+    <label class="check"><input type="checkbox" name="privacy" value="true" required>
+      <span>Przeczytałem <a href="/prywatnosc" target="_blank">informację o prywatności</a>
+      i ją akceptuję.</span></label>
+    <button class="primary" type="submit">Dalej</button>
+  </form>
+</section>
+<form method="post" action="/logout" style="text-align:center">
+  <button type="submit" class="muted" style="background:none;border:none;color:var(--green-text);text-decoration:underline;cursor:pointer">Wyloguj</button>
+</form>
+{% endblock %}

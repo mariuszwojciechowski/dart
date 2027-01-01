@@ -15,5 +15,12 @@
     Nie masz konta? <a href="/register">Zarejestruj się</a> (potrzebny kod zaproszenia).
   </p>
   {% endif %}
+  {% if auth_mode in ("oidc", "both") %}
+  {% if auth_mode == "both" %}<p class="muted or">albo</p>{% endif %}
+  <a class="google" href="/auth/google">Zaloguj przez Google</a>
+  {% endif %}
+  {% if auth_mode == "oidc" %}
+  <p class="muted" style="margin-bottom:0">Konto założysz, logując się przez Google.</p>
+  {% endif %}
 </section>
 {% endblock %}
