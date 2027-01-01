@@ -46,7 +46,7 @@ python3.12 -m venv .venv
 |---|---|---|
 | 1 | T09.1 ✓ → T11.1 ✓ → T11.1b ✓ → T12b ✓ → T11.1c ✓ | T12 ✓ → T13 ✓ |
 | | T14.1 może ruszać (T11.1b i T11.1c są na `main`) | |
-| 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 → T17.2 |
+| 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 |
 | | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |
 | | **czeka:** T17.3 rusza, gdy T14.2 i T17.2 są na `main` | |
 | 3 | T17.3 → T18 → **pierwszy trening na produkcji** → T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T16.1 |
@@ -81,7 +81,6 @@ w której powstaje karta (niżej).
 | T16.1 | statystyki meczowe — silnik | Sonnet 5.5 medium | B | K7 |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A | K10b |
 | T16b | ELO | Sonnet 5.5 medium | A | K10 |
-| [T17.1](tasks/T17.1.md) | treningi — silnik 1 | Sonnet 5.5 medium | B | K4 |
 | [T17.2](tasks/T17.2.md) | treningi — silnik 2 | Sonnet 5.5 medium | B | K4 |
 | T19 | statystyki treningowe + mapa pól | Sonnet 5.5 medium | A | K11b |
 | T20 | tarcza SVG z lupą | Sonnet 5.5 **high** (lepiej 5.6) | A | K12 |

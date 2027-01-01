@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.1 — treningi: silnik 1 (12.0.0)
+
+- Dodano rejestr gier i wspólny, niezmienny typ celu treningowego.
+- Zaimplementowano Dookoła zegara, Celność na polu z presetami i losowym double oraz Bob's 27.
+- Dodano testy konfiguracji, punktowania, postępu, seedów i zakończeń sesji.
+- `tests/test_training_1.py`: 33 passed. Pełnej suity nie uruchamiano na prośbę właściciela; zostanie uruchomiona ręcznie po mergu.
+
 ## 2027-01-01 — T15b.1 — licznik X01 offline w JS i test node (11.0.0)
 
 - Dodano niezmienny licznik `app/static/x01-offline.js`, zgodny z silnikiem Python i wspólnymi przypadkami X01.
