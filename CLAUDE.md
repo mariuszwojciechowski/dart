@@ -95,4 +95,4 @@ Krok „Statystyki" w każdej karcie: nowe zdarzenia do usage.EVENTS i usage.bum
 
 ## Stan bieżący
 
-Fazy 0a i 0b zakończone (2027-01-01, 5.0.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07) i `/usage` (T08). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Następne: krok 0.1 z TODO.md (lokalne testy: w `.venv` brakuje zależności), potem karty partii K1 (T09.1, T11.1, T12).
+Fazy 0a i 0b zakończone (2027-01-01, 5.0.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07) i `/usage` (T08). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Następne: poprawki po review T08b i T08c (TODO.md, krok 0), potem karty partii K1 (T09.1, T11.1, T12).

@@ -9,9 +9,16 @@ Fazy 0a i 0b (T01–T08 z T06b) zakończone 2027-01-01 — [DONE.md](DONE.md).
 
 ## Krok 0 — przed T09.1
 
-| Krok | Kto | Co |
+Lokalne testy działają (właściciel, 2027-01-01): na Macu z Intelem bcrypt
+tylko z gotowej paczki — `.venv/bin/pip install --only-binary bcrypt -e . pytest httpx`,
+potem `.venv/bin/python -m pytest -q`. Bez zielonego wyniku nie wolno pushować.
+
+Poprawki po review T04–T08 (2027-01-01) — **przed T09.1**, po kolei:
+
+| Karta | Zakres | Implementuje |
 |---|---|---|
-| 0.1 | właściciel albo Haiku 5.5 low | lokalne testy: w `.venv` brakuje zależności (`pytest` → `ModuleNotFoundError: sqlalchemy`). `.venv/bin/python -m pip install -e . pytest httpx` (to samo co CI), potem `.venv/bin/python -m pytest -q` — ma być zielono. Bez tego nie wolno pushować. |
+| [T08b](tasks/T08b.md) | `/usage`: admin przez `require_admin`, jeden wiersz na zdarzenie (migracja), podsumowania z liczbą osób, polskie etykiety, testy | Sonnet 5.5 medium |
+| [T08c](tasks/T08c.md) | przywrócone testy kont z T06, Google kasuje cudze hasło i sesje (`session_version`), nicki tylko łacińskie | Sonnet 5.5 high |
 
 ## Kolejność kart (żadna nie jest jeszcze napisana)
 
