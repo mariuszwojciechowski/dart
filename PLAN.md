@@ -827,9 +827,9 @@ zadanie trafi do implementacji.
 Dostępny jest Sonnet 5.5 (nie 5.6) — rekomendacje w kartach są pod niego.
 Sonnet 5.6, gdy się pojawi, jest w skali wyżej, więc karty dalej działają.
 
-Przegląd mocniejszym modelem (np. `/code-review`) po zadaniach z wysiłkiem
-high, zanim pójdą na produkcję — to one mogą po cichu zepsuć wyniki albo
-bezpieczeństwo. Jeśli przy T12 albo T13 testy akceptacyjne nie zielenieją
+Przegląd mocniejszym modelem (np. `/code-review`) po **każdej** karcie
+(decyzja właściciela 2027-01-01) — najważniejszy po zadaniach z wysiłkiem
+high, bo to one mogą po cichu zepsuć wyniki albo bezpieczeństwo. Jeśli przy T12 albo T13 testy akceptacyjne nie zielenieją
 po dwóch podejściach na Sonnet 5.5 high — stop i zgłoszenie; właściciel
 decyduje, czy przejść na mocniejszy model.
 
@@ -881,18 +881,20 @@ decyduje, czy przejść na mocniejszy model.
 Karty powstają przed startem fazy (pisze je mocniejszy model, po
 rozstrzygnięciu pytań z TODECIDE, od których zależą); gotowe leżą w
 `tasks/`, indeks w `TODO.md`. **Zrobione: T01–T03** (2027-01-01, faza 0a —
-`dart.krasnal.cc` na produkcji). Kolejność:
+`dart.krasnal.cc` na produkcji). **Napisane: T04–T08 z T06b** (2027-01-01,
+faza 0b). Kolejność:
 
 | Karta | Zakres | Zależy od | Implementuje (model / wysiłek) | Pisze kartę |
 |---|---|---|---|---|
 | T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `.gitignore`, `.env.example`, `README.md`; bez kont i bez bazy (`CLAUDE.md` + `GEMINI.md` już są) | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium | Opus 5.5 ✓ |
 | T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), dopisywanie bloku Caddy przez testowany `caddy-add-site.sh`, health check na `/`, kroki ręczne właściciela w `deploy/README.md` | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
 | T03 | karta „Dart Krasnal" na `krasnal.cc` — **w repo bilans-kcal** (`deploy/landing/index.html`, zasady i `VERSION` bilans-kcal) | G2 ✓, logo §2, T02 na produkcji | Haiku 5.5 medium | Opus 5.5 ✓ |
-| T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** | Opus 5.5 |
-| T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium | Opus 5.5 |
-| T06 | konta: `db.py` z `_migrate`, modele `User` + `Player`, `auth.py`, `routers/auth.py` (+ nick), `routers/oidc.py`, ekran „Wybierz nick", start odmawia bez `DART_SECRET_KEY`, testy z fit; `/` od teraz za logowaniem | A ✓, B1 ✓, T04, T05 | Sonnet 5.5 **high** | Opus 5.5 |
-| T07 | powłoka UI: szablon z zakładkami (Mecz, Trening, Statystyki, Gracze, Turniej — zaślepka), paleta CSS, PWA (manifest, `sw.js`, `routers/pwa.py`), skrypt ikon | logo §2, T06 | Haiku 5.5 medium | Opus 5.5 |
-| T08 | `/usage` (kopia z fit, zdarzenia darta) | T06 | Sonnet 5.5 medium | Opus 5.5 |
+| T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
+| T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium | Opus 5.5 ✓ |
+| T06 | konta z hasłem: `db.py` z `_migrate`, modele `User` + `Player`, `auth.py`, `routers/auth.py` (rejestracja z nickiem), start odmawia bez `DART_SECRET_KEY`; `/` od teraz za logowaniem | A ✓, B1 ✓, T04, T05 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
+| T06b | logowanie Google (`routers/oidc.py`) i ekran „Wybierz nick" dla kont Google bez gracza (wydzielone z T06 — rozmiar karty) | T06 | Sonnet 5.5 **high** | Opus 5.5 ✓ |
+| T07 | powłoka UI: szablon z zakładkami (Mecz, Trening, Statystyki, Gracze, Turniej — zaślepka), paleta CSS, PWA (manifest, `sw.js`, `routers/pwa.py`), skrypt ikon | logo §2, T06b | Haiku 5.5 medium | Opus 5.5 ✓ |
+| T08 | `/usage` (kopia z fit, zdarzenia darta) | T07 | Sonnet 5.5 medium | Opus 5.5 ✓ |
 | T09 | gracze i goście: lista, profil, zmiana nicku, edycja/usuwanie/scalanie gości z `player_log` i cofaniem, widok admina: przejęcie gościa, przywracanie, cofanie scaleń; usunięcie konta → gość | B ✓ | Sonnet 5.5 medium | Opus 5.5 high |
 | T10 | awatar: upload, Pillow, limit, serwowanie, inicjały; gość → 403 | G1 ✓ | Sonnet 5.5 medium | Sonnet 5.5 high |
 | T11 | magazyn elementów + zestawy: sloty z historią od–do, schemat pól per rodzaj, uprawnienia (właściciel / goście — każdy), autouzupełnianie, UI | C | Sonnet 5.5 medium | Opus 5.5 high |
@@ -915,8 +917,13 @@ rozstrzygnięciu pytań z TODECIDE, od których zależą); gotowe leżą w
 na których opiera się tańszy model, więc jej autor jest mocniejszy niż
 implementujący. Opus tam, gdzie błąd w teście kosztuje najwięcej (silniki,
 bezpieczeństwo, dane), Sonnet 5.5 high przy UI i prostych agregatach.
-Autor karty sprawdza jej testy na prototypie (jak przy T01–T02), zanim
-karta trafi do `tasks/`.
+Przy T01–T05 autor sprawdzał testy na prototypie. **Od T06 bez
+prototypu** (decyzja właściciela 2027-01-01): drogi model pisze tylko
+kartę (opis, fragmenty, testy), tańszy ją wykonuje i sam uruchamia testy —
+test, który wygląda na błędny, zgłasza właścicielowi, zamiast go zmieniać.
+**Drogi model wraca na code review** gotowej zmiany po każdej karcie.
+Model w pierwszej linii karty to rekomendacja i punkt odniesienia —
+właściciel decyduje, kto kartę wykonuje.
 
 ### Wzór karty `tasks/Txx.md`
 
