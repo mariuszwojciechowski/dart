@@ -62,6 +62,7 @@ EVENTS = {
     "avatar_deleted": "Usunięcie zdjęcia awatara",
     "player_merged": "Scalenie gości",
     "player_merge_undone": "Cofnięte scalenie",
+    "account_deleted": "Usunięcie konta",
 }
 
 

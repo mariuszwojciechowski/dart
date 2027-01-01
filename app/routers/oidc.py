@@ -93,7 +93,9 @@ async def google_callback(request: Request, db: Session = Depends(db_session)):
     if user is None:
         user = db.scalar(select(User).where(User.email == email))
         if user is None:
-            if ALLOW_ANY_EMAIL and db.scalar(select(func.count(User.id))) >= MAX_USERS:
+            # Konta usunięte przez właściciela (zanonimizowane, T09.4) nie liczą się do limitu.
+            active = select(func.count(User.id)).where(~User.email.like("deleted-%@invalid"))
+            if ALLOW_ANY_EMAIL and db.scalar(active) >= MAX_USERS:
                 return _refused(request,
                                 "Rejestracja jest chwilowo zamknięta — brak wolnych miejsc.")
             user = User(email=email, password_hash=None, google_sub=sub)

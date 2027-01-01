@@ -40,6 +40,8 @@ header h1 { font-size: 17px; margin: 0; }
 .avatar.big { width: 48px; height: 48px; font-size: 18px; }
 .mv-player .avatar { margin: 0 auto 4px; width: 28px; height: 28px; font-size: 11px; box-shadow: 0 0 0 2px var(--cream); }
 .mv-player.active .avatar { width: 48px; height: 48px; font-size: 18px; }
+.player-profile button.danger { background: var(--red); border-color: var(--red); }
+.player-profile button:disabled { opacity: .5; cursor: not-allowed; }
 .avatar-edit { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .who button { font: inherit; font-size: 13px; background: none; border: none; padding: 4px;
               color: var(--green-text); text-decoration: underline; cursor: pointer; }
@@ -561,7 +563,35 @@ function showProfile(player) {
     mergeBox.append(pick, go);
     profile.append(mergeBtn, mergeBox, del, delError);
   }
+  if (player.is_me && !IS_ADMIN) profile.append(deleteAccountSection(player));
   profile.append(back);
+}
+// Usunięcie konta (T09.4): ekran ze skutkami, wpisanie nicku, czerwony przycisk.
+function deleteAccountSection(player) {
+  const box = document.createElement("div");
+  const open = document.createElement("button"); open.type = "button"; open.textContent = "Usuń konto";
+  const screen = document.createElement("div"); screen.className = "player-form"; screen.hidden = true;
+  const text = document.createElement("p");
+  text.textContent = "Twoje konto zostanie usunięte: e-mail, hasło, logowanie Google i zdjęcie. "
+    + "Twój gracz zostaje jako gość — nick, historia meczów, zestawy i statystyki zostają. Tego nie da się cofnąć.";
+  const input = document.createElement("input"); input.setAttribute("aria-label", "Wpisz swój nick");
+  input.placeholder = "Wpisz swój nick"; input.autocomplete = "off";
+  const confirmBtn = document.createElement("button"); confirmBtn.type = "button"; confirmBtn.textContent = "Usuń konto";
+  confirmBtn.className = "danger"; confirmBtn.disabled = true;
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Anuluj";
+  const error = document.createElement("div"); error.className = "player-error"; error.setAttribute("role", "status");
+  input.oninput = () => { confirmBtn.disabled = input.value.trim() !== player.nick; };
+  open.onclick = () => { screen.hidden = false; open.hidden = true; input.focus(); };
+  cancel.onclick = () => { screen.hidden = true; open.hidden = false; input.value = ""; confirmBtn.disabled = true; };
+  confirmBtn.onclick = async () => {
+    try {
+      const result = await api("/api/account/delete", {method: "POST", body: JSON.stringify({confirm_nick: input.value})});
+      location = result.redirect;
+    } catch (e) { error.textContent = e.message; }
+  };
+  screen.append(text, input, confirmBtn, cancel, error);
+  box.append(open, screen);
+  return box;
 }
 // Zdjęcie własnego profilu: plik → kadr ze środka 512 px JPEG (canvas) → podgląd → „Zapisz".
 async function avatarDownscale(file) {

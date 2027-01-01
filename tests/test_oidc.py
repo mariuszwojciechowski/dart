@@ -225,3 +225,14 @@ def test_password_mode_has_no_google_routes(client, google, monkeypatch):
 def test_both_mode_login_page_offers_both(client, google):
     t = client.get("/login").text
     assert 'action="/login"' in t and 'href="/auth/google"' in t
+
+
+def test_deleted_accounts_do_not_count_to_user_limit(client, google, monkeypatch):
+    """T09.4 (decyzja właściciela): zanonimizowane konta nie liczą się do DART_MAX_USERS."""
+    monkeypatch.setattr(oidc, "ALLOW_ANY_EMAIL", True)
+    monkeypatch.setattr(oidc, "MAX_USERS", 1)
+    db = client.session_factory()
+    db.add(User(email="deleted-7@invalid", password_hash=None, google_sub=None))
+    db.commit(); db.close()
+    google.claims.update(sub="g-9", email="nowy@example.com")
+    assert _callback(client).headers["location"] == "/"

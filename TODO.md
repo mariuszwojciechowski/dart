@@ -49,32 +49,30 @@ python3.12 -m venv .venv
 | 2 | T14.1 ✓ → T14.2 ✓ → T15.1 ✓ → T15.2 ✓ → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 ✓ |
 | | T14.3 (poprawki po review) — przed T17.3 | T17.2b (Bob's 27) — przed T16.1 |
 | 3 | T14.3 ✓ → T15.3 ✓ → T14.4 ✓ → T15b.2a ✓ → T17.3 ✓ → T18 ✓ → T13b ✓ → T13c ✓ | T17.2b ✓ → T17.2c ✓ → T16.1 ✓ |
-| | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 → T09.4 → T07.1 → T11.2 | T16b.1 → T20.1 → T19.1 → T21.1 |
+| | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 → T11.2 | T16b.1 → T20.1 → T19.1 → T21.1 |
 | 4 | T16.2 → T19 → T20 → T16b → T21 | — |
 | po MVP | T22 | — |
 
 Zależności między torami: T19.1 rusza, gdy T17.4 jest na `main`; T19 —
 gdy T19.1 i T16.2; T20 — gdy T20.1; T16b — gdy T16b.1 i T09.3; T21 —
-gdy T20 i T21.1. T11.2 nie blokuje niczego; T10 blokuje tylko T09.4.
+gdy T20 i T21.1. T11.2 nie blokuje niczego.
 
 **Blokady** (karty nienapisane albo wstrzymane):
 - T16b i T21 nie są napisane — piszemy je po T09.3 (T16b) i T20 (T21),
   bo stoją na ich kodzie.
 - T20: odpowiedzi właściciela wpisane (test JS, nota bez zmian, przełącznik w „Trasa”) — bez blokady.
-- Przed startem czeka na odpowiedzi właściciela: T09.4 (sekcja „Pytania do
-  właściciela przed startem"). T16.2 rusza bez odpowiedzi (karta mówi, co wtedy).
+- T16.2 rusza bez odpowiedzi (karta mówi, co wtedy).
 
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T09.4, T07.1, T11.2, T16.2, T19, T20; tor B — brak.
+T07.1, T11.2, T16.2, T19, T20; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T09.4 | usunięcie konta → gość | Sonnet 5.5 **high** | A |
 | T07.1 | logo → Mecz, awatar → Trening | Haiku 5.5 medium | A |
 | T11.2 | UI zestawów i magazynu | Sonnet 5.5 medium | A |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A |

@@ -67,6 +67,11 @@ def set_avatar(db: Session, player: Player, data: bytes) -> None:
         avatar_path(player.id, old).unlink(missing_ok=True)
 
 
+def remove_file(player_id: int, version: int | None) -> None:
+    if version is not None:
+        avatar_path(player_id, version).unlink(missing_ok=True)
+
+
 def delete_avatar(db: Session, player: Player) -> None:
     old = player.avatar_version
     player.avatar_version = None

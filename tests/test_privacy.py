@@ -48,7 +48,6 @@ def test_privacy_page_states_the_commitments():
         "180 dni",                    # statystyki użycia
         "zostają jako gość",          # usunięcie konta (decyzja B6)
         "Urzędu Ochrony Danych Osobowych",
-        "(wkrótce)",                  # funkcje, których jeszcze nie ma
     ):
         assert phrase in t, phrase
 

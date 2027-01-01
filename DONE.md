@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T09.4 — usunięcie konta, gracz zostaje gościem (19.9.0)
+
+- `POST /api/account/delete` `{"confirm_nick"}`: wiersz `user` zanonimizowany (`deleted-{id}@invalid`, bez hasła, `google_sub`, wersji noty), gracz dostaje `user_id = NULL` i traci awatar (plik kasowany po commicie), inne przeglądarki wylogowane (`end_other_sessions`), bieżąca też (`logout_user`); log `account_delete`. Zły nick → 422 `bad_confirm`, admin → 409 `admin_account`.
+- UI: na dole własnego profilu „Usuń konto" → ekran ze skutkami, pole na nick, czerwony przycisk aktywny po zgodnym nicku, „Anuluj"; po sukcesie `/login`. Admin nie ma przycisku.
+- Odpowiedzi właściciela: potwierdzenie przez wpisanie nicku (jedno rozwiązanie dla kont z hasłem i Google), admin nie usuwa konta, **konta zanonimizowane nie liczą się do `DART_MAX_USERS`** — za zgodą właściciela jedna zmiana w `app/routers/oidc.py` (licznik pomija `deleted-%@invalid`), wbrew zapisowi „oidc.py bez zmian" z karty.
+- Nota `/prywatnosc`: zdjęte wszystkie `(wkrótce)` i zdanie objaśniające znaczniki (0 wystąpień), opis usunięcia konta zgodny z kodem, `PRIVACY_VERSION` bez zmian. W `tests/test_privacy.py` usunięto wymaganie frazy „(wkrótce)" — sprzeczne z decyzją 5 karty.
+- Zdarzenie `account_deleted` (zbiór w `test_usage`). Testy: `tests/test_account_delete.py` (10) + test limitu w `tests/test_oidc.py`; zakres 92 passed. Pełnej suity nie uruchamiano. Ręcznie (375 px): usunięcie jednorazowego konta → `/login`, gracz został gościem; nie sprawdzone: konto Google w przeglądarce.
+
 ## 2027-01-01 — T09.3 — scalanie gości i cofnięcie, rejestr kolumn gracza (19.8.0)
 
 - Nowa tabela `player_merge` i `services/merge.py`: `PLAYER_COLUMNS` (kolumny z `player_id` przenoszone przy scaleniu), `EXCLUDED`, `merge_players`, `undo_merge`; `moved_rows` zapisuje klucze przeniesionych wierszy (w tym zestawy, którym zdjęto „domyślny").
