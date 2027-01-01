@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T11.2 — ekran zestawów i magazynu w profilu gracza (19.10.0)
+
+- Profil gracza (zakładka Gracze), pod sekcją „Trasa": „Sprzęt" z przełącznikiem **Zestawy | Magazyn**. Widzi każdy zalogowany, przyciski zmian tylko przy `player.can_edit`. Tylko `app.html`, API bez zmian.
+- Zestawy: aktywne z „domyślny", „Zarchiwizowane (N)" zwinięte; rozwinięty zestaw — waga, notatka, sloty z „Wymień" (element z magazynu albo „pusty", chwila wymiany `datetime-local`, „+ nowy element"), „Historia" z `GET /api/sets/{id}`, domyślny / archiwizuj / przywróć / edycja, nowy zestaw ze slotami; błędy API (np. `last_set`, czas przed początkiem wpisu) pod zestawem.
+- Magazyn: elementy wg rodzaju, „Wycofane (N)", formularz z podpowiedziami marki i modelu (`/api/components/suggest`), pola `attrs` wg stałej `GEAR_ATTRS` (kopia `sets.ATTRS`), edycja, „Dodaj taki sam" jednym tapnięciem, „Wycofaj", „Usuń".
+- Testy: `tests/test_sets_ui.py` (3); zakres `test_sets_ui`, `test_home`, `test_sets_api`, `test_players_api` — 54 passed; pełnej suity nie uruchamiano. Ręcznie (375 px): 7 kroków z karty przeszło (nowa beczka, „Dodaj taki sam", wymiana piórka z historią, `last_set`, wycofany element znika z wyboru, cudzy profil bez przycisków zmian, gość z przyciskami); po zrzucie poprawiono układ (`details.player-card` jako blok).
+- Uwaga: wymiana z chwilą sprzed początku bieżącego wpisu dostaje 422 z komunikatem — to zachowanie API, UI je pokazuje.
+
 ## 2027-01-02 — T09.4 — usunięcie konta, gracz zostaje gościem (19.9.0)
 
 - `POST /api/account/delete` `{"confirm_nick"}`: wiersz `user` zanonimizowany (`deleted-{id}@invalid`, bez hasła, `google_sub`, wersji noty), gracz dostaje `user_id = NULL` i traci awatar (plik kasowany po commicie), inne przeglądarki wylogowane (`end_other_sessions`), bieżąca też (`logout_user`); log `account_delete`. Zły nick → 422 `bad_confirm`, admin → 409 `admin_account`.

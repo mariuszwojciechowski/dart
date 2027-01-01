@@ -58,6 +58,8 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .player-form button, .player-card, .player-profile button { cursor: pointer; }
 .player-card { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
 .player-card .avatar { flex: none; }
+details.player-card { display: block; }
+details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .player-kind { opacity: .7; font-size: 13px; }
 .player-error { flex-basis: 100%; color: var(--red-text); min-height: 1em; }
 .player-profile .avatar { width: 64px; height: 64px; font-size: 24px; margin: 8px 0; }
@@ -524,6 +526,7 @@ function showProfile(player) {
     };
     profile.append(form, routePrefsSection(player));
   }
+  profile.append(gearSection(player));
   if (player.is_me) profile.append(avatarEditor(player));
   else if (IS_ADMIN && player.avatar_url) {
     const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Usuń zdjęcie";
@@ -565,6 +568,260 @@ function showProfile(player) {
   }
   if (player.is_me && !IS_ADMIN) profile.append(deleteAccountSection(player));
   profile.append(back);
+}
+// --- Zestawy i magazyn w profilu gracza (T11.2): API z T11.1, zmiany tylko przy player.can_edit ---
+const GEAR_SLOTS = ["barrel", "shaft", "flight", "point", "accessory"];
+const GEAR_LABEL = {barrel: "Beczka", shaft: "Shaft", flight: "Piórko", point: "Grot", accessory: "Akcesoria"};
+// Klucze i typy pól `attrs` danego rodzaju — przepisane z sets.ATTRS (tablica = lista wartości).
+const GEAR_ATTRS = {
+  barrel: {max_diameter_mm: "number", tungsten_pct: [80, 85, 90, 95, 97], grip: "text", shape: "text",
+           thread: "text", coating: "text", weight_balance: ["front", "center", "rear"]},
+  shaft: {material: ["nylon", "aluminium", "composite", "carbon", "titanium"],
+          length_class: ["extra_short", "short", "intermediate", "medium", "long"], spinning: "bool", system: "text"},
+  flight: {shape: "text", material: "text", system: "text", pattern: "text", thickness_um: [75, 100, 150, 180]},
+  point: {surface: "text", movable: "bool"},
+  accessory: {quantity: "positive_int"},
+};
+const GEAR_ATTR_LABEL = {max_diameter_mm: "Średnica maks. (mm)", tungsten_pct: "Wolfram (%)", grip: "Grip",
+  shape: "Kształt", thread: "Gwint", coating: "Powłoka", weight_balance: "Rozkład wagi", material: "Materiał",
+  length_class: "Długość", spinning: "Obrotowy", system: "System", pattern: "Wzór", thickness_um: "Grubość (µm)",
+  surface: "Powierzchnia", movable: "Ruchomy", quantity: "Ilość"};
+const gearName = c => c ? ([c.brand, c.model].filter(Boolean).join(" ") || GEAR_LABEL[c.kind]) : "—";
+const gearWhen = iso => new Date(iso + "Z").toLocaleString("pl-PL", {dateStyle: "short", timeStyle: "short"});
+function gearLocalNow() {
+  const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 19);
+}
+const gearBtn = (text, onclick) => Object.assign(msEl("button", {type: "button", textContent: text}), {onclick});
+function gearSection(player) {
+  const box = msEl("section", {className: "gear"});
+  const bar = msEl("div", {className: "avatar-edit"}), body = msEl("div");
+  let sub = "sets";
+  const show = () => {
+    bar.replaceChildren(...[["sets", "Zestawy"], ["stock", "Magazyn"]].map(([key, label]) => {
+      const b = gearBtn(label, () => { sub = key; show(); });
+      b.setAttribute("aria-pressed", String(sub === key)); if (sub === key) b.className = "danger"; return b;
+    }));
+    (sub === "sets" ? gearSets : gearStock)(player, body);
+  };
+  box.append(msEl("h4", {textContent: "Sprzęt"}), bar, body);
+  show();
+  return box;
+}
+// Formularz elementu: tworzenie (POST) albo edycja (PATCH); `kind` zablokowany przy edycji.
+function gearComponentForm(player, {kind, initial, onSaved, onCancel}) {
+  const form = msEl("div", {className: "player-form"});
+  const kindSel = msEl("select", {disabled: !!initial});
+  kindSel.setAttribute("aria-label", "Rodzaj");
+  kindSel.append(...GEAR_SLOTS.map(k => msEl("option", {value: k, textContent: GEAR_LABEL[k], selected: k === kind})));
+  const brands = msEl("datalist", {id: "gear-brands-" + Math.random().toString(36).slice(2)});
+  const models = msEl("datalist", {id: brands.id + "m"});
+  const brand = msEl("input", {placeholder: "Marka", value: initial?.brand || ""});
+  const model = msEl("input", {placeholder: "Model", value: initial?.model || ""});
+  brand.setAttribute("list", brands.id); model.setAttribute("list", models.id);
+  const suggest = async (field, input, list, extra = "") => {
+    try {
+      const values = await api(`/api/components/suggest?field=${field}&q=${encodeURIComponent(input.value)}${extra}`);
+      list.replaceChildren(...values.map(v => msEl("option", {value: v})));
+    } catch (_) {}
+  };
+  brand.oninput = () => suggest("brand", brand, brands);
+  model.oninput = () => suggest("model", model, models, `&brand=${encodeURIComponent(brand.value)}`);
+  const weight = msEl("input", {placeholder: "Waga (g)", type: "number", step: "any", min: "0", value: initial?.weight_g ?? ""});
+  const length = msEl("input", {placeholder: "Długość (mm)", type: "number", step: "any", min: "0", value: initial?.length_mm ?? ""});
+  const notes = msEl("input", {placeholder: "Notatka", value: initial?.notes || ""});
+  const attrsBox = msEl("div", {className: "avatar-edit"}), attrInputs = {};
+  const drawAttrs = () => {
+    attrsBox.replaceChildren();
+    for (const key in attrInputs) delete attrInputs[key];
+    const spec = GEAR_ATTRS[kindSel.value], old = initial?.attrs || {};
+    for (const [key, type] of Object.entries(spec)) {
+      let input;
+      if (Array.isArray(type)) {
+        input = msEl("select", {}, msEl("option", {value: "", textContent: "—"}),
+          ...type.map(v => msEl("option", {value: String(v), textContent: String(v)})));
+        input.value = old[key] === undefined ? "" : String(old[key]);
+      } else if (type === "bool") { input = msEl("input", {type: "checkbox", checked: !!old[key]}); }
+      else { input = msEl("input", {type: type === "text" ? "text" : "number", step: "any", value: old[key] ?? ""}); }
+      input.setAttribute("aria-label", GEAR_ATTR_LABEL[key] || key);
+      attrInputs[key] = {input, type};
+      attrsBox.append(msEl("label", {}, GEAR_ATTR_LABEL[key] || key, " ", input));
+    }
+  };
+  kindSel.onchange = drawAttrs; drawAttrs();
+  const error = msEl("div", {className: "player-error", role: "status"});
+  const save = gearBtn("Zapisz", async () => {
+    const attrs = {};
+    for (const [key, {input, type}] of Object.entries(attrInputs)) {
+      if (type === "bool") { if (input.checked) attrs[key] = true; }
+      else if (input.value !== "") attrs[key] = Array.isArray(type) ? (typeof type[0] === "number" ? Number(input.value) : input.value)
+        : type === "text" ? input.value : Number(input.value);
+    }
+    const num = el => el.value === "" ? null : Number(el.value);
+    const data = {brand: brand.value || null, model: model.value || null, weight_g: num(weight),
+                  length_mm: num(length), notes: notes.value || null, attrs};
+    try {
+      const saved = initial
+        ? await api(`/api/components/${initial.id}`, {method: "PATCH", body: JSON.stringify(data)})
+        : await api(`/api/players/${player.id}/components`, {method: "POST", body: JSON.stringify({kind: kindSel.value, ...data})});
+      onSaved(saved);
+    } catch (e) { error.textContent = e.message; }
+  });
+  form.append(kindSel, brand, brands, model, models, weight, length, notes, attrsBox, save);
+  if (onCancel) form.append(gearBtn("Anuluj", onCancel));
+  form.append(error);
+  return form;
+}
+async function gearSets(player, body) {
+  body.replaceChildren(msEl("p", {textContent: "Ładowanie…"}));
+  let all, comps;
+  try {
+    [all, comps] = await Promise.all([api(`/api/players/${player.id}/sets?archived=1`),
+                                      api(`/api/players/${player.id}/components`)]);
+  } catch (e) { body.replaceChildren(msEl("p", {textContent: e.message})); return; }
+  const refresh = () => gearSets(player, body);
+  const active = all.filter(x => !x.archived).sort((a, b) => b.is_default - a.is_default);
+  const archived = all.filter(x => x.archived);
+  const archivedBox = msEl("details", {}, msEl("summary", {textContent: `Zarchiwizowane (${archived.length})`}),
+    ...archived.map(x => gearSetCard(player, x, comps, refresh)));
+  body.replaceChildren(...active.map(x => gearSetCard(player, x, comps, refresh)), archivedBox,
+    ...(player.can_edit ? [gearNewSet(player, comps, refresh)] : []));
+}
+function gearSetCard(player, set, comps, refresh) {
+  const card = msEl("details", {className: "player-card"});
+  card.append(msEl("summary", {textContent: set.name + (set.is_default ? " · domyślny" : "") + (set.archived ? " · zarchiwizowany" : "")}));
+  const error = msEl("div", {className: "player-error", role: "status"});
+  const patch = async changes => {
+    try { await api(`/api/sets/${set.id}`, {method: "PATCH", body: JSON.stringify(changes)}); refresh(); }
+    catch (e) { error.textContent = e.message; }
+  };
+  if (set.weight_g != null) card.append(msEl("p", {textContent: `Waga: ${set.weight_g} g (${set.weight_source === "manual" ? "wpisana" : "suma"})`}));
+  if (set.notes) card.append(msEl("p", {textContent: set.notes}));
+  for (const slot of GEAR_SLOTS) {
+    const row = msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: `${GEAR_LABEL[slot]}: ${gearName(set.slots[slot])}`}));
+    const formBox = msEl("div");
+    if (player.can_edit) row.append(Object.assign(msEl("button", {type: "button", className: "ms-btn", textContent: "Wymień"}), {
+      onclick: () => { formBox.firstChild ? formBox.replaceChildren() : formBox.replaceChildren(gearSwapForm(player, set, slot, comps, refresh)); }}));
+    card.append(row, formBox);
+  }
+  const history = msEl("div");
+  card.append(Object.assign(msEl("button", {type: "button", className: "ms-btn", textContent: "Historia"}), {
+    onclick: async () => {
+      if (history.firstChild) { history.replaceChildren(); return; }
+      try {
+        const data = await api(`/api/sets/${set.id}`);
+        history.replaceChildren(...GEAR_SLOTS.map(slot => msEl("div", {},
+          msEl("strong", {textContent: GEAR_LABEL[slot]}),
+          ...[...data.history[slot]].reverse().map(h => msEl("div", {textContent:
+            `${gearName(h.component)} · ${gearWhen(h.from_at)} – ${h.to_at ? gearWhen(h.to_at) : "teraz"}`})))));
+      } catch (e) { error.textContent = e.message; }
+    }}), history);
+  if (player.can_edit) {
+    const actions = msEl("div", {className: "avatar-edit"});
+    if (!set.archived && !set.is_default) actions.append(gearBtn("Ustaw jako domyślny", () => patch({is_default: true})));
+    actions.append(gearBtn(set.archived ? "Przywróć" : "Archiwizuj", () => patch({archived: !set.archived})));
+    const editBox = msEl("div");
+    actions.append(gearBtn("Edytuj", () => {
+      if (editBox.firstChild) { editBox.replaceChildren(); return; }
+      const name = msEl("input", {value: set.name, placeholder: "Nazwa"});
+      const weight = msEl("input", {type: "number", step: "any", min: "0", placeholder: "Waga (g)", value: set.weight_source === "manual" ? set.weight_g : ""});
+      const notes = msEl("input", {placeholder: "Notatka", value: set.notes || ""});
+      editBox.replaceChildren(msEl("div", {className: "player-form"}, name, weight, notes, gearBtn("Zapisz", () =>
+        patch({name: name.value, weight_g: weight.value === "" ? null : Number(weight.value), notes: notes.value || null}))));
+    }));
+    card.append(actions, editBox);
+  }
+  card.append(error);
+  return card;
+}
+function gearSwapForm(player, set, slot, comps, refresh) {
+  const form = msEl("div", {className: "player-form"});
+  const select = msEl("select", {});
+  select.setAttribute("aria-label", `Element: ${GEAR_LABEL[slot]}`);
+  const addOption = c => select.append(msEl("option", {value: String(c.id), textContent: gearName(c) + (c.weight_g ? ` (${c.weight_g} g)` : "")}));
+  select.append(msEl("option", {value: "", textContent: "— pusty —"}));
+  comps.filter(c => c.kind === slot && !c.retired).forEach(addOption);
+  if (set.slots[slot]) select.value = String(set.slots[slot].id);
+  const when = msEl("input", {type: "datetime-local", step: "1", value: gearLocalNow()});
+  when.setAttribute("aria-label", "Chwila wymiany");
+  const error = msEl("div", {className: "player-error", role: "status"});
+  const extra = msEl("div");
+  form.append(select, when,
+    gearBtn("+ nowy element", () => {
+      extra.firstChild ? extra.replaceChildren() : extra.replaceChildren(gearComponentForm(player, {kind: slot,
+        onSaved: c => { comps.push(c); addOption(c); select.value = String(c.id); extra.replaceChildren(); },
+        onCancel: () => extra.replaceChildren()}));
+    }),
+    gearBtn("Zapisz", async () => {
+      try {
+        await api(`/api/sets/${set.id}/slots/${slot}`, {method: "POST", body: JSON.stringify({
+          component_id: select.value === "" ? null : Number(select.value),
+          at: new Date(when.value).toISOString()})});
+        refresh();
+      } catch (e) { error.textContent = e.message; }
+    }), extra, error);
+  return form;
+}
+function gearNewSet(player, comps, refresh) {
+  const box = msEl("div", {className: "player-form"});
+  const name = msEl("input", {placeholder: "Nazwa nowego zestawu"});
+  const selects = {};
+  for (const slot of GEAR_SLOTS) {
+    const sel = msEl("select", {}, msEl("option", {value: "", textContent: `${GEAR_LABEL[slot]}: —`}),
+      ...comps.filter(c => c.kind === slot && !c.retired).map(c => msEl("option", {value: String(c.id), textContent: gearName(c)})));
+    sel.setAttribute("aria-label", GEAR_LABEL[slot]); selects[slot] = sel; box.append(sel);
+  }
+  const error = msEl("div", {className: "player-error", role: "status"});
+  box.prepend(name);
+  box.append(gearBtn("+ nowy zestaw", async () => {
+    const slots = {};
+    for (const [slot, sel] of Object.entries(selects)) if (sel.value !== "") slots[slot] = Number(sel.value);
+    try { await api(`/api/players/${player.id}/sets`, {method: "POST", body: JSON.stringify({name: name.value, slots})}); refresh(); }
+    catch (e) { error.textContent = e.message; }
+  }), error);
+  return box;
+}
+async function gearStock(player, body) {
+  body.replaceChildren(msEl("p", {textContent: "Ładowanie…"}));
+  let comps;
+  try { comps = await api(`/api/players/${player.id}/components?retired=1`); }
+  catch (e) { body.replaceChildren(msEl("p", {textContent: e.message})); return; }
+  const refresh = () => gearStock(player, body);
+  const newBox = msEl("div");
+  const describe = c => [gearName(c), c.weight_g != null ? `${c.weight_g} g` : null, c.length_mm != null ? `${c.length_mm} mm` : null,
+    ...Object.entries(c.attrs || {}).map(([k, v]) => `${GEAR_ATTR_LABEL[k] || k}: ${v === true ? "tak" : v}`)].filter(Boolean).join(" · ");
+  const item = c => {
+    const error = msEl("div", {className: "player-error", role: "status"});
+    const editBox = msEl("div");
+    const run = async action => { try { await action(); refresh(); } catch (e) { error.textContent = e.message; } };
+    const row = msEl("div", {className: "player-card"}, msEl("span", {textContent: describe(c)}));
+    if (player.can_edit) {
+      const actions = msEl("div", {className: "avatar-edit"});
+      if (!c.retired) actions.append(gearBtn("Edytuj", () => {
+        editBox.firstChild ? editBox.replaceChildren() : editBox.replaceChildren(gearComponentForm(player,
+          {kind: c.kind, initial: c, onSaved: refresh, onCancel: () => editBox.replaceChildren()}));
+      }));
+      actions.append(gearBtn("Dodaj taki sam", () => run(() => api(`/api/players/${player.id}/components`, {method: "POST",
+        body: JSON.stringify({kind: c.kind, brand: c.brand, model: c.model, weight_g: c.weight_g, length_mm: c.length_mm, attrs: c.attrs})}))));
+      if (!c.retired) actions.append(gearBtn("Wycofaj", () => run(() => api(`/api/components/${c.id}/retire`, {method: "POST"}))));
+      actions.append(gearBtn("Usuń", () => run(() => api(`/api/components/${c.id}`, {method: "DELETE"}))));
+      row.append(actions);
+    }
+    row.append(editBox, error);
+    return row;
+  };
+  const groups = GEAR_SLOTS.map(kind => {
+    const mine = comps.filter(c => c.kind === kind && !c.retired);
+    return msEl("div", {}, msEl("h4", {textContent: GEAR_LABEL[kind]}), ...(mine.length ? mine.map(item) : [msEl("p", {textContent: "Brak."})]));
+  });
+  const retired = comps.filter(c => c.retired);
+  body.replaceChildren(
+    ...(player.can_edit ? [gearBtn("+ nowy element", () => {
+      newBox.firstChild ? newBox.replaceChildren() : newBox.replaceChildren(gearComponentForm(player,
+        {kind: "barrel", onSaved: refresh, onCancel: () => newBox.replaceChildren()}));
+    }), newBox] : []),
+    ...groups,
+    msEl("details", {}, msEl("summary", {textContent: `Wycofane (${retired.length})`}), ...retired.map(item)));
 }
 // Usunięcie konta (T09.4): ekran ze skutkami, wpisanie nicku, czerwony przycisk.
 function deleteAccountSection(player) {
