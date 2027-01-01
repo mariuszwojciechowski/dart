@@ -85,7 +85,8 @@ def test_choosing_nick_creates_player_and_records_privacy(client, google):
     assert players[0].created_by_user_id == users[0].id
     assert users[0].privacy_version == PRIVACY_VERSION
     t = client.get("/").text
-    assert "Zalogowano jako <strong>Ola</strong>" in t
+    assert '<span class="avatar" aria-hidden="true">OL</span>' in t
+    assert "<span>Ola</span>" in t
 
 
 @pytest.mark.parametrize("data, error", [
