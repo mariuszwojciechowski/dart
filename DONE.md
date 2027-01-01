@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T16b — ELO: ranking, profil z wykresem, zmiana w podsumowaniu, unieważnianie meczu (19.11.0)
+
+- `services/elo_db.py`: `match_records` (mecze `finished`; legi i sety z wierszy `Leg`, bez odtwarzania lotek), `elo_table`, `ranking`, `player_elo`, `deltas_of_match`, `void_match`; liczby liczy wyłącznie `elo.replay` (silnik T16b.1 bez zmian). API `routers/elo_api.py`: `GET /api/elo?accounts_only=1`, `GET /api/players/{id}/elo`, `POST /api/admin/matches/{id}/void` (`finished` → `abandoned`, 409 `not_finished`, `PlayerLog` `match_voided` każdemu graczowi).
+- `match_json` dokłada `players[].elo_delta` (tylko dla meczu `finished`, inaczej `null` i bez liczenia ELO). Zdarzenia `ranking_viewed`, `match_voided`.
+- UI: sekcja „Ranking" nad listą graczy (pozycja, awatar, nick, ELO z „~" dla wstępnego, mecze, zmiana 30 dni, przełącznik „Tylko z kontem"), w profilu „ELO … · N meczów" i wykres SVG od 2 meczów, w podsumowaniu meczu kolumna „ELO" (+/−), admin: „Unieważnij mecz" z potwierdzeniem.
+- Odstępstwa: nie-admin dostaje na trasie `void` **403** (tak wymaga test 9 z karty), podczas gdy pozostałe trasy admina (`require_admin`) dają 404 — osobna zależność tylko dla tej trasy; w `tests/test_usage.py` dopisane dwa nowe zdarzenia do oczekiwanego zbioru; w podsumowaniu komórka pokazuje „+16", a nagłówek kolumny „ELO" (zamiast „ELO +16" w każdej komórce — nie mieściło się w 375 px).
+- Testy: `tests/test_elo_api.py` (11); zakres `test_elo_api`, `test_home`, `test_usage`, `test_matches_api`, `test_player_merge`, `test_pwa` — 105 passed; pełnej suity nie uruchamiano. Ręcznie (375 px): ranking, filtr kont, profil z wykresem po 2 meczach, ELO w podsumowaniu, unieważnienie jako admin (ranking przeliczony).
+
 ## 2027-01-02 — T07.1 — nawigacja z nagłówka: logo → Mecz, awatar → Trening (19.10.2)
 
 - Logo w nagłówku owinięte w `<a href="#mecz" aria-label="Mecz">`, własny awatar w `<a href="#trening" aria-label="Trening">` (sam `span.avatar` bez zmian; nick i „Wyloguj" bez zmian). Tylko zmiana `location.hash`, obsługa tras robi resztę.

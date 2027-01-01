@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.games import x01
 from app.games.route import RoutePreferences, suggest_route
-from . import players as players_service
+from . import elo_db, players as players_service
 from ..models import (Dart, DartSet, Leg, LegPlace, LegPlayerSet, Match,
                       MatchPlayer, Player, SetSlot, utcnow)
 
@@ -301,6 +301,7 @@ def match_json(db: Session, match: Match, state: x01.MatchState | None = None, *
         sets_by_seat = {row.seat: row for row in db.scalars(
             select(LegPlayerSet).where(LegPlayerSet.leg_id == current_leg.id))}
     player_rows = []
+    elo_deltas = elo_db.deltas_of_match(db, match.id) if match.status == "finished" else {}
     for item in match_players:
         player = db.get(Player, item.player_id)
         selection = sets_by_seat.get(item.seat)
@@ -310,6 +311,7 @@ def match_json(db: Session, match: Match, state: x01.MatchState | None = None, *
         player_rows.append({"seat": item.seat, "player_id": item.player_id,
                             "nick": player.nick, "initials": initials(player.nick),
                             "avatar_url": avatar_url(player),
+                            "elo_delta": elo_deltas.get(item.player_id),
                             "set_id": dart_set.id if dart_set else None,
                             "set_name": dart_set.name if dart_set else None})
     leg_rows = (db.scalars(select(Dart).where(Dart.leg_id == current_leg.id).order_by(Dart.id)).all()

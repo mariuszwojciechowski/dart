@@ -63,6 +63,8 @@ EVENTS = {
     "player_merged": "Scalenie gości",
     "player_merge_undone": "Cofnięte scalenie",
     "account_deleted": "Usunięcie konta",
+    "ranking_viewed": "Otwarcie rankingu ELO",
+    "match_voided": "Mecz unieważniony przez admina",
 }
 
 

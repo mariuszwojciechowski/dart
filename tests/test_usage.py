@@ -31,7 +31,7 @@ def test_events_are_exactly_darts():
         "dart_offline", "offline_mismatch",
         "guest_deleted", "player_restored", "guest_taken_over",
         "avatar_uploaded", "avatar_deleted", "player_merged", "player_merge_undone",
-        "account_deleted"}
+        "account_deleted", "ranking_viewed", "match_voided"}
     assert all(label and label[0].isupper() for label in usage.EVENTS.values())
 
 

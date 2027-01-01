@@ -60,6 +60,12 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .player-card { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
 .player-card .avatar { flex: none; }
 details.player-card { display: block; }
+.rk-num { opacity: .7; font-size: 13px; min-width: 2ch; }
+.rk-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rk-chart { width: 100%; height: auto; margin: 6px 0; }
+#ranking .avatar { width: 32px; height: 32px; font-size: 13px; margin: 0; }
+#rk-list .player-card { flex-wrap: wrap; margin: 6px 0; }
+#rk-list .player-kind { flex-basis: 100%; }
 details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .player-kind { opacity: .7; font-size: 13px; }
 .player-error { flex-basis: 100%; color: var(--red-text); min-height: 1em; }
@@ -445,6 +451,11 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <button type="submit">Dodaj</button>
         <div class="player-error" id="guest-error" role="status"></div>
       </form>
+      <section id="ranking" class="player-profile">
+        <h3>Ranking</h3>
+        <label><input type="checkbox" id="rk-accounts"> Tylko z kontem</label>
+        <div id="rk-list" aria-live="polite"></div>
+      </section>
       <div id="players-list" aria-live="polite"></div>
       {% if is_admin %}
       <section id="admin-section" class="player-profile">
@@ -527,6 +538,7 @@ function showProfile(player) {
     };
     profile.append(form, routePrefsSection(player));
   }
+  profile.append(eloSection(player));
   profile.append(gearSection(player));
   if (player.is_me) profile.append(avatarEditor(player));
   else if (IS_ADMIN && player.avatar_url) {
@@ -544,7 +556,7 @@ function showProfile(player) {
       if (!confirm("Gość zniknie z list. Admin może go przywrócić.")) return;
       try {
         await api(`/api/players/${player.id}`, {method: "DELETE"});
-        profile.hidden = true; listView.hidden = false; loadPlayers();
+        profile.hidden = true; listView.hidden = false; loadPlayers().then(loadRanking);
       } catch (e) { delError.textContent = e.message; }
     };
     const mergeBtn = document.createElement("button"); mergeBtn.type = "button"; mergeBtn.textContent = "Scal z…";
@@ -987,6 +999,49 @@ async function loadPlayers() {
     }
   } catch (e) { playersList.textContent = e.message; }
 }
+// --- ELO (T16b): ranking, profil, zmiana w podsumowaniu ---
+const eloSign = n => n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
+const matchWord = n => n === 1 ? "mecz" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? "mecze" : "meczów";
+const eloText = (rating, provisional) => (provisional ? "~" : "") + Math.round(rating);
+const rkBox = document.getElementById("rk-list"), rkAccounts = document.getElementById("rk-accounts");
+async function loadRanking() {
+  rkBox.replaceChildren();
+  try {
+    const rows = await api("/api/elo" + (rkAccounts.checked ? "?accounts_only=1" : ""));
+    if (!rows.length) { rkBox.textContent = "Nikt jeszcze nie rozegrał zakończonego meczu."; return; }
+    rows.forEach((row, index) => {
+      const button = document.createElement("button"); button.type = "button"; button.className = "player-card";
+      const avatar = document.createElement("span"); avatar.className = "avatar";
+      avatarFill(avatar, {id: row.player_id, initials: row.initials, avatar_url: row.avatar_url});
+      const name = msEl("span", {className: "rk-main", textContent: row.nick});
+      const info = msEl("span", {className: "player-kind", textContent: `${row.matches} m. · ${eloSign(row.change_30d)} (30 dni)`});
+      button.append(msEl("span", {className: "rk-num", textContent: `${index + 1}.`}), avatar, name,
+                    msEl("strong", {textContent: eloText(row.rating, row.provisional)}), info);
+      button.onclick = () => { const player = playersCache.find(p => p.id === row.player_id); if (player) showProfile(player); };
+      rkBox.append(button);
+    });
+  } catch (e) { rkBox.textContent = e.message; }
+}
+rkAccounts.onchange = loadRanking;
+function eloChart(history) {
+  const W = 300, H = 100;
+  const values = history.map(h => h.rating_after);
+  const lo = Math.min(...values) - 10, hi = Math.max(...values) + 10;
+  const points = values.map((v, i) => `${(i / (values.length - 1) * W).toFixed(1)},${(H - (v - lo) / (hi - lo) * H).toFixed(1)}`).join(" ");
+  const label = `Wykres ELO: od ${Math.round(values[0])} do ${Math.round(values[values.length - 1])}`;
+  const holder = document.createElement("div");       // innerHTML daje <svg> z właściwą przestrzenią nazw; w środku same liczby
+  holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="rk-chart" role="img" aria-label="${label}"><polyline points="${points}" fill="none" stroke="var(--red)" stroke-width="2"/></svg>`;
+  return holder.firstChild;
+}
+function eloSection(player) {
+  const box = document.createElement("div");
+  api(`/api/players/${player.id}/elo`).then(info => {
+    box.append(msEl("p", {textContent: `ELO ${eloText(info.rating, info.provisional)} · ${info.matches} ${matchWord(info.matches)}`}));
+    if (info.history.length >= 2) box.append(eloChart(info.history));
+  }).catch(() => {});
+  return box;
+}
+
 guestForm.onsubmit = async event => {
   event.preventDefault(); guestError.textContent = "";
   try {
@@ -1590,14 +1645,18 @@ async function mgRenderSummary() {
   if (mg.id !== id) return;
   const hasSets = d.rules.sets_to_win != null;
   const cell = v => v == null ? "—" : String(v);
+  const finished = d.status === "finished";
+  const eloOf = p => { const row = d.players.find(x => x.player_id === p.player_id); return row && row.elo_delta != null ? eloSign(row.elo_delta) : "—"; };
   const head = ["Msc.", "Gracz", hasSets ? "Sety/Legi" : "Legi", "Śr. 3 lotki", "Najl. wizyta", "Najw. checkout"];
+  if (finished) head.push("ELO");
   const table = msEl("table", {className: "mv-table"},
     msEl("thead", {}, msEl("tr", {}, ...head.map(h => msEl("th", {textContent: h})))),
     msEl("tbody", {}, ...s.players.map(p => msEl("tr", {},
       msEl("td", {textContent: String(p.place)}), msEl("td", {textContent: p.nick}),
       msEl("td", {textContent: hasSets ? `${p.sets_won}/${p.legs_won}` : String(p.legs_won)}),
       msEl("td", {textContent: p.avg3.toFixed(2)}), msEl("td", {textContent: cell(p.best_visit)}),
-      msEl("td", {textContent: cell(p.best_checkout)})))));
+      msEl("td", {textContent: cell(p.best_checkout)}),
+      ...(finished ? [msEl("td", {textContent: eloOf(p)})] : [])))));
   const buttons = [];
   if (d.status === "finished") {
     const undo = msEl("button", {type: "button", className: "ms-btn", textContent: "Cofnij ostatnią lotkę"});
@@ -1607,6 +1666,15 @@ async function mgRenderSummary() {
   const again = msEl("button", {type: "button", className: "ms-btn", textContent: "Nowy mecz"});
   again.onclick = () => { location.hash = "#mecz"; };
   buttons.push(again);
+  if (IS_ADMIN && finished) {
+    const voidButton = msEl("button", {type: "button", className: "ms-btn", textContent: "Unieważnij mecz"});
+    voidButton.onclick = async () => {
+      if (!confirm("Mecz przestanie liczyć się do ELO i statystyk.")) return;
+      try { await api(`/api/admin/matches/${id}/void`, {method: "POST"}); await mgRefresh("Mecz unieważniony"); }
+      catch (e) { mgMsg(e.message); }
+    };
+    buttons.push(voidButton);
+  }
   box.replaceChildren(msEl("h3", {textContent: d.status === "finished" ? "Koniec meczu" : "Mecz przerwany"}), table, ...buttons);
 }
 
@@ -1896,7 +1964,7 @@ function showTab() {
     else a.removeAttribute("aria-current");
   });
   if (tab === "gracze") {
-    profile.hidden = true; listView.hidden = false; loadPlayers();
+    profile.hidden = true; listView.hidden = false; loadPlayers().then(loadRanking);
     if (typeof admLoad === "function") admLoad();
   }
   if (tab === "mecz") showMatchTab(TABS.includes(name) ? sub : undefined);
