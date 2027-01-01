@@ -82,6 +82,9 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .ms-row { display: flex; align-items: center; gap: 6px; }
 .ms-row .ms-nick { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
 .ms-row button { width: 44px; padding: 0; }
+.ms-row .ms-btn { width: auto; padding: 6px 10px; }
+#adm-log { font-size: 12px; margin-top: 8px; }
+#adm-log td { padding: 2px 6px; vertical-align: top; overflow-wrap: anywhere; }
 .ms-set { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .ms-set select { flex: 1; min-width: 140px; }
 .ms-start { width: 100%; font: inherit; font-size: 18px; font-weight: 700; color: var(--cream);
@@ -432,6 +435,23 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <div class="player-error" id="guest-error" role="status"></div>
       </form>
       <div id="players-list" aria-live="polite"></div>
+      {% if is_admin %}
+      <section id="admin-section" class="player-profile">
+        <h3>Admin</h3>
+        <div id="adm-msg" class="player-error" role="status"></div>
+        <h4>Usunięci goście</h4>
+        <div id="adm-deleted"></div>
+        <h4>Przejęcie</h4>
+        <div class="player-form">
+          <select id="adm-guest" aria-label="Gość"></select>
+          <select id="adm-account" aria-label="Puste konto"></select>
+          <button type="button" id="adm-takeover">Podepnij</button>
+        </div>
+        <h4>Historia</h4>
+        <div id="adm-players"></div>
+        <table id="adm-log"></table>
+      </section>
+      {% endif %}
     </div>
     <div id="player-profile" class="player-profile" hidden></div>
   </section>
@@ -493,6 +513,18 @@ function showProfile(player) {
       } catch (e) { error.textContent = e.message; }
     };
     profile.append(form, routePrefsSection(player));
+  }
+  if (player.is_guest) {
+    const del = document.createElement("button"); del.type = "button"; del.textContent = "Usuń gościa";
+    const delError = document.createElement("div"); delError.className = "player-error"; delError.setAttribute("role", "status");
+    del.onclick = async () => {
+      if (!confirm("Gość zniknie z list. Admin może go przywrócić.")) return;
+      try {
+        await api(`/api/players/${player.id}`, {method: "DELETE"});
+        profile.hidden = true; listView.hidden = false; loadPlayers();
+      } catch (e) { delError.textContent = e.message; }
+    };
+    profile.append(del, delError);
   }
   profile.append(back);
 }
@@ -1476,7 +1508,10 @@ function showTab() {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  if (tab === "gracze") { profile.hidden = true; listView.hidden = false; loadPlayers(); }
+  if (tab === "gracze") {
+    profile.hidden = true; listView.hidden = false; loadPlayers();
+    if (typeof admLoad === "function") admLoad();
+  }
   if (tab === "mecz") showMatchTab(TABS.includes(name) ? sub : undefined);
   else mgLeave();
   if (tab === "trening") showTrainingTab(TABS.includes(name) ? sub : undefined);
@@ -1493,5 +1528,54 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js", {scope: "/"}).catch(() => {});
 }
 </script>
+{% if is_admin %}
+<script>
+// Panel admina (T09.2): tylko dla admina; API pod /api/admin/players.
+const admMsg = text => { document.getElementById("adm-msg").textContent = text || ""; };
+async function admLoad() {
+  let all;
+  try { all = await api("/api/admin/players"); } catch (e) { admMsg(e.message); return; }
+  const deleted = document.getElementById("adm-deleted");
+  const gone = all.filter(p => p.deleted && p.is_guest);
+  deleted.replaceChildren(...(gone.length ? gone.map(p => {
+    const btn = msEl("button", {type: "button", className: "ms-btn", textContent: "Przywróć"});
+    btn.onclick = async () => {
+      try { await api(`/api/admin/players/${p.id}/restore`, {method: "POST"}); admMsg(""); admLoad(); loadPlayers(); }
+      catch (e) { admMsg(e.message); }
+    };
+    return msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: p.nick}), btn);
+  }) : [msEl("p", {textContent: "Brak."})]));
+  const active = all.filter(p => !p.deleted && p.merged_into === null);
+  const fill = (id, list) => document.getElementById(id).replaceChildren(
+    ...list.map(p => msEl("option", {value: p.id, textContent: p.nick})));
+  fill("adm-guest", active.filter(p => p.is_guest));
+  fill("adm-account", active.filter(p => !p.is_guest && p.empty));
+  document.getElementById("adm-players").replaceChildren(...all.map(p => {
+    const btn = msEl("button", {type: "button", className: "ms-btn", textContent: "Historia"});
+    btn.onclick = () => admLog(p);
+    return msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: p.nick + (p.deleted ? " (usunięty)" : "")}), btn);
+  }));
+}
+async function admLog(player) {
+  const table = document.getElementById("adm-log");
+  try {
+    const rows = await api(`/api/admin/players/${player.id}/log`);
+    table.replaceChildren(...rows.map(r => msEl("tr", {},
+      ...[r.at.slice(0, 16).replace("T", " "), r.action, r.by, JSON.stringify(r.before), JSON.stringify(r.after)]
+        .map(t => msEl("td", {textContent: t == null ? "" : t})))));
+    if (!rows.length) table.replaceChildren(msEl("tr", {}, msEl("td", {textContent: "Brak wpisów."})));
+  } catch (e) { admMsg(e.message); }
+}
+document.getElementById("adm-takeover").onclick = async () => {
+  const guest = document.getElementById("adm-guest").value, account = document.getElementById("adm-account").value;
+  if (!guest || !account) { admMsg("Wybierz gościa i puste konto."); return; }
+  try {
+    await api(`/api/admin/players/${guest}/takeover`, {method: "POST", body: JSON.stringify({player_id: Number(account)})});
+    admMsg("Gość podpięty do konta."); admLoad(); loadPlayers();
+  } catch (e) { admMsg(e.message); }
+};
+admLoad();
+</script>
+{% endif %}
 </body>
 </html>

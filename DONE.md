@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T09.2 — usuwanie gości i panel admina graczy (19.6.0)
+
+- `DELETE /api/players/{id}`: każdy zalogowany usuwa gościa (`deleted_at`, wpis `player_log` `delete`; nick zostaje zajęty; konto → 403). Przycisk „Usuń gościa" w profilu gościa.
+- Admin (`/api/admin/players`, nie-admin dostaje 404): lista wszystkich graczy (`empty` dla kont), `restore`, `takeover` (gość + puste konto; niepusty → 409 `not_empty`, złe cele → 422 `bad_takeover`), dziennik gracza (50 wpisów). Sekcja „Admin" w zakładce Gracze tylko dla admina (`is_admin` w szablonie, osobny skrypt).
+- Odpowiedzi właściciela: pusty gracz konta po przejęciu usuwany na stałe (z zestawem „Domyślny", elementami i własnym logiem); nick po przejęciu zostaje nick gościa.
+- Zdarzenia `guest_deleted`, `player_restored`, `guest_taken_over` (zbiór w `tests/test_usage.py` rozszerzony). Test 10 sprawdza sekcję po `id="admin-section"`, bo tekst „Admin" jest też w potwierdzeniu usunięcia.
+- Testy: `tests/test_admin_players.py` (przypadki 1–11 + lista admina), zakres 74 passed; pełnej suity nie uruchamiano. Ręcznie (375 px i desktop): usunięcie gościa, panel admina (przywracanie, lista, historia); „Podepnij" sprawdzone tylko testami.
+
 ## 2027-01-01 — T15b.2 — gra bez sieci: IndexedDB, powłoka w `sw.js`, rozbieżność do `/usage` (19.5.0)
 
 - Telefon: kolejka poleceń i ostatnia odpowiedź meczu w IndexedDB (`dart` / `matches`, klucz = id meczu); `mgOpen` pokazuje ekran z telefonu i wysyła kolejkę zwykłym `mgPump`; dosyłanie na `online` i co 10 s; `beforeunload` usunięty; lista trwających meczów ma „niewysłane lotki: N"; „Trasa wróci po połączeniu"; „Start meczu wymaga sieci".

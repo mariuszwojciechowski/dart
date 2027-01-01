@@ -15,7 +15,7 @@ from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
 from .routers import auth as auth_router
 from .routers import home, nick, oidc, players_api, privacy, pwa, usage as usage_router
-from .routers import matches_api, sets_api, trainings_api
+from .routers import admin_players_api, matches_api, sets_api, trainings_api
 from .services import sets, trainings
 from .services.usage import purge_old
 
@@ -80,6 +80,7 @@ app.include_router(oidc.router)
 app.include_router(nick.router)
 app.include_router(pwa.router)
 app.include_router(players_api.router)
+app.include_router(admin_players_api.router)
 app.include_router(sets_api.router)
 app.include_router(matches_api.router)
 app.include_router(trainings_api.router)

@@ -124,6 +124,17 @@ def rename_player(player_id: int, payload: NickBody,
     return _serialize(player, user)
 
 
+@router.delete("/{player_id}", status_code=204)
+def delete_guest(player_id: int, user: User = Depends(auth.current_user),
+                 db: Session = Depends(db_session)):
+    player = _active_player(db, player_id)
+    if player.user_id is not None:
+        raise HTTPException(403)            # usunięcie konta to osobna funkcja (T09.4)
+    players.delete_guest(db, player, user.id)
+    db.commit()
+    usage.bump(db, user.id, "guest_deleted")
+
+
 @router.put("/{player_id}/prefs")
 def set_prefs(player_id: int, payload: PrefsBody, user: User = Depends(auth.current_user),
               db: Session = Depends(db_session)):

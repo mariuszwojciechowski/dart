@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from .. import auth
+from .. import deps
 from ..config import APP_VERSION
 from ..db import db_session
 from ..deps import templates
@@ -25,4 +26,5 @@ def home(request: Request, db: Session = Depends(db_session)):
     usage.bump(db, user.id, "app_open")
     return templates.TemplateResponse(
         request, "app.html", {"app_version": APP_VERSION, "nick": player.nick,
+                                 "is_admin": user.email == deps.ADMIN_EMAIL,
                                  "initials": players.initials(player.nick)})

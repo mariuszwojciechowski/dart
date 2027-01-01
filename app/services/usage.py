@@ -55,6 +55,9 @@ EVENTS = {
     "training_dart_retry": "Powtórzona lotka treningu",
     "training_dart_undone": "Cofnięta lotka treningu",
     "route_prefs_changed": "Zmiana preferencji trasy",
+    "guest_deleted": "Usunięcie gościa",
+    "player_restored": "Przywrócenie gracza",
+    "guest_taken_over": "Przejęcie gościa przez konto",
 }
 
 
