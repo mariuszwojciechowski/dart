@@ -26,8 +26,9 @@ def _darts(db, match_id):
 
 
 def _add(db, match, seg, ring):
-    return matches.add_dart(db, match, seg=seg, ring=ring, client_seq=7,
-                            input_mode="keys", user_id=1)
+    changed, duplicate, _state = matches.add_dart(db, match, seg=seg, ring=ring, client_seq=7,
+                                                  input_mode="keys", user_id=1)
+    return changed, duplicate
 
 
 def test_same_dart_twice_is_one_dart_and_a_duplicate(client):

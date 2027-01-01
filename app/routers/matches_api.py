@@ -124,7 +124,7 @@ def enter_dart(match_id: int, payload: DartInput, user: User = Depends(auth.curr
     if match is None:
         raise MatchAPIError(404, "not_found", "Nie znaleziono meczu.")
     try:
-        changed, duplicate = matches.add_dart(
+        changed, duplicate, state = matches.add_dart(
             db, match, seg=payload.seg, ring=payload.ring, client_seq=payload.client_seq,
             input_mode=payload.input_mode, user_id=user.id)
         db.commit()
@@ -136,7 +136,7 @@ def enter_dart(match_id: int, payload: DartInput, user: User = Depends(auth.curr
         usage.bump(db, user.id, "dart_entered")
         if match.status == "finished":
             usage.bump(db, user.id, "match_finished")
-    return matches.match_json(db, match, duplicate=duplicate)
+    return matches.match_json(db, match, state, duplicate=duplicate)
 
 
 def _run(db: Session, match: Match, user: User, action, events=None):

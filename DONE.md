@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T14.4 — szybszy zapis lotki (16.3.0)
+
+- `add_dart` odtwarza mecz raz (stan przed lotką), stan po lotce to `throw_dart`; nowa lotka dostaje wizytę, punkty i bust ze stanów przed i po — bez `annotate` całego meczu.
+- `match_json(db, match, state=None)` przyjmuje gotowy stan z `add_dart`, nie opisuje wierszy i czyta lotki tylko bieżącego lega.
+- Nowe pole `darts` w odpowiedzi meczu: `[[seg, ring], …]` wszystkich lotek po kolei (dla licznika z T15b.2a); `add_dart` zwraca teraz też stan po lotce.
+- Czas `POST` 90. lotki (lokalnie, mediana z 5 meczów): przed 45 ms, po 26 ms; `GET` meczu 23 → 19 ms.
+- Testy w `tests/test_match_speed.py`; zakres meczowy: 89 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T16.1 — statystyki meczowe, silnik (16.2.0)
 
 - `app/services/stats.py`: `player_stats` i `set_stats` na zwykłych rekordach (`MatchRec`, `LegRec`, `DartRec`), bez FastAPI i SQLAlchemy.

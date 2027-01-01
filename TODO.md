@@ -71,7 +71,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| T14.4 | szybszy zapis lotki: jedno przeliczenie meczu, pole `darts` | Sonnet 5.5 **high** | A | uwagi właściciela |
 | T15b.2a | wpis lotki bez czekania: licznik JS na ekranie, kolejka w pamięci | Sonnet 5.5 **high** | A | uwagi właściciela |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
 | T18 | UI treningów | Sonnet 5.5 medium | A | K11b |

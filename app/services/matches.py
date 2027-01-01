@@ -76,10 +76,17 @@ def _dart_rows(db: Session, match_id: int) -> list[Dart]:
                            .where(Leg.match_id == match_id).order_by(Dart.id)))
 
 
+def _dart_fields(db: Session, match_id: int) -> list[tuple[int, str]]:
+    """Pola wszystkich lotek meczu po kolei — bez ładowania całych wierszy."""
+    return [(seg, ring) for seg, ring in db.execute(
+        select(Dart.seg, Dart.ring).join(Leg, Dart.leg_id == Leg.id)
+        .where(Leg.match_id == match_id).order_by(Dart.id))]
+
+
 def load_state(db: Session, match: Match) -> x01.MatchState:
     players = _players(db, match.id)
     return x01.replay(rules_for(match), len(players),
-                      [x01.Dart(row.seg, row.ring) for row in _dart_rows(db, match.id)])
+                      [x01.Dart(seg, ring) for seg, ring in _dart_fields(db, match.id)])
 
 
 def create_match(db: Session, client_id: str, players: list[dict], rules_data: dict | None,
@@ -163,17 +170,22 @@ def _claim_seq(db: Session, match: Match, client_seq: int) -> bool:
     return True
 
 
-def _dart_retry(db: Session, match: Match, client_seq: int, seg: int, ring: str) -> tuple[bool, bool]:
+def _dart_retry(db: Session, match: Match, client_seq: int, seg: int,
+                ring: str) -> tuple[bool, bool, None]:
     """Powtórka lotki: ten sam numer z innym polem to konflikt, inaczej duplikat."""
     existing = db.scalar(select(Dart).join(Leg, Dart.leg_id == Leg.id)
                          .where(Leg.match_id == match.id, Dart.client_seq == client_seq))
     if existing and (existing.seg != seg or existing.ring != ring):
         _fail("seq_conflict", "Ten numer polecenia ma już inne pole lotki.")
-    return False, True
+    return False, True, None
 
 
 def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
-             input_mode: str, user_id: int) -> tuple[bool, bool]:
+             input_mode: str, user_id: int) -> tuple[bool, bool, x01.MatchState | None]:
+    """Zapisuje lotkę. Zwraca (zmieniono, powtórka, stan po lotce); stan None przy powtórce.
+
+    Mecz jest odtwarzany raz (stan przed lotką); stan po lotce to `throw_dart`, a opis
+    nowej lotki (wizyta, punkty, bust) pochodzi ze stanów przed i po (T14.4)."""
     if not isinstance(client_seq, int) or isinstance(client_seq, bool) or client_seq < 1:
         _fail("bad_dart", "Nieprawidłowy numer polecenia.")
     # Powtórka przed sprawdzeniem statusu: lotka kończąca mecz, której odpowiedź
@@ -207,17 +219,29 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
         target_inferred = True
     if not _claim_seq(db, match, client_seq):
         return _dart_retry(db, match, client_seq, seg, ring)
+    after_state = x01.throw_dart(state, dart)
+    remaining = state.scores[active_seat]
+    if after_state.last_bust:
+        points = 0
+    elif after_state.last_checkout:
+        points = remaining              # po zamknięciu lega wyniki są już zresetowane
+    else:
+        points = remaining - after_state.scores[active_seat]
+    last_visit = db.scalar(select(Dart.visit_no).where(
+        Dart.leg_id == leg.id, Dart.seat == active_seat).order_by(Dart.id.desc()).limit(1))
+    visit_no = (last_visit or 0) + (0 if state.visit_darts else 1)
+    if after_state.last_bust:           # bust zeruje wcześniejsze lotki tej samej wizyty
+        for earlier in db.scalars(select(Dart).where(
+                Dart.leg_id == leg.id, Dart.seat == active_seat, Dart.visit_no == visit_no)):
+            earlier.points, earlier.is_bust = 0, True
     row = Dart(leg_id=leg.id, player_id=player.player_id, seat=active_seat,
-               set_id=leg_set.set_id, visit_no=1, dart_no=1, seg=dart.seg,
-               ring=dart.ring, points=dart.points, target_seg=target_seg,
+               set_id=leg_set.set_id, visit_no=visit_no, dart_no=state.visit_darts + 1,
+               seg=dart.seg, ring=dart.ring, points=points, target_seg=target_seg,
                target_ring=target_ring, target_inferred=target_inferred,
-               is_bust=False, remaining_before=state.scores[active_seat],
+               is_bust=after_state.last_bust, remaining_before=remaining,
                input_mode=input_mode, client_seq=client_seq, entered_by_user_id=user_id)
     db.add(row)
     db.flush()
-    rows = _dart_rows(db, match.id)
-    _annotate_rows(db, match, rows)
-    after_state = load_state(db, match)
     transition = ((after_state.set_no, after_state.leg_no) != (state.set_no, state.leg_no)
                   or after_state.finished)
     if transition:
@@ -234,7 +258,7 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
         else:
             _make_next_leg(db, match, leg, after_state, match_players)
     db.flush()
-    return True, False
+    return True, False, after_state
 
 
 QUICK_FILL = ((20, "S"), (5, "S"), (1, "S"), (19, "T"))
@@ -260,9 +284,13 @@ def quick_keys(db: Session, player_id: int, score: int,
     return [{"seg": seg, "ring": ring} for seg, ring in picked]
 
 
-def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
+def match_json(db: Session, match: Match, state: x01.MatchState | None = None, *,
+               duplicate: bool = False) -> dict:
+    """Odpowiedź API meczu. `state` z `add_dart` oszczędza drugie odtworzenie meczu;
+    wiersze lotek są już opisane przy zapisie, więc tu ich nie opisujemy."""
     match_players = _players(db, match.id)
-    state = load_state(db, match)
+    if state is None:
+        state = load_state(db, match)
     legs = _legs(db, match.id)
     current_leg = next((row for row in legs if row.set_no == state.set_no and row.leg_no == state.leg_no), None)
     if current_leg is None and legs:
@@ -281,12 +309,11 @@ def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
                             "nick": player.nick, "initials": initials(player.nick),
                             "set_id": dart_set.id if dart_set else None,
                             "set_name": dart_set.name if dart_set else None})
-    rows = _dart_rows(db, match.id)
-    infos = _annotate_rows(db, match, rows)
+    leg_rows = (db.scalars(select(Dart).where(Dart.leg_id == current_leg.id).order_by(Dart.id)).all()
+                if current_leg else [])
     leg_darts = [{"id": row.id, "seat": row.seat, "visit_no": row.visit_no,
                   "dart_no": row.dart_no, "seg": row.seg, "ring": row.ring,
-                  "points": row.points, "is_bust": row.is_bust}
-                 for row in rows if current_leg and row.leg_id == current_leg.id]
+                  "points": row.points, "is_bust": row.is_bust} for row in leg_rows]
     route_json = None
     quick = None
     if match.status == "in_progress" and not state.finished:
@@ -305,7 +332,8 @@ def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
     result = {"id": match.id, "client_id": match.client_id, "status": match.status,
               "rules": json.loads(match.rules), "last_client_seq": match.last_client_seq,
               "players": player_rows, "state": state.snapshot(), "leg_darts": leg_darts,
-              "route": route_json, "quick": quick}
+              "route": route_json, "quick": quick,
+              "darts": [[seg, ring] for seg, ring in _dart_fields(db, match.id)]}
     if duplicate:
         result["duplicate"] = True
     return result
