@@ -1,0 +1,31 @@
+# Do decyzji właściciela
+
+Pytania, na które **nie wolno odpowiedzieć za właściciela** — blokują plan
+([PLAN.md](PLAN.md)) i karty zadań (PLAN.md §14). Sesja, która to czyta:
+**zadaj te pytania właścicielowi** (z rekomendacją), decyzję wpisz do
+PLAN.md, a pytanie usuń stąd. Identyfikatory (C4, E3…) są stałe — PLAN.md
+się do nich odwołuje, więc po usunięciu pytania nie przenumerowuj reszty.
+
+Rekomendacja w nawiasie. Kolejność w grupie = jak bardzo odpowiedź zmienia
+model danych; grupa mówi, przed którą fazą planu trzeba ją mieć.
+
+Już rozstrzygnięte (2027-01-01): repo `mariuszwojciechowski/dart` (publiczne);
+**start od infrastruktury i strony „wkrótce"** (§1); wdrożenie identyczne
+jak bilans-kcal, na tej samej VM (§1); PWA i kolorystyka tarczy (§2);
+konta osobne od fit, rejestracja Google + hasło z kodem, nic bez logowania,
+nick unikalny i zmienialny, goście globalni, przejęcie gościa przez admina,
+goście edytowani przez każdego (z logiem i cofaniem), cudze mecze liczą się
+od razu, usunięcie konta zamienia gracza w gościa, awatar ze zdjęcia dla
+graczy z kontem (§3, §12); magazyn elementów, zestawy z historią slotów,
+zestawy edytuje właściciel, a gości — każdy, zestaw obowiązkowy w grze i zmieniany tylko między legami, bez zdjęć zestawów, tylko steel (§4); nazwa „Dart Krasnal" (§2); mecz: 1–4 graczy bez drużyn, start 301/501/701/własny, straight/double/master in, sety, bez handicapu, koniec lega przy 3+ graczach do wyboru, mecz solo = trening, przerwany mecz: lotki tak/wynik nie, tylko X01, gra offline z licznikiem w telefonie i kolejką, jeden telefon na mecz, klawiatura na start (§5, §6); logo v3 zaakceptowane (§2); podpowiadacz trasy od
+pierwszej wizyty (§5); implementacja tańszym modelem — Sonnet 5.5 /
+Haiku 5.5 (§14); cel lotki w meczu wnioskowany z trasy (§5); standardowe
+definicje statystyk (§8); **ranking ELO w MVP** — wszyscy gracze z gośćmi,
+mecze 3–4-osobowe parami wg miejsc (§8); goście bez awatara ze zdjęcia
+(§3); tylko język polski (§14); treningi jednoosobowe (§7); turniej —
+single elimination po MVP (§9).
+
+---
+
+**Brak otwartych pytań.** Nowe pytanie dopisz z kolejnym wolnym
+identyfikatorem w swojej grupie (np. G6), z rekomendacją w nawiasie.
