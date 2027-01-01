@@ -382,6 +382,8 @@ bez wychodzenia z ekranu. Przy slocie przycisk „Wymień" (element z magazynu
 
 ### Zestaw w grze (decyzje właściciela 2027-01-01)
 
+- **Każdy gracz ma zestaw „Domyślny"** (domyślny barrel, shaft, flight,
+  point) od utworzenia — decyzja właściciela 2027-01-01, karta T11.1c.
 - **Zestaw jest obowiązkowy** przy meczu i treningu — bez niego gra nie
   wystartuje. Podpowiada się domyślny zestaw gracza.
 - Żeby obowiązek nie blokował gry z gościem albo na pożyczonych lotkach:
@@ -412,7 +414,9 @@ Decyzje właściciela (2027-01-01): **1–4 graczy, bez drużyn; bez handicapu.*
   double. Bust: wynik < 0; przy double/master out także 1 i 0 nie na
   właściwym polu. Bust = wizyta na 0, reszta lotek wizyty przepada.
 - Bull: 25 i 50 (tylko steel — decyzja C6).
-- Format: first to N legów, opcjonalnie sety (first to S setów po N legów).
+- Format (decyzja właściciela 2027-01-01): legi w formule **best of N**
+  (N nieparzyste 1–11), opcjonalnie sety w formule **first to S**
+  (S 1–9; w każdym secie legi best of N). Szczegóły — karta T14.1.
 - Kolejność: ustalona przy starcie (ręcznie / losowo / bull-up wpisany
   ręcznie); zaczynający rotuje co leg, w setach także co set.
 - 2–4 graczy indywidualnie (tablica wyników mieści się na telefonie).

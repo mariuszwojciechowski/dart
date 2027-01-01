@@ -33,7 +33,10 @@ po `seat` (B8, §3, §10); **tor silników** — T12, T13, T15b.1, T17.1,
 T17.2 i T16.1 na gałęzi `engines` w osobnym worktree, równolegle z `main`
 (G8, CLAUDE.md, TODO.md); **odpowiedniki OpenAI** w skali modeli — Sonnet
 5.5 medium/high = GPT-6 wysoki/bardzo wysoki, Haiku 5.5 medium/high = GPT-6
-średni, Haiku 5.5 low = GPT-6 lekki (CLAUDE.md).
+średni, Haiku 5.5 low = GPT-6 lekki (CLAUDE.md); legi best of N (1–11,
+nieparzyste), sety first to N (1–9), każdy gracz z zestawem „Domyślny",
+poprawka lotki zmieniająca przebieg lega → 409, reguły treningów A1–D2
+(PLAN §4, §5; karty T11.1c, T14.1, T14.2, T17.1, T17.2).
 
 ---
 
