@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T11.1c — domyślny zestaw dla każdego gracza (9.1.0)
+
+- Nowe konta i goście dostają zestaw „Domyślny" z czterema elementami startowymi.
+- Przy starcie aplikacji uzupełniane są istniejące aktywne profile bez zestawu; archiwizacja ostatniego zestawu jest blokowana.
+- Testy zakresu: 100 passed; pełnej suity nie uruchamiano na prośbę właściciela.
+
 ## 2027-01-01 — T12b — X01: zaczynający rotuje także co set (9.0.1)
 
 - Zmieniono wyliczanie `starter_index` w `_new_leg` na `(set_no - 1 + leg_no - 1) % state.players`.

@@ -16,6 +16,7 @@ from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeade
 from .routers import auth as auth_router
 from .routers import home, nick, oidc, players_api, privacy, pwa, usage as usage_router
 from .routers import sets_api
+from .services import sets
 from .services.usage import purge_old
 
 
@@ -49,6 +50,7 @@ async def lifespan(_app: FastAPI):
     db = get_session()
     try:
         purge_old(db)
+        sets.ensure_default_sets(db)
     finally:
         db.close()
     yield

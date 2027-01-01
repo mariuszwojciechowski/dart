@@ -1,5 +1,6 @@
 """Walidacja i historia magazynu elementów oraz zestawów lotek."""
 import json
+import logging
 import math
 from datetime import UTC, datetime
 
@@ -10,6 +11,7 @@ from ..models import Component, DartSet, SetSlot, utcnow
 
 SLOTS = ("barrel", "shaft", "flight", "point", "accessory")
 KINDS = frozenset(SLOTS)
+logger = logging.getLogger(__name__)
 ATTRS = {
     "barrel": {"max_diameter_mm": "number", "tungsten_pct": (80, 85, 90, 95, 97),
                "grip": "text", "shape": "text", "thread": "text", "coating": "text",
@@ -143,6 +145,43 @@ def create_component(db: Session, player_id: int, user_id: int, kind: str, data:
     db.add(component)
     db.flush()
     return component
+
+
+def create_default_set(db: Session, player_id: int, by_user_id: int) -> DartSet:
+    """Utwórz pusty zestaw domyślny z czterema elementami startowymi."""
+    created_at = utcnow()
+    dart_set = DartSet(player_id=player_id, name="Domyślny", is_default=True,
+                       created_by_user_id=by_user_id, created_at=created_at)
+    db.add(dart_set)
+    db.flush()
+    for slot in ("barrel", "shaft", "flight", "point"):
+        component = Component(player_id=player_id, kind=slot, model="Domyślny",
+                              attrs="{}", created_by_user_id=by_user_id,
+                              created_at=created_at)
+        db.add(component)
+        db.flush()
+        db.add(SetSlot(set_id=dart_set.id, slot=slot, component_id=component.id,
+                       from_at=created_at, by_user_id=by_user_id))
+    db.flush()
+    return dart_set
+
+
+def ensure_default_sets(db: Session) -> None:
+    """Uzupełnij aktywnych graczy bez żadnego zestawu; bezpieczne przy restarcie."""
+    from ..models import Player
+
+    candidates = db.scalars(select(Player).where(
+        Player.deleted_at.is_(None), Player.merged_into_player_id.is_(None))).all()
+    for player in candidates:
+        has_any = db.scalar(select(DartSet.id).where(DartSet.player_id == player.id)) is not None
+        if has_any:
+            continue
+        by_user_id = player.user_id or player.created_by_user_id
+        if by_user_id is None:
+            logger.warning("Gracz %s nie ma konta tworzącego; nie utworzono zestawu domyślnego", player.id)
+            continue
+        create_default_set(db, player.id, by_user_id)
+    db.flush()
 
 
 def update_component(component: Component, data: dict) -> Component:

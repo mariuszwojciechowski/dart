@@ -69,6 +69,7 @@ ERROR_MESSAGES = {
     "bad_slot": "Nieznany slot zestawu.",
     "bad_time": "Nieprawidłowy czas wymiany.",
     "component_in_use": "Element był używany w zestawie; można go tylko wycofać.",
+    "last_set": "Gracz musi mieć co najmniej jeden zestaw.",
     "component_retired": "Wycofanego elementu nie można dodać do zestawu.",
     "wrong_player": "Element należy do innego gracza.",
     "wrong_kind": "Rodzaj elementu nie pasuje do slotu.",
@@ -276,6 +277,12 @@ def patch_set(set_id: int, payload: SetPatch, user: User = Depends(auth.current_
         if "notes" in changes:
             dart_set.notes = sets._text(changes["notes"], "notes", 500)
         if changes.get("archived") is True:
+            if dart_set.archived_at is None:
+                other_active = db.scalar(select(DartSet.id).where(
+                    DartSet.player_id == player.id, DartSet.id != dart_set.id,
+                    DartSet.archived_at.is_(None)))
+                if other_active is None:
+                    raise sets.SetProblem("last_set", ERROR_MESSAGES["last_set"])
             dart_set.archived_at = dart_set.archived_at or utcnow()
             dart_set.is_default = False
         elif changes.get("archived") is False:

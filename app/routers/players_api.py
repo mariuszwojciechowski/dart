@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import auth
 from ..db import db_session
 from ..models import Player, PlayerLog, User
-from ..services import players, usage
+from ..services import players, sets, usage
 from .auth import NICK_ERRORS
 
 router = APIRouter(prefix="/api/players", tags=["players"])
@@ -87,6 +87,7 @@ def add_guest(payload: NickBody, user: User = Depends(auth.current_user),
     db.add(guest)
     try:
         db.flush()
+        sets.create_default_set(db, guest.id, user.id)
     except IntegrityError:
         db.rollback()
         raise _nick_error("nick_taken")

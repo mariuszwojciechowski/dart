@@ -62,7 +62,7 @@ def test_empty_set_and_default_switch_and_weight_sources(client):
     pid = _player_id(client)
     empty = _set(client, pid)
     assert empty.status_code == 201
-    assert empty.json()["is_default"] is True
+    assert empty.json()["is_default"] is False
     assert empty.json()["weight_g"] is None and empty.json()["weight_source"] is None
     assert set(empty.json()["slots"].values()) == {None}
     barrel = _component(client, pid, "barrel", weight_g=23).json()
@@ -199,4 +199,142 @@ def test_usage_events_and_privacy_note(client):
     privacy = client.get("/prywatnosc").text
     data = privacy.split("Dane gry", 1)[1].split("</li>", 1)[0]
     assert "wkrótce" not in data
+
+
+def _assert_default_set(client, player_id):
+    set_rows = client.get(f"/api/players/{player_id}/sets").json()
+    assert len(set_rows) == 1
+    default = set_rows[0]
+    assert default["name"] == "Domyślny" and default["is_default"] is True
+    assert default["slots"]["accessory"] is None
+    for slot in ("barrel", "shaft", "flight", "point"):
+        assert default["slots"][slot]["model"] == "Domyślny"
+    components = client.get(f"/api/players/{player_id}/components").json()
+    assert {row["kind"] for row in components} == {"barrel", "shaft", "flight", "point"}
+    assert len(components) == 4
+
+
+def test_new_account_gets_default_set_and_four_default_components(client):
+    register(client)
+    _assert_default_set(client, _player_id(client))
+
+
+def test_new_guest_gets_default_set(client):
+    register(client)
+    guest = client.post("/api/players", json={"nick": "Tomek"}).json()
+    _assert_default_set(client, guest["id"])
+
+
+def test_only_active_set_cannot_be_archived(client):
+    register(client)
+    pid = _player_id(client)
+    default = client.get(f"/api/players/{pid}/sets").json()[0]
+    response = client.patch(f"/api/sets/{default['id']}", json={"archived": True})
+    assert response.status_code == 422 and response.json()["error"] == "last_set"
+    still_active = client.get(f"/api/players/{pid}/sets").json()
+    assert still_active[0]["id"] == default["id"] and still_active[0]["is_default"]
+
+
+def test_default_can_be_archived_when_another_active_set_exists(client):
+    register(client)
+    pid = _player_id(client)
+    default = client.get(f"/api/players/{pid}/sets").json()[0]
+    other = _set(client, pid, "Barowe")
+    assert other.status_code == 201
+    response = client.patch(f"/api/sets/{default['id']}", json={"archived": True})
+    assert response.status_code == 200 and response.json()["archived"]
+
+
+def test_ensure_default_sets_is_idempotent_and_skips_archived_or_deleted(client):
+    register(client)
+    db = client.session_factory()
+    active = Player(nick="Bez", nick_norm="bez", user_id=None, created_by_user_id=1)
+    archived = Player(nick="Stary", nick_norm="stary", user_id=None, created_by_user_id=1)
+    deleted = Player(nick="Skasowany", nick_norm="skasowany", user_id=None, created_by_user_id=1,
+                     deleted_at=datetime(2027, 1, 1))
+    db.add_all([active, archived, deleted]); db.flush()
+    archived_set = DartSet(player_id=archived.id, name="Historia", is_default=False,
+                           archived_at=datetime(2027, 1, 1), created_by_user_id=1)
+    db.add(archived_set); db.commit()
+    active_id, archived_id, deleted_id = active.id, archived.id, deleted.id
+    sets.ensure_default_sets(db)
+    sets.ensure_default_sets(db)
+    assert len(list(db.scalars(select(DartSet).where(DartSet.player_id == active_id)))) == 1
+    assert len(list(db.scalars(select(DartSet).where(DartSet.player_id == archived_id)))) == 1
+    assert not list(db.scalars(select(DartSet).where(DartSet.player_id == deleted_id)))
+    db.close()
+
+
+def _prepare_closed_flight_slot(client, pid, now):
+    dart_set = _set(client, pid, "Historia").json()
+    first = _component(client, pid, "flight", model="A").json()
+    second = _component(client, pid, "flight", model="B").json()
+    t_start = now - timedelta(hours=3)
+    t_end = now - timedelta(hours=1)
+    assert client.post(f"/api/sets/{dart_set['id']}/slots/flight",
+                       json={"component_id": first["id"], "at": t_start.isoformat()}).status_code == 200
+    assert client.post(f"/api/sets/{dart_set['id']}/slots/flight",
+                       json={"component_id": None, "at": t_end.isoformat()}).status_code == 200
+    return dart_set, first, second, t_end
+
+
+def test_closed_slot_rejects_overlap_before_previous_end(client):
+    register(client)
+    pid = _player_id(client)
+    now = datetime.now(UTC)
+    dart_set, first, second, t_end = _prepare_closed_flight_slot(client, pid, now)
+    response = client.post(f"/api/sets/{dart_set['id']}/slots/flight",
+                           json={"component_id": second["id"],
+                                 "at": (now - timedelta(hours=2)).isoformat()})
+    assert response.status_code == 422 and response.json()["error"] == "bad_time"
+    history = client.get(f"/api/sets/{dart_set['id']}").json()["history"]["flight"]
+    assert [(row["component"]["id"], row["to_at"]) for row in history] == [
+        (first["id"], sets.normalize_at(t_end).isoformat())]
+
+
+def test_closed_slot_allows_exact_boundary_end_time(client):
+    register(client)
+    pid = _player_id(client)
+    now = datetime.now(UTC)
+    dart_set, first, second, t_end = _prepare_closed_flight_slot(client, pid, now)
+    response = client.post(f"/api/sets/{dart_set['id']}/slots/flight",
+                           json={"component_id": second["id"], "at": t_end.isoformat()})
+    assert response.status_code == 200
+    db = client.session_factory()
+    try:
+        before = sets.layout_at(db, dart_set["id"], t_end - timedelta(minutes=1))
+        boundary = sets.layout_at(db, dart_set["id"], t_end)
+    finally:
+        db.close()
+    assert before["flight"]["id"] == first["id"]
+    assert boundary["flight"]["id"] == second["id"]
+
+
+def test_closed_slot_allows_later_time_with_gap(client):
+    register(client)
+    pid = _player_id(client)
+    now = datetime.now(UTC)
+    dart_set, _first, second, _t_end = _prepare_closed_flight_slot(client, pid, now)
+    response = client.post(f"/api/sets/{dart_set['id']}/slots/flight",
+                           json={"component_id": second["id"],
+                                 "at": (now - timedelta(minutes=30)).isoformat()})
+    assert response.status_code == 200
+    db = client.session_factory()
+    try:
+        gap = sets.layout_at(db, dart_set["id"], now - timedelta(minutes=45))
+    finally:
+        db.close()
+    assert gap["flight"] is None
+
+
+def test_empty_slot_history_allows_past_time(client):
+    register(client)
+    pid = _player_id(client)
+    now = datetime.now(UTC)
+    dart_set = _set(client, pid, "Pusty").json()
+    second = _component(client, pid, "flight", model="B").json()
+    response = client.post(f"/api/sets/{dart_set['id']}/slots/flight",
+                           json={"component_id": second["id"],
+                                 "at": (now - timedelta(hours=5)).isoformat()})
+    assert response.status_code == 200
 

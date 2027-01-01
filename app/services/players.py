@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..config import ADMIN_EMAIL
 from ..models import Player
+from . import sets as sets_service
 
 NICK_MIN = 2
 NICK_MAX = 20
@@ -72,6 +73,9 @@ def create_player(db: Session, nick: str, *, user_id: int | None,
     except IntegrityError as exc:       # wyścig: ktoś zajął nick w tej samej chwili
         db.rollback()
         raise NickTaken(nick) from exc
+    by_user_id = created_by_user_id or user_id
+    if by_user_id is not None:
+        sets_service.create_default_set(db, player.id, by_user_id)
     return player
 
 

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from sqlalchemy import create_engine, select, text
 
 from app.db import _migrate
-from app.models import UsageDaily
+from app.models import Player, UsageDaily
 from app.services import usage
 from conftest import login, register
 
@@ -168,3 +168,38 @@ def test_migration_merges_duplicates_and_adds_unique_index(tmp_path):
         indexes = [row[1] for row in conn.execute(text("PRAGMA index_list(usage_daily)"))]
     assert rows == [("a", 5), ("b", 1)]
     assert "uq_usage_daily_ref_date_event" in indexes
+
+
+def test_bump_commits_independently_of_caller_rollback(client, monkeypatch):
+    monkeypatch.setattr(usage, "USAGE_SALT", "test-salt")
+    db = client.session_factory()
+    try:
+        guest = Player(nick="Gość", nick_norm="gosc", user_id=None)
+        db.add(guest)
+        usage.bump(db, 1, "login")
+        db.rollback()
+        assert db.scalar(select(Player).where(Player.nick_norm == "gosc")) is None
+        rows = list(db.scalars(select(UsageDaily)))
+        assert [(r.event, r.count) for r in rows] == [("login", 1)]
+    finally:
+        db.close()
+
+
+def test_bump_error_does_not_rollback_caller_session(client, monkeypatch):
+    monkeypatch.setattr(usage, "USAGE_SALT", "test-salt")
+
+    def _boom(_user_id):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(usage, "user_ref", _boom)
+    db = client.session_factory()
+    try:
+        guest = Player(nick="Gość", nick_norm="gosc", user_id=None)
+        db.add(guest)
+        usage.bump(db, 1, "login")
+        assert guest in db.new
+        db.commit()
+        assert db.scalar(select(Player).where(Player.nick_norm == "gosc")) is not None
+        assert list(db.scalars(select(UsageDaily))) == []
+    finally:
+        db.close()
