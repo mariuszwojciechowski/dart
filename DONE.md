@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.3 — treningi: API (17.0.0)
+
+- Tabela `training_session` i `POST/GET /api/trainings` (start z `client_id`, lista trwających, sesja), lotki, `undo` i `end` z `client_seq`, `duplicate` i warunkowym UPDATE-em numeru polecenia (jak mecz, T14.3).
+- Lotka zapisuje cel z `next_target` (`target_inferred` tylko w `x01_solo` i `checkout`), `remaining_before` w tych dwóch grach i `training_id`; po ostatniej lotce status `finished` i `summary`; cofnięcie w ukończonym treningu wraca do gry, `end` daje `abandoned` z `summary`.
+- Sześć zdarzeń `training_*` w `usage.EVENTS` (+ `tests/test_usage.py`).
+- Obejście uzgodnione z właścicielem: serwis odtwarza stan przez `game.start` i `apply`, bo `config()` w `target_practice` i `checkout` nie przyjmuje własnego wyniku (`training.replay` rzuca `ValueError`) — po poprawce silników wrócić do `replay`.
+- Testy w `tests/test_trainings_api.py`; zakres: 112 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T15b.2a — wpis lotki bez czekania na serwer (16.4.0)
 
 - Ekran meczu liczy lotki od razu licznikiem `X01Offline` (`/static/x01-offline.js`): tablica, wizyta, baner lega, wibracja i toast „Cofnij" z stanu lokalnego.

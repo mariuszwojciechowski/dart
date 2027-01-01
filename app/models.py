@@ -189,6 +189,27 @@ class Dart(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class TrainingSession(Base):
+    """Trening jednego gracza jednym zestawem (T17.3). Lotki w `dart.training_id`;
+    stan gry zawsze odtwarza silnik `app.games.training.replay` z `seed`."""
+
+    __tablename__ = "training_session"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    client_id: Mapped[str] = mapped_column(String, unique=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    set_id: Mapped[int] = mapped_column(ForeignKey("dart_set.id"))
+    game: Mapped[str] = mapped_column(String)
+    config: Mapped[str] = mapped_column(Text)                  # JSON po game.config()
+    seed: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String, index=True, default="in_progress")
+    summary: Mapped[str | None] = mapped_column(Text)          # JSON, NULL do końca
+    last_client_seq: Mapped[int] = mapped_column(Integer, default=0)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    entered_by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+
+
 class UsageDaily(Base):
     """Licznik dzienny: jeden wiersz = (pseudonim, dzień, zdarzenie, licznik).
     Świadomie bez FK do `user` (jak w fit): statystyki przeżywają usunięcie

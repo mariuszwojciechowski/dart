@@ -1,0 +1,230 @@
+"""Treningi zapisywane lotka po lotce (T17.3). Stan gry zawsze odtwarza silnik
+`app.games.training`; serwis pilnuje tylko zapisu, numeracji poleceń i zamknięcia."""
+import json
+import secrets
+
+from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.games import training, x01
+from ..models import Dart, DartSet, Player, TrainingSession, utcnow
+
+INFERRED_GAMES = {"x01_solo", "checkout"}       # cel to podpowiedź trasy (decyzja P1)
+DARTS_SHOWN = 30
+
+
+class TrainingProblem(Exception):
+    def __init__(self, code: str, message: str, expected: int | None = None):
+        self.code, self.message, self.expected = code, message, expected
+
+
+def _fail(code: str, message: str, expected: int | None = None):
+    raise TrainingProblem(code, message, expected)
+
+
+def _rows(db: Session, training_id: int) -> list[Dart]:
+    return list(db.scalars(select(Dart).where(Dart.training_id == training_id).order_by(Dart.id)))
+
+
+def _state(session: TrainingSession, rows: list[Dart]):
+    # To samo co `training.replay`, ale bez ponownego `config()`: zapisany config jest już
+    # znormalizowany, a `config()` target_practice i checkout nie przyjmuje własnego wyniku.
+    # Po poprawce silników wrócić do `training.replay` (obejście uzgodnione z właścicielem).
+    engine = training.GAMES[session.game]
+    state = engine.start(json.loads(session.config), session.seed)
+    for row in rows:
+        state = engine.apply(state, x01.Dart(row.seg, row.ring))
+    return state
+
+
+def _remaining(game: str, state) -> int | None:
+    """Wynik przed lotką — tylko w grach liczących w dół."""
+    if game == "x01_solo":
+        return state.scores[0]
+    if game == "checkout":
+        return training.GAMES[game].summary(state)["remaining"]
+    return None
+
+
+def create_training(db: Session, client_id: str, player_id: int, set_id: int, game: str,
+                    config: dict | None, user_id: int) -> tuple[TrainingSession, bool]:
+    existing = db.scalar(select(TrainingSession).where(TrainingSession.client_id == client_id))
+    if existing is not None:
+        return existing, True
+    player = db.get(Player, player_id) if isinstance(player_id, int) and not isinstance(player_id, bool) else None
+    if player is None or player.deleted_at is not None or player.merged_into_player_id is not None:
+        _fail("bad_players", "Wybrany gracz nie jest dostępny.")
+    dart_set = db.get(DartSet, set_id) if isinstance(set_id, int) and not isinstance(set_id, bool) else None
+    if dart_set is None or dart_set.player_id != player.id or dart_set.archived_at is not None:
+        _fail("bad_set", "Wybierz aktywny zestaw tego gracza.")
+    engine = training.GAMES.get(game)
+    if engine is None:
+        _fail("bad_config", "Nieznana gra treningowa.")
+    try:
+        stored = engine.config(config if config is not None else {})
+    except (ValueError, TypeError):
+        _fail("bad_config", "Nieprawidłowe ustawienia treningu.")
+    session = TrainingSession(client_id=client_id, player_id=player.id, set_id=dart_set.id,
+                              game=game, config=json.dumps(stored), seed=secrets.randbelow(2**31),
+                              status="in_progress", last_client_seq=0, started_at=utcnow(),
+                              entered_by_user_id=user_id)
+    db.add(session)
+    try:
+        db.flush()
+    except IntegrityError:               # wyścig na UNIQUE(client_id) — ta sama sesja, nie 500
+        db.rollback()
+        existing = db.scalar(select(TrainingSession).where(TrainingSession.client_id == client_id))
+        if existing is None:
+            raise
+        return existing, True
+    return session, False
+
+
+def _claim_seq(db: Session, session: TrainingSession, client_seq: int) -> bool:
+    """Zajmuje numer polecenia warunkowym UPDATE-em (jak w meczu, T14.3); pierwszy zapis."""
+    result = db.execute(update(TrainingSession).where(
+        TrainingSession.id == session.id, TrainingSession.last_client_seq == client_seq - 1)
+        .values(last_client_seq=client_seq))
+    if result.rowcount == 0:
+        db.refresh(session)
+        return False
+    return True
+
+
+def _valid_seq(client_seq) -> None:
+    if not isinstance(client_seq, int) or isinstance(client_seq, bool) or client_seq < 1:
+        _fail("bad_dart", "Nieprawidłowy numer polecenia.")
+
+
+def _dart_retry(db: Session, session: TrainingSession, client_seq: int, seg: int, ring: str):
+    existing = db.scalar(select(Dart).where(Dart.training_id == session.id,
+                                            Dart.client_seq == client_seq))
+    if existing and (existing.seg != seg or existing.ring != ring):
+        _fail("seq_conflict", "Ten numer polecenia ma już inne pole lotki.")
+    return True, {"training_dart_retry": 1}
+
+
+def _command_retry():
+    return True, {"training_dart_retry": 1}
+
+
+def add_dart(db: Session, session: TrainingSession, *, seg: int, ring: str, client_seq: int,
+             input_mode: str, user_id: int) -> tuple[bool, dict]:
+    """Zapisuje lotkę. Zwraca (powtórka, zdarzenia do zliczenia po commicie)."""
+    _valid_seq(client_seq)
+    if client_seq <= session.last_client_seq:                # powtórka przed statusem
+        return _dart_retry(db, session, client_seq, seg, ring)
+    if session.status != "in_progress":
+        _fail("closed", "Trening jest zakończony lub przerwany.")
+    if client_seq > session.last_client_seq + 1:
+        _fail("seq_gap", "Brakuje wcześniejszego polecenia.", session.last_client_seq + 1)
+    if input_mode not in {"keys", "kbd"}:
+        _fail("bad_dart", "Nieznany sposób wpisywania lotki.")
+    try:
+        dart = x01.Dart(seg, ring)
+    except (TypeError, ValueError):
+        _fail("bad_dart", "Nieprawidłowe pole lotki.")
+    rows = _rows(db, session.id)
+    state = _state(session, rows)
+    engine = training.GAMES[session.game]
+    target = engine.next_target(state)
+    remaining = _remaining(session.game, state)
+    if not _claim_seq(db, session, client_seq):
+        return _dart_retry(db, session, client_seq, seg, ring)
+    number = len(rows)
+    db.add(Dart(training_id=session.id, player_id=session.player_id, seat=None,
+                set_id=session.set_id, visit_no=number // 3 + 1, dart_no=number % 3 + 1,
+                seg=dart.seg, ring=dart.ring, points=dart.points,
+                target_seg=target.seg if target else None,
+                target_ring=target.ring if target else None,
+                target_inferred=target is not None and session.game in INFERRED_GAMES,
+                is_bust=False, remaining_before=remaining, input_mode=input_mode,
+                client_seq=client_seq, entered_by_user_id=user_id))
+    events = {"training_dart": 1}
+    after = engine.apply(state, dart)
+    if engine.finished(after):
+        session.status = "finished"
+        session.summary = json.dumps(engine.summary(after))
+        session.finished_at = utcnow()
+        events["training_finished"] = 1
+    db.flush()
+    return False, events
+
+
+def undo_last_dart(db: Session, session: TrainingSession, *, client_seq: int) -> tuple[bool, dict]:
+    _valid_seq(client_seq)
+    if client_seq <= session.last_client_seq:
+        return _command_retry()
+    if session.status == "abandoned":
+        _fail("closed", "Trening jest przerwany.")
+    if client_seq > session.last_client_seq + 1:
+        _fail("seq_gap", "Brakuje wcześniejszego polecenia.", session.last_client_seq + 1)
+    rows = _rows(db, session.id)
+    if not rows:
+        _fail("nothing_to_undo", "Nie ma lotki do cofnięcia.")
+    if not _claim_seq(db, session, client_seq):
+        return _command_retry()
+    db.delete(rows[-1])
+    if session.status == "finished":                 # decyzja P2: wraca do gry
+        session.status = "in_progress"
+        session.summary = None
+        session.finished_at = None
+    db.flush()
+    return False, {"training_dart_undone": 1}
+
+
+def end_training(db: Session, session: TrainingSession, *, client_seq: int) -> tuple[bool, dict]:
+    _valid_seq(client_seq)
+    if client_seq <= session.last_client_seq:
+        return _command_retry()
+    if session.status != "in_progress":
+        _fail("closed", "Trening jest zakończony lub przerwany.")
+    if client_seq > session.last_client_seq + 1:
+        _fail("seq_gap", "Brakuje wcześniejszego polecenia.", session.last_client_seq + 1)
+    state = _state(session, _rows(db, session.id))
+    if not _claim_seq(db, session, client_seq):
+        return _command_retry()
+    session.status = "abandoned"
+    session.summary = json.dumps(training.GAMES[session.game].summary(state))   # decyzja P3
+    session.finished_at = utcnow()
+    db.flush()
+    return False, {"training_abandoned": 1}
+
+
+def session_json(db: Session, session: TrainingSession, *, duplicate: bool = False) -> dict:
+    rows = _rows(db, session.id)
+    state = _state(session, rows)
+    engine = training.GAMES[session.game]
+    target = engine.next_target(state) if session.status == "in_progress" else None
+    player = db.get(Player, session.player_id)
+    dart_set = db.get(DartSet, session.set_id)
+    result = {
+        "id": session.id, "client_id": session.client_id, "game": session.game,
+        "config": json.loads(session.config), "status": session.status,
+        "last_client_seq": session.last_client_seq,
+        "player": {"id": player.id, "nick": player.nick},
+        "set": {"id": dart_set.id, "name": dart_set.name},
+        "target": {"seg": target.seg, "ring": target.ring} if target else None,
+        "progress": engine.summary(state),
+        "darts": [{"id": row.id, "seg": row.seg, "ring": row.ring, "target_seg": row.target_seg,
+                   "target_ring": row.target_ring} for row in rows[-DARTS_SHOWN:]],
+        "summary": json.loads(session.summary) if session.summary else None,
+    }
+    if duplicate:
+        result["duplicate"] = True
+    return result
+
+
+def list_in_progress(db: Session, limit: int = 20) -> list[dict]:
+    sessions = db.scalars(select(TrainingSession).where(TrainingSession.status == "in_progress")
+                          .order_by(TrainingSession.started_at.desc(), TrainingSession.id.desc())
+                          .limit(limit)).all()
+    result = []
+    for session in sessions:
+        player = db.get(Player, session.player_id)
+        count = db.scalar(select(func.count(Dart.id)).where(Dart.training_id == session.id))
+        result.append({"id": session.id, "game": session.game,
+                       "player": {"id": player.id, "nick": player.nick}, "darts": count,
+                       "started_at": session.started_at.isoformat()})
+    return result

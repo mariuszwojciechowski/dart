@@ -46,6 +46,12 @@ EVENTS = {
     "leg_unlocked": "Odblokowany leg",
     "match_set_changed": "Zmiana zestawu w meczu",
     "match_abandoned": "Przerwany mecz",
+    "training_started": "Nowy trening",
+    "training_finished": "Trening ukończony",
+    "training_abandoned": "Trening przerwany",
+    "training_dart": "Lotka treningowa",
+    "training_dart_retry": "Powtórzona lotka treningu",
+    "training_dart_undone": "Cofnięta lotka treningu",
 }
 
 
