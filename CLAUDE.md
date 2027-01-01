@@ -87,4 +87,4 @@ Porównaj ją ze sobą:
 
 ## Stan bieżący
 
-Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. Następne: faza 0b, karty T04–T08 (pisze je mocniejszy model).
+Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. T04: nagłówki bezpieczeństwa, CSRF, filtr Host (`app/middleware.py`) — aktywne na produkcji. Następne: T05–T08 (faza 0b).

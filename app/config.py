@@ -29,3 +29,15 @@ DATA_DIR = Path(os.getenv("DART_DATA", BASE_DIR / "data"))
 # Tryb dev (localhost po http): od T04 bez HSTS, od T06 ciasteczko bez HTTPS.
 # W produkcji wyłączony.
 DEBUG = os.getenv("DART_DEBUG", "").lower() in ("1", "true", "yes")
+
+
+# Nagłówek Host, jaki akceptujemy (TrustedHostMiddleware) — lista po przecinku.
+# Nieustawione = "*" (dev i testy). Produkcja: /etc/dart/env.
+# Wszystko od „#" odcinamy: systemd nie usuwa komentarza z końca linii pliku env,
+# a setup-vm.sh do 0.1.x pisał `…,127.0.0.1   # localhost: health check`.
+ALLOWED_HOSTS = [
+    h.strip() for h in os.getenv("DART_ALLOWED_HOSTS", "*").split("#", 1)[0].split(",")
+    if h.strip()
+] or ["*"]
+# Limit wysyłanego awatara (karta T10) — middleware odrzuca po Content-Length.
+MAX_AVATAR_BYTES = 2 * 1024 * 1024

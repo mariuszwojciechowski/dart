@@ -117,7 +117,9 @@ DART_DATA=$DATA_DIR
 
 # Publiczny adres i dozwolone hosty (Caddy terminuje TLS).
 DART_PUBLIC_URL=https://$DART_DOMAIN
-DART_ALLOWED_HOSTS=$DART_DOMAIN,localhost,127.0.0.1   # localhost: health check deploy.sh
+# localhost i 127.0.0.1: health check deploy.sh. Komentarze tylko w osobnych
+# liniach — systemd nie usuwa komentarza z końca linii, trafiłby do wartości.
+DART_ALLOWED_HOSTS=$DART_DOMAIN,localhost,127.0.0.1
 
 # Logowanie: password | oidc | both. Dla Google uzupełnij CLIENT_ID/SECRET
 # (redirect URI https://$DART_DOMAIN/auth/google/callback).

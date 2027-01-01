@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T04 — utwardzenie HTTP (0.2.0)
+
+- Nagłówki bezpieczeństwa z CSP, ochrona CSRF po Origin, filtr Host.
+- Limit żądań awatara 2 MB; konfiguracja akceptowanych hostów.
+- Parser `DART_ALLOWED_HOSTS` odcina komentarz inline; `setup-vm.sh` zapisuje komentarz osobno.
+- Testy akceptacyjne: 21 passed; pełna suita: 46 passed.
+
 Najnowsze na górze. Wpis: data, karta i tytuł, do 5 punktów, wersja.
 Szczegóły zostają w commicie.
 
