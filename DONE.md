@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T16.2a — statystyki meczowe — serwis zapytań (19.12.0)
+
+- `app/services/match_stats.py`: `parse_filters` (`days`, `start_score`, `out_mode`, `opponent_id`, `players`; `StatsFilterError`), `player_report` (`stats` z silnika T16.1 + `records`), `set_report` (`LookupError` dla cudzego zestawu).
+- Rekordy osobiste z meczów `finished`: `best_checkout`, `best_leg`, `best_visit`, `best_avg3` jako `{value, date, match_id}`, remis → wcześniejszy mecz.
+- Za zgodą właściciela dane M1 poprawione: ostatnia wizyta B w legu 3 to T20 S1 D20 (zamyka leg); `checkout_pct` A 25.0, `best_checkout` B 101, `avg3` B 61.85.
+- Testy zakresu: 10 testów karty; z testami T16.1: 27 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-02 — T09.6 — usunięcie konta czyści cache powłoki (19.11.1)
 
 - `clearShellCache()` (`caches.delete("dart-shell")`, błąd ignorowany) wydzielone z obsługi „Wyloguj" i wywoływane też po udanym `POST /api/account/delete`, przed przejściem na `result.redirect` — następna osoba na telefonie bez sieci nie zobaczy powłoki z nickiem usuniętego konta. Kolejka w IndexedDB zostaje.
