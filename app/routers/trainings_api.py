@@ -29,6 +29,8 @@ class DartInput(BaseModel):
     ring: str
     client_seq: int
     input_mode: str = "keys"
+    x_mm: float | None = None       # wpis z tarczy (T20): mm od środka, walidacja w serwisie
+    y_mm: float | None = None
 
 
 class SeqOnly(BaseModel):
@@ -104,9 +106,12 @@ def _run(db: Session, session: TrainingSession, user: User, action):
 def enter_dart(training_id: int, payload: DartInput, user: User = Depends(auth.current_user),
                db: Session = Depends(db_session)):
     session = _load(db, training_id)
-    return _run(db, session, user, lambda: trainings.add_dart(
+    result = _run(db, session, user, lambda: trainings.add_dart(
         db, session, seg=payload.seg, ring=payload.ring, client_seq=payload.client_seq,
-        input_mode=payload.input_mode, user_id=user.id))
+        input_mode=payload.input_mode, user_id=user.id, x_mm=payload.x_mm, y_mm=payload.y_mm))
+    if payload.input_mode == "board" and not result.get("duplicate"):
+        usage.bump(db, user.id, "dart_board")
+    return result
 
 
 @router.post("/{training_id}/undo")

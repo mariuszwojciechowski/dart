@@ -66,6 +66,7 @@ EVENTS = {
     "ranking_viewed": "Otwarcie rankingu ELO",
     "match_voided": "Mecz unieważniony przez admina",
     "stats_viewed": "Podgląd statystyk",
+    "dart_board": "Lotka wpisana tarczą",
     "stats_training_viewed": "Podgląd statystyk treningu",
     "field_map_viewed": "Podgląd mapy pól",
 }

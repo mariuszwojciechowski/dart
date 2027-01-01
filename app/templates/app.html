@@ -67,6 +67,16 @@ details.player-card { display: block; }
 .st-wide { grid-column: 1 / -1; }
 #st-filters label { display: block; margin: 6px 0; }
 #st-filters select { font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b; border-radius: 8px; padding: 8px; }
+.dartboard { position: relative; margin: 8px auto; max-width: 420px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dartboard .board-svg { width: 100%; height: auto; display: block; }
+.bd-black { fill: #1c1a19; } .bd-cream { fill: var(--cream); } .bd-red { fill: var(--red); } .bd-green { fill: var(--green); }
+.bd-wire { stroke: #6b645e; stroke-width: .6; }
+.bd-route { stroke: #ffd34d; stroke-width: 3; }
+.bd-num { fill: var(--cream); font-size: 15px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.board-loupe { position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--cream); overflow: hidden; pointer-events: none; background: var(--black-2); z-index: 3; box-shadow: 0 4px 14px rgba(0,0,0,.6); }
+.board-loupe .board-svg { position: absolute; max-width: none; width: auto; }
+.board-loupe .cross { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #ffd34d; border-radius: 50%; }
+.board-loupe .name { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-weight: 800; background: rgba(0,0,0,.65); padding: 2px 0; }
 .rk-num { opacity: .7; font-size: 13px; min-width: 2ch; }
 .rk-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rk-chart { width: 100%; height: auto; margin: 6px 0; }
@@ -297,6 +307,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <div id="mv-msg" class="player-error" role="status"></div>
         <div id="mv-quick" class="mv-keys n5" aria-label="Szybki rząd"></div>
         <div id="mv-mods" class="mv-keys n4"></div>
+        <div id="mv-dartboard" class="dartboard" hidden></div>
         <div id="mv-keys" class="mv-keys n5"></div>
         <div id="mv-special" class="mv-keys n2"></div>
         <div id="mv-sets" class="mv-sets"></div>
@@ -438,6 +449,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <div id="tr-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="tr-retry-btn" class="ms-btn">Ponów</button></div>
         <div id="tr-msg" class="player-error" role="status"></div>
         <div id="tr-mods" class="mv-keys n4"></div>
+        <div id="tr-dartboard" class="dartboard" hidden></div>
         <div id="tr-keys" class="mv-keys n5"></div>
         <div id="tr-special" class="mv-keys n2"></div>
       </div>
@@ -535,7 +547,9 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
   <a href="#turniej" data-tab="turniej">Turniej</a>
 </nav>
 
+<template id="board-tpl"><svg viewBox="-195 -195 390 390" class="board-svg" role="img" aria-label="Tarcza"></svg></template>
 <script src="/static/x01-offline.js"></script>
+<script src="/static/board.js"></script>
 <script>
 // Zakładki = fragment adresu (#mecz …): przycisk „wstecz" i odświeżenie
 // zostają na tej samej zakładce. Domyślnie Mecz.
@@ -962,6 +976,10 @@ function routePrefsSection(player) {
   const show = document.createElement("input"); show.type = "checkbox"; show.checked = prefs.show_route;
   const showLabel = document.createElement("label"); showLabel.append(show, " Pokazuj trasę");
   const list = document.createElement("div");
+  const inputLabel = document.createElement("label"); inputLabel.append("Wpis lotek: ");
+  const inputSelect = document.createElement("select"); inputSelect.setAttribute("aria-label", "Wpis lotek");
+  inputSelect.append(msEl("option", {value: "keys", textContent: "klawiatura"}), msEl("option", {value: "board", textContent: "tarcza"}));
+  inputSelect.value = prefs.input || "keys"; inputLabel.append(inputSelect);
   const doubles = document.createElement("input"); doubles.value = prefs.doubles.join(", ");
   doubles.placeholder = "np. D16, D20, D8"; doubles.setAttribute("aria-label", "Ulubione doubly");
   const error = document.createElement("div"); error.className = "player-error"; error.setAttribute("role", "status");
@@ -989,11 +1007,11 @@ function routePrefsSection(player) {
     const list = doubles.value.split(/[\s,;]+/).filter(Boolean).map(x => x.toUpperCase());
     try {
       const updated = await api(`/api/players/${player.id}/prefs`, {method: "PUT", body: JSON.stringify({
-        order: rows.filter(r => r.on).map(r => r.name), doubles: list, show_route: show.checked})});
+        order: rows.filter(r => r.on).map(r => r.name), doubles: list, show_route: show.checked, input: inputSelect.value})});
       await loadPlayers(); showProfile(updated);
     } catch (e) { error.textContent = e.message; }
   };
-  box.append(title, showLabel, list, doubles, error, save);
+  box.append(title, showLabel, inputLabel, list, doubles, error, save);
   return box;
 }
 async function api(url, options = {}) {
@@ -1594,6 +1612,7 @@ async function mgOpen(id) {
   }
   if (mg.id !== id) { mgReset(); mg.id = id; }
   mg.active = true; mgWake();
+  ensureInputPrefs(() => mg.data && mgRender());
   if (mg.data && (mg.queue.length || mg.busy)) { mgRender(); return; }      // kolejka jeszcze nie zapisana
   let stored = null;
   if (!mg.data) {                        // ekran od razu z telefonu, także bez sieci
@@ -1743,7 +1762,7 @@ function mgUndo() {
   mgEnqueue({kind: "undo", method: "POST", url: `/api/matches/${mg.id}/undo`, body: {unlock}});
   mgRender();
 }
-function mgThrow(seg, ring, mode = "keys") {
+function mgThrow(seg, ring, mode = "keys", xy = null) {
   mgHideToast(); mg.mod = null;
   if (!mg.data) return;
   const before = mgLocal();
@@ -1752,7 +1771,7 @@ function mgThrow(seg, ring, mode = "keys") {
   // serwer zapisze ją bez celu. local_state: stan telefonu po lotce, do porównania na serwerze.
   const blind = navigator.onLine === false || mg.stalled || !mgRoute(before).known;
   const cmd = {kind: "dart", method: "POST", url: `/api/matches/${mg.id}/darts`,
-               body: {seg, ring, input_mode: mode}};
+               body: {seg, ring, input_mode: mode, ...(xy || {})}};
   if (blind) cmd.body.offline = true;
   mgEnqueue(cmd, () => {
     const st = mgLocal().state;
@@ -1769,6 +1788,94 @@ function mgKey(text, cls, onclick, opts = {}) {     // klawisz pola (mecz i tren
   if (opts.pressed !== undefined) b.setAttribute("aria-pressed", opts.pressed);
   b.onclick = onclick; return b;
 }
+// --- Tarcza SVG z lupą (T20): wpis lotki z x/y; geometria pola z DartBoard.fieldAt (board.js) ---
+const BOARD_ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const BOARD_VIEW = 390, BOARD_LOUPE = 120, BOARD_ZOOM = 2.5;
+function boardPolar(r, deg) { const a = deg * Math.PI / 180; return [r * Math.sin(a), -r * Math.cos(a)]; }
+function boardRingPath(r0, r1, a0, a1) {              // wycinek pierścienia, kąty zgodnie z ruchem wskazówek od góry
+  const p = (r, a) => boardPolar(r, a).map(v => v.toFixed(2)).join(" ");
+  return `M ${p(r1, a0)} A ${r1} ${r1} 0 0 1 ${p(r1, a1)} L ${p(r0, a1)} A ${r0} ${r0} 0 0 0 ${p(r0, a0)} Z`;
+}
+function boardBuild() {
+  const svg = document.getElementById("board-tpl").content.firstElementChild.cloneNode(true);
+  const NS = svg.namespaceURI, paths = {};
+  const add = (tag, attrs, parent = svg) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    parent.append(el); return el;
+  };
+  add("circle", {r: 192, class: "bd-black"});
+  BOARD_ORDER.forEach((seg, i) => {
+    const black = BLACK_SEGS.has(seg), a0 = i * 18 - 9, a1 = i * 18 + 9;
+    const ringClass = black ? "bd-red" : "bd-green", singleClass = black ? "bd-black" : "bd-cream";
+    for (const [ring, r0, r1, cls] of [["S", 15.9, 99, singleClass], ["T", 99, 107, ringClass], ["S", 107, 162, singleClass], ["D", 162, 170, ringClass]]) {
+      const path = add("path", {d: boardRingPath(r0, r1, a0, a1), class: `${cls} bd-wire`});
+      (paths[`${ring}${seg}`] = paths[`${ring}${seg}`] || []).push(path);
+    }
+    const [tx, ty] = boardPolar(182, i * 18);
+    add("text", {x: tx.toFixed(1), y: ty.toFixed(1), class: "bd-num"}).textContent = String(seg);
+  });
+  paths.S25 = [add("circle", {r: 15.9, class: "bd-green bd-wire"})];
+  paths.D25 = [add("circle", {r: 6.35, class: "bd-red bd-wire"})];
+  svg.boardPaths = paths;
+  return svg;
+}
+function boardHighlight(box, target) {              // pole z trasy (lub celu treningu) obrysowane na tarczy
+  const svg = box.querySelector(".board-svg");
+  if (!svg || !svg.boardPaths) return;
+  const key = target ? `${target.ring === "ANY" ? "S" : target.ring}${target.seg}` : null;
+  for (const [k, list] of Object.entries(svg.boardPaths)) for (const el of list) el.classList.toggle("bd-route", k === key);
+}
+function boardMount(box, onThrow) {                 // tarcza jest budowana raz na kontener (odświeżenia jej nie niszczą)
+  if (box.dataset.ready) return;
+  box.dataset.ready = "1";
+  const svg = boardBuild();
+  box.append(svg);
+  let loupe = null;
+  const locate = event => {
+    const rect = svg.getBoundingClientRect(), scale = BOARD_VIEW / rect.width;
+    const px = event.clientX - rect.left, py = event.clientY - rect.top;
+    const clamp = v => Math.max(-225, Math.min(225, v));
+    const x = Math.round(clamp((px - rect.width / 2) * scale) * 100) / 100;
+    const y = Math.round(clamp(-(py - rect.height / 2) * scale) * 100) / 100;
+    return {px, py, rect, x, y, field: DartBoard.fieldAt(x, y)};
+  };
+  const showLoupe = hit => {
+    if (!loupe) {
+      loupe = msEl("div", {className: "board-loupe"}, msEl("div", {className: "cross"}), msEl("div", {className: "name"}));
+      loupe.insertBefore(svg.cloneNode(true), loupe.firstChild);
+      box.append(loupe);
+    }
+    const big = loupe.querySelector(".board-svg"), size = hit.rect.width * BOARD_ZOOM;
+    big.style.width = big.style.height = `${size}px`;
+    big.style.left = `${BOARD_LOUPE / 2 - hit.px * BOARD_ZOOM}px`;
+    big.style.top = `${BOARD_LOUPE / 2 - hit.py * BOARD_ZOOM}px`;
+    loupe.style.left = `${Math.max(0, Math.min(hit.rect.width - BOARD_LOUPE, hit.px - BOARD_LOUPE / 2))}px`;
+    loupe.style.top = `${Math.max(-60, hit.py - BOARD_LOUPE - 50)}px`;
+    loupe.querySelector(".name").textContent = mgLabel(hit.field.seg, hit.field.ring);
+  };
+  const hideLoupe = () => { if (loupe) { loupe.remove(); loupe = null; } };
+  box.addEventListener("pointerdown", event => {
+    if (!event.isPrimary) return;
+    event.preventDefault();
+    try { box.setPointerCapture(event.pointerId); } catch (_) {}      // bez przechwycenia ruch poza tarczą też działa w oknie
+    showLoupe(locate(event));
+  });
+  box.addEventListener("pointermove", event => { if (loupe && event.isPrimary) showLoupe(locate(event)); });
+  box.addEventListener("pointerup", event => {
+    if (!loupe || !event.isPrimary) return;
+    const hit = locate(event); hideLoupe();
+    onThrow(hit.field.seg, hit.field.ring, {x_mm: hit.x, y_mm: hit.y});
+  });
+  box.addEventListener("pointercancel", hideLoupe);
+}
+// Sposób wpisu gracza, który teraz rzuca: prefs.input z listy graczy ("keys" gdy brak).
+const inputModeOf = playerId => ((playersCache.find(p => p.id === playerId) || {}).prefs || {}).input || "keys";
+async function ensureInputPrefs(rerender) {
+  if (playersCache.length) return;
+  try { playersCache = await api("/api/players"); rerender(); } catch (_) {}
+}
+
 function mgRenderRetry() {
   const show = mg.stalled && mg.queue.length > 0;
   byId("mv-retry").hidden = !show;
@@ -1867,6 +1974,16 @@ function mgRenderKeys(loc) {
   byId("mv-mods").replaceChildren(mod("DOUBLE", "D", "k-black"), mod("TRIPLE", "T", "k-black"),
     key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}),
     key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}));
+  const boardMode = inputModeOf(d.players[loc.state.active_seat].player_id) === "board";
+  byId("mv-dartboard").hidden = !boardMode; byId("mv-keys").hidden = byId("mv-special").hidden = boardMode;
+  if (boardMode) {                                        // tarcza zamiast siatki 1–20 i klawiszy 25/BULL (T20)
+    byId("mv-mods").replaceChildren(key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}),
+      key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}));
+    boardMount(byId("mv-dartboard"), (seg, r, xy) => mgThrow(seg, r, "board", xy));
+    boardHighlight(byId("mv-dartboard"), route);
+    byId("mv-keys").replaceChildren(); byId("mv-special").replaceChildren();
+    return;
+  }
   const numbers = [];
   for (let n = 1; n <= 20; n++) numbers.push(direct(n, ring, {next: !!route && route.seg === n}));
   byId("mv-keys").replaceChildren(...numbers);
@@ -2051,6 +2168,7 @@ async function trOpen(id) {
   }
   if (tr.id !== id) { trReset(); tr.id = id; }
   tr.active = true; mgWake();
+  ensureInputPrefs(() => tr.data && trRenderGame());
   if (tr.data && (tr.queue.length || tr.busy)) { trRenderGame(); return; }      // kolejka jeszcze nie zapisana
   try { tr.data = await api(`/api/trainings/${id}`); }
   catch (e) {
@@ -2116,10 +2234,11 @@ byId("tr-retry-btn").onclick = () => trPump();
 window.addEventListener("online", () => { if (tr.active && tr.queue.length) trPump(); });
 setInterval(() => { if (tr.active && tr.stalled && tr.queue.length && !tr.busy) trPump(); }, 10000);
 function trRenderRetry() { byId("tr-retry").hidden = !(tr.stalled && tr.queue.length > 0); }
-function trThrow(seg, ring) {
+function trThrow(seg, ring, xy = null) {
   mgHideToast(); tr.mod = null;
   if (!tr.data || tr.data.status !== "in_progress") return;
-  trEnqueue({kind: "dart", url: `/api/trainings/${tr.id}/darts`, body: {seg, ring, input_mode: "keys"}});
+  trEnqueue({kind: "dart", url: `/api/trainings/${tr.id}/darts`,
+             body: {seg, ring, input_mode: xy ? "board" : "keys", ...(xy || {})}});
   if (navigator.vibrate) navigator.vibrate(20);
   mgToast(mgLabel(seg, ring), () => trUndo(), "tr-toast");
   trRenderGame();
@@ -2178,6 +2297,16 @@ function trRenderKeys() {
       {pressed: tr.mod === v, next: !tr.mod && !!target && target.ring === v})),
     mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),
     mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}));
+  const boardMode = inputModeOf(t.player.id) === "board";
+  byId("tr-dartboard").hidden = !boardMode; byId("tr-keys").hidden = byId("tr-special").hidden = boardMode;
+  if (boardMode) {                                        // tarcza zamiast siatki 1–20 i klawiszy 25/BULL (T20)
+    byId("tr-mods").replaceChildren(mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),
+      mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}));
+    boardMount(byId("tr-dartboard"), (seg, r, xy) => trThrow(seg, r, xy));
+    boardHighlight(byId("tr-dartboard"), target);
+    byId("tr-keys").replaceChildren(); byId("tr-special").replaceChildren();
+    return;
+  }
   const numbers = [];
   for (let n = 1; n <= 20; n++) numbers.push(direct(n, ring, {next: !!target && target.seg === n}));
   byId("tr-keys").replaceChildren(...numbers);

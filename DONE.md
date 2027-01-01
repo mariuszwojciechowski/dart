@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T20 — tarcza SVG z lupą: wpis lotek dotykiem (19.17.0)
+
+- `app.html`: `<template id="board-tpl">` (SVG `viewBox` ±195 mm) i `<script src="/static/board.js">`; `boardMount` rysuje tarczę w `#mv-dartboard` (mecz) i `#tr-dartboard` (trening). Dotyk pokazuje lupę 2,5× z nazwą pola, puszczenie zapisuje lotkę z `x_mm`/`y_mm` (zaokrąglone do 0,01, obcięte do ±225), `pointercancel` nic nie zapisuje. Trasa podświetlona na tarczy.
+- API: `DartInput` (mecz i trening) przyjmuje `x_mm`, `y_mm`; zdarzenie `dart_board` przy `input_mode=board`; `PrefsBody.input` (`keys`/`board`). Profil, sekcja „Trasa": „Wpis lotek: klawiatura/tarcza". W trybie tarczy klawiatura znika, zostają PUDŁO i ↶; kolejka offline (`mg.queue`, `tr.queue`) bez zmian.
+- Odstępstwa: w `test_home` lista skryptów zewnętrznych dostała `/static/board.js` (wymuszona zmiana istniejącego testu); w `test_usage` dopisane `dart_board`. Kontener tarczy nazwany `mv-dartboard`, bo `#mv-board` to już tablica wyników. Nota `/prywatnosc` bez zmian (decyzja właściciela).
+- Testy: `tests/test_board_input.py` (7) + testy czytające `GET /` — 172 passed. Test JS portu tarczy zrobił T20a; `node` nie jest zainstalowany lokalnie, więc go nie uruchomiłem.
+- Ręcznie (375 px): rzut w meczu i w treningu zapisuje lotkę (`input_mode=board`, x/y w bazie), lupa pokazuje pole (T20, S20, S18), pudło poza tarczą, anulowanie nic nie zapisuje. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T19 — statystyki treningowe i mapa pól: API i zakładka Statystyki (19.16.0)
 
 - `routers/stats_api.py`: `GET /api/stats/players/{id}/trainings/{game}` (`{player, game, filters, variants, sessions, stats}`) i `GET /api/stats/players/{id}/field-map` (`{player, filters, known, inferred}`); trasy wołają tylko `training_stats_db`: zły filtr → 422 `bad_filter`, nieznana gra → 404 `unknown_game`, gracz usunięty/scalony → 404. Zdarzenia `stats_training_viewed`, `field_map_viewed`.

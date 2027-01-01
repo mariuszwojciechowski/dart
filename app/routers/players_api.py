@@ -27,6 +27,7 @@ class PrefsBody(BaseModel):
     order: list[str]
     doubles: list[str]
     show_route: StrictBool
+    input: str = "keys"            # T20: sposób wpisu, walidacja w validate_prefs
 
 
 class MergeBody(BaseModel):
@@ -216,7 +217,7 @@ def set_prefs(player_id: int, payload: PrefsBody, user: User = Depends(auth.curr
     if not players.can_edit_player(user, player):
         raise HTTPException(403)
     try:
-        prefs = players.validate_prefs(payload.model_dump())
+        prefs = players.validate_prefs(payload.model_dump(exclude_unset=True))
     except ValueError:
         raise PlayerAPIError(422, "bad_prefs", "Nieprawidłowe preferencje trasy: "
                              "nazwy bez powtórzeń, doubly od D1 do D20.")
