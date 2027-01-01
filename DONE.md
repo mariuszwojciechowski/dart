@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T19.1 — statystyki treningowe i mapa pól, silnik (19.4.0)
+
+- `app/services/training_stats.py`: `training_stats(game, sessions, darts)` dla 6 gier, `field_map` (znane i wnioskowane cele), `variant_key`.
+- Wyniki gry tylko z sesji `finished`; liczby z lotek ze wszystkich sesji.
+- Decyzje wykonawcy: słowniki bez danych to `{}`; `visit_bands` bez danych to same zera; `_band` z `stats.py` użyte bez zmian.
+- Testy zakresu: 15 testów karty; z testami T16.1: 32 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T17.4 — lotki treningu X01 solo i checkout: punkty, bust, wizyta (19.3.3)
 
 - `trainings.add_dart` dla `x01_solo` i `checkout` liczy `points`, `is_bust`, `visit_no` i `dart_no` jak mecz: bust i zamknięcie ze stanu X01 (w checkout — bieżąca próba), bust zeruje wcześniejsze lotki wizyty, bust i koniec próby kończą wizytę.

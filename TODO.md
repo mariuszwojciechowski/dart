@@ -68,7 +68,7 @@ gdy T20 i T21.1. T11.2 nie blokuje niczego; T10 blokuje tylko T09.4.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A — T15b.2, T09.2, T10,
-T09.3, T09.4, T11.2, T16.2, T19, T20; tor B — T19.1.
+T09.3, T09.4, T11.2, T16.2, T19, T20; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
@@ -84,7 +84,6 @@ Każda karta w osobnej sesji. Po każdej partii — review Opusem
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A |
 | T19 | statystyki treningowe + mapa pól — API i UI | Sonnet 5.5 medium | A |
 | T20 | tarcza SVG z lupą | Sonnet 5.5 **high** (lepiej 5.6) | A |
-| T19.1 | silnik statystyk treningów | Sonnet 5.5 medium | B |
 | T16b | ELO — API, ranking, wykres | nienapisana | A |
 | T21 | heatmapy, porównanie zestawów — UI | nienapisana | A |
 | T22 | turniej (po MVP) | później | A |
