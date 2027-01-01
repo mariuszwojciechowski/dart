@@ -14,6 +14,11 @@
 - Za zgodą właściciela dane M1 poprawione: ostatnia wizyta B w legu 3 to T20 S1 D20 (zamyka leg); `checkout_pct` A 25.0, `best_checkout` B 101, `avg3` B 61.85.
 - Testy zakresu: 10 testów karty; z testami T16.1: 27 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
 
+## 2027-01-02 — T16b.3 — prawdziwy komunikat przy unieważnianiu meczu (19.13.2)
+
+- `confirm(...)` przy „Unieważnij mecz": „Mecz wypadnie z ELO i rankingu. Jego lotki zostaną w statystykach jak w przerwanym meczu." (stary tekst obiecywał wyjście z statystyk, a `void_match` ustawia tylko `abandoned`). Zachowanie bez zmian.
+- Test w `tests/test_elo_api.py` (nowy tekst jest, stary nie); zakres pliku zielony. Bez ręcznego sprawdzenia (sam tekst).
+
 ## 2027-01-02 — T18.1 — szybki wpis lotek w treningu: kolejka jak w meczu (19.13.1)
 
 - `tr.queue` zamiast `tr.pending`/`tr.busy`: tap od razu dopisuje lotkę (przygaszoną, klasa `pending`) do `tr-last`, polecenia idą po kolei w tle (`trPump`, `client_seq` nadawany na czele kolejki, ten sam przy ponowieniu). Klawisze nie czekają na serwer; przy niepustej kolejce za celem „…".

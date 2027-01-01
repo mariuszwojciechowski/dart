@@ -1672,7 +1672,7 @@ async function mgRenderSummary() {
   if (IS_ADMIN && finished) {
     const voidButton = msEl("button", {type: "button", className: "ms-btn", textContent: "Unieważnij mecz"});
     voidButton.onclick = async () => {
-      if (!confirm("Mecz przestanie liczyć się do ELO i statystyk.")) return;
+      if (!confirm("Mecz wypadnie z ELO i rankingu. Jego lotki zostaną w statystykach jak w przerwanym meczu.")) return;
       try { await api(`/api/admin/matches/${id}/void`, {method: "POST"}); await mgRefresh("Mecz unieważniony"); }
       catch (e) { mgMsg(e.message); }
     };

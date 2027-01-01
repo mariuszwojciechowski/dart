@@ -181,3 +181,11 @@ def test_usage_events(client):
     _setup(client)
     client.get("/api/elo")
     assert _count(client, "ranking_viewed") == 1
+
+
+def test_void_confirm_text_is_truthful():
+    """T16b.3: komunikat przy unieważnianiu mówi, co się naprawdę stanie."""
+    html = open("app/templates/app.html", encoding="utf-8").read()
+    assert ("Mecz wypadnie z ELO i rankingu. Jego lotki zostaną w statystykach "
+            "jak w przerwanym meczu.") in html
+    assert "przestanie liczyć się do ELO i statystyk" not in html
