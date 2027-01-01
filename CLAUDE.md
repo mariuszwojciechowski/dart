@@ -53,6 +53,7 @@ Porównaj ją ze sobą:
 
 ## Zasady pracy
 
+- W terminalu lokalnym użyj `python3`; polecenie `python` nie jest dostępne.
 - **Jedno zadanie = jedna karta.** Polecenie właściciela „zrób Txx" to zgoda
   na to, co w karcie. Wszystko poza kartą — najpierw pytanie.
 - **Coś nie wynika z karty → stop i pytanie**, nie zgadywanie. Brak decyzji

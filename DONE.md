@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T13 — podpowiadacz trasy X01 (9.0.0)
+
+- Programowanie dynamiczne z cache'em, legalnymi trasami i trudnością pól.
+- Preferencje 9-dart, big fish, Bull 50 i uporządkowanych doubli.
+- Przykłady 501, 170, 141, 60, 57, liczb bez checkoutu oraz double-in.
+- Pełna suita po T12: 190 passed; po integracji na aktualnym `main` zostanie uruchomiona ponownie.
+
 ## 2027-01-01 — T12 — silnik X01 (8.0.0)
 
 - Czysty silnik X01 z double/master in/out, bustem całej wizyty i Bull 50.

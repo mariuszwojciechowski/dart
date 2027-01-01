@@ -40,7 +40,7 @@ python3.12 -m venv .venv
 
 | Etap | Tor A — `main` | Tor B — `silniki` |
 |---|---|---|
-| 1 | T09.1 → T11.1 | T12 ✓ → T13 |
+| 1 | T09.1 → T11.1 | T12 ✓ → T13 ✓ |
 | | **czeka:** T14.1 rusza, gdy T12 i T13 są na `main` | |
 | 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 → T17.1 → T17.2 |
 | | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |
@@ -61,7 +61,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| T13 | podpowiadacz trasy | Sonnet 5.5 **high** (lepiej 5.6) | B | K2 |
 | T14.1 | mecz API — rdzeń | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | T14.2 | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | T15.1 | UI: start meczu | Sonnet 5.5 medium | A | K6 |
@@ -96,7 +95,7 @@ po przeczytaniu kodu, na którym stoją.
 | Partia | Kiedy | Karty | Model / wysiłek | Tor |
 |---|---|---|---|---|
 | K1 | wykonana | T12 | Opus high | B |
-| K2 | zaraz po K1 | T13 | Opus **xhigh** | B |
+| K2 | wykonana | T13 | Opus **xhigh** | B |
 | K3 | zakończona 2027-01-01 | T09.1, T11.1 | Opus high | A |
 | K4 | po wdrożeniu T12 | T15b.1, T17.1, T17.2 | Opus high | B |
 | K5 | po wdrożeniu T11.1, T12, T13 | T14.1, T14.2 | Opus high | A |
