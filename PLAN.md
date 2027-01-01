@@ -970,7 +970,7 @@ usunięcie konta → T09.4, cache w `sw.js` → T15b.2).
 | | **kamień milowy: pierwszy mecz na produkcji** — smoke z testerami | | | | |
 | T13b | preferencje trasy: API `player.prefs` + panel w profilu (kolejność preferencji, ulubione doubly, przełączniki trasy) | T09.1, T13 | Sonnet 5.5 medium | Sonnet 5.5 high | low |
 | T15b.1 | licznik offline: `static/x01-offline.js`, `node tests/js/x01_offline.test.mjs` na `x01_cases.json`, krok `node` w jobie `test` workflow (**karta wprost pozwala zmienić workflow**) | T12 | Sonnet 5.5 **high** | Opus 5.5 high | high |
-| T15b.2 | gra bez sieci: kolejka w IndexedDB, cache powłoki w `sw.js`, dosyłanie, przeliczenie na serwerze, rozbieżność do `/usage` | T14.2, T15.2, T15b.1 | Sonnet 5.5 **high** | Opus 5.5 high | high |
+| T15b.2 | gra bez sieci (wpis bez czekania — wydzielony do T15b.2a, 2027-01-01): kolejka w IndexedDB, cache powłoki w `sw.js`, dosyłanie, przeliczenie na serwerze, rozbieżność do `/usage` | T14.2, T15.2, T15b.1 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T09.2 | usuwanie gości i admin graczy: usunięcie gościa (`deleted_at` + log); widok admina — przywracanie, przejęcie gościa przez puste konto, podgląd `player_log` | T09.1 | Sonnet 5.5 medium | Opus 5.5 high | high |
 | T09.3 | scalanie gości i cofnięcie (`player_merge.moved_rows`), rejestr kolumn gracza (także tabele treningu z T17.3) + test metadanych (§3), przejęcie gościa przez konto, które już grało | T09.2, T14.2 | Sonnet 5.5 **high** | Opus 5.5 high | high |
 | T10 | awatar: upload, Pillow + pillow-heif (**karta dopisuje te zależności**; po pierwszym deployu właściciel sprawdza OOM na VM bez swapu), limit, WebP 256 px bez EXIF, serwowanie z wersją, inicjały; gość → 403 | G1 ✓, T09.1 | Sonnet 5.5 medium | Sonnet 5.5 high | high |
