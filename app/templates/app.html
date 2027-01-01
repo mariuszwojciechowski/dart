@@ -248,7 +248,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
           <div id="mv-visit"></div>
           <div id="mv-route"></div>
         </div>
-        <div id="mv-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="mv-retry-btn" class="ms-btn">Ponów</button></div>
+        <div id="mv-retry" class="mv-retry" role="alert" hidden>Nie zapisano<span id="mv-retry-n"></span> — <button type="button" id="mv-retry-btn" class="ms-btn">Ponów</button></div>
         <div id="mv-msg" class="player-error" role="status"></div>
         <div id="mv-quick" class="mv-keys n5" aria-label="Szybki rząd"></div>
         <div id="mv-mods" class="mv-keys n4"></div>
@@ -300,6 +300,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
   <a href="#turniej" data-tab="turniej">Turniej</a>
 </nav>
 
+<script src="/static/x01-offline.js"></script>
 <script>
 // Zakładki = fragment adresu (#mecz …): przycisk „wstecz" i odświeżenie
 // zostają na tej samej zakładce. Domyślnie Mecz.
@@ -580,11 +581,14 @@ ms.form.onsubmit = async event => {
     ms.error.textContent = e instanceof TypeError ? "Brak połączenia. Spróbuj ponownie." : e.message;
   } finally { msBusy = false; msRender(); }
 };
-// --- Mecz: ekran gry (T15.2) ---
+// --- Mecz: ekran gry (T15.2, T15b.2a) ---
+// Lotka liczy się od razu na telefonie (licznik X01Offline), polecenia idą do serwera
+// w tle, po kolei (mg.queue). Serwer nadal liczy wszystko od nowa.
 const byId = id => document.getElementById(id);
 const BLACK_SEGS = new Set([20, 18, 13, 10, 2, 3, 7, 8, 14, 12]);   // czarne pola tarczy (§2)
-const mg = {id: null, active: false, data: null, pending: null, busy: false, mod: null,
+const mg = {id: null, active: false, data: null, queue: [], busy: false, stalled: false, mod: null,
             lock: null, toastTimer: null, pickSeat: null, summaryFor: null};
+const MG_REFRESHED = "Stan meczu odświeżony — sprawdź ostatnie lotki";
 const mgPts = (seg, ring) => ring === "MISS" ? 0 : seg * ({S: 1, D: 2, T: 3})[ring];
 function mgLabel(seg, ring) {             // jeden zapis pól: S20, D19, T20, 25, BULL, PUDŁO
   if (ring === "MISS") return "PUDŁO";
@@ -599,7 +603,7 @@ function mgKeyClass(seg, ring) {            // kolory prawdziwej tarczy
 }
 function mgMsg(text) { byId("mv-msg").textContent = text || ""; }
 function mgReset() {
-  Object.assign(mg, {data: null, pending: null, busy: false, mod: null, pickSeat: null, summaryFor: null});
+  Object.assign(mg, {data: null, queue: [], busy: false, stalled: false, mod: null, pickSeat: null, summaryFor: null});
   byId("mv-retry").hidden = true; mgHideToast(); mgMsg("");
 }
 function mgHideToast() { clearTimeout(mg.toastTimer); byId("mv-toast").hidden = true; }
@@ -622,10 +626,14 @@ async function mgWake() {
 function mgSleep() { if (mg.lock) { mg.lock.release().catch(() => {}); mg.lock = null; } }
 document.addEventListener("visibilitychange", () => { if (mg.active && document.visibilityState === "visible") mgWake(); });
 function mgLeave() { mg.active = false; mgSleep(); mgHideToast(); }
+window.addEventListener("beforeunload", event => {
+  if (mg.queue.length) { event.preventDefault(); event.returnValue = ""; }    // niezapisane lotki
+});
 
 async function mgOpen(id) {
   if (mg.id !== id) { mgReset(); mg.id = id; }
   mg.active = true; mgWake();
+  if (mg.data && (mg.queue.length || mg.busy)) { mgRender(); return; }      // kolejka jeszcze nie zapisana
   try { mg.data = await api(`/api/matches/${id}`); }
   catch (e) {
     byId("mv-game").hidden = true; byId("mv-summary").hidden = false;
@@ -634,86 +642,149 @@ async function mgOpen(id) {
     byId("mv-summary").replaceChildren(msEl("p", {textContent: e.message}), back);
     return;
   }
-  byId("mv-retry").hidden = !mg.pending;
   mgRender();
 }
 async function mgRefresh(message) {
+  mg.queue.length = 0;
   try { mg.data = await api(`/api/matches/${mg.id}`); mgMsg(message); } catch (e) { mgMsg(e.message); }
   mgRender();
 }
 
-// Polecenia idą po kolei: client_seq = last_client_seq + 1, jedno naraz. Błąd sieci
-// zostawia to samo ciało i ten sam client_seq — „Ponów" nie zdubluje lotki.
-async function mgSend(spec) {
-  if (mg.busy || mg.pending || !mg.data) return false;
-  mg.pending = {...spec, client_seq: mg.data.last_client_seq + 1};
-  return mgFlush();
+// --- Stan lokalny: lotki potwierdzone przez serwer + kolejka (dart dodaje, undo zdejmuje) ---
+function mgRules(rules) {
+  return {start_score: rules.start_score, in_mode: rules.in_mode, out_mode: rules.out_mode,
+          legs_to_win: (rules.legs_best_of + 1) / 2, sets_to_win: rules.sets_to_win, leg_end: rules.leg_end};
 }
-async function mgFlush() {
-  const cmd = mg.pending;
-  if (!cmd || mg.busy) return false;
-  mg.busy = true; byId("mv-retry").hidden = true; mgMsg(""); mgRenderKeys();
-  const before = mg.data;
+function mgApply(confirmed, commands) {
+  const list = confirmed.map(([seg, ring]) => ({seg, ring, src: null}));
+  for (const c of commands) {
+    if (c.kind === "dart") list.push({seg: c.body.seg, ring: c.body.ring, src: c});
+    else if (c.kind === "undo") list.pop();
+  }
+  return list;
+}
+function mgLocal() {
+  const d = mg.data, entries = mgApply(d.darts, mg.queue);
   try {
-    const data = await api(cmd.url, {method: cmd.method, body: JSON.stringify({...cmd.body, client_seq: cmd.client_seq})});
-    mg.pending = null; mg.busy = false; mg.data = data;
-    if (cmd.kind === "abandon") { location.hash = "#mecz"; return true; }
-    mgRender();
-    if (!data.duplicate && cmd.kind === "dart") mgAfterDart(cmd, before, data);
-    return true;
-  } catch (e) {
-    mg.busy = false;
-    if (e instanceof TypeError) { byId("mv-retry").hidden = false; }   // sieć: pending zostaje
-    else {
-      mg.pending = null;
-      // match_closed: mecz skończył się (albo przerwano go) wcześniej — także przy powtórce
-      // lotki kończącej mecz po zgubionej odpowiedzi; pokaż stan z serwera.
-      if (["seq_gap", "seq_conflict", "match_closed"].includes(e.code)) { await mgRefresh("Stan meczu odświeżony"); return false; }
-      if (e.code === "leg_locked" && cmd.kind === "undo" && !cmd.body.unlock) {
-        if (confirm("Leg jest zakończony. Odblokować i cofnąć ostatnią lotkę?")) return mgUndo(true);
-      } else mgMsg(e.message);
+    let state = X01Offline.initialState(mgRules(d.rules), d.players.length), legDarts = 0;
+    for (const e of entries) {
+      const before = state;
+      state = X01Offline.throwDart(state, e);
+      legDarts = state.set_no !== before.set_no || state.leg_no !== before.leg_no ? 0 : legDarts + 1;
     }
-    mgRender();
-    return false;
+    return {entries, state: X01Offline.snapshot(state), legDarts};
+  } catch (_) {                                  // lokalny stan się rozjechał — wróć do serwera
+    mg.queue.length = 0;
+    return {entries: mgApply(d.darts, []), state: d.state, legDarts: d.leg_darts.length};
   }
 }
-byId("mv-retry-btn").onclick = () => mgFlush();
+// Trasa do końca wizyty z ostatniej odpowiedzi, przesunięta o lotki rzucone od tej pory
+// (dopóki każda trafiła w pole z trasy). known=false → „Trasa: …", bez podświetleń.
+function mgRoute(loc) {
+  const d = mg.data, plan = d.route && d.route.visits.length ? d.route.visits[0].darts : null;
+  const n = d.darts.length, entries = loc.entries;
+  const intact = entries.length >= n && (n === 0 || entries[n - 1].src === null);
+  if (!intact) return {known: false, darts: null};
+  const extras = entries.slice(n);
+  if (!extras.length) return {known: true, darts: plan && plan.length ? plan : null};
+  if (!plan || loc.state.visit_darts !== d.state.visit_darts + extras.length
+      || extras.some((e, i) => !plan[i] || plan[i].seg !== e.seg || plan[i].ring !== e.ring)) {
+    return {known: false, darts: null};
+  }
+  const rest = plan.slice(extras.length);
+  return rest.length ? {known: true, darts: rest} : {known: false, darts: null};
+}
 
-function mgAfterDart(cmd, before, data) {
-  const st0 = before.state, st1 = data.state;
+// --- Kolejka poleceń: client_seq nadawany przy wysyłce (po kolei), ten sam przy ponowieniu ---
+function mgEnqueue(spec) {
+  if (!mg.data) return false;
+  mg.queue.push(spec);
+  mgPump();
+  return true;
+}
+async function mgPump() {
+  if (mg.busy || !mg.queue.length || !mg.data) return;
+  const cmd = mg.queue[0], confirmed = mg.data.darts;
+  if (cmd.client_seq == null) cmd.client_seq = mg.data.last_client_seq + 1;
+  mg.busy = true; mg.stalled = false; mgRenderRetry();
+  let data;
+  try {
+    data = await api(cmd.url, {method: cmd.method, body: JSON.stringify({...cmd.body, client_seq: cmd.client_seq})});
+  } catch (e) {
+    mg.busy = false;
+    if (e instanceof TypeError) { mg.stalled = true; mgRenderRetry(); return; }   // sieć: kolejka zostaje
+    // seq_gap, seq_conflict, match_closed: ktoś inny zmienił mecz — stan z serwera.
+    await mgRefresh(["seq_gap", "seq_conflict", "match_closed"].includes(e.code) ? MG_REFRESHED : e.message);
+    return;
+  }
+  const expected = mgApply(confirmed, [cmd]).map(e => [e.seg, e.ring]);
+  const same = JSON.stringify(expected) === JSON.stringify(data.darts);
+  mg.busy = false; mg.queue.shift(); mg.data = data;
+  if (cmd.kind === "abandon") { mg.queue.length = 0; location.hash = "#mecz"; return; }
+  if (!same) { mg.queue.length = 0; mgMsg(MG_REFRESHED); }
+  mgRender();
+  if (mg.queue.length) mgPump();
+}
+byId("mv-retry-btn").onclick = () => mgPump();
+
+function mgAfterDart(before, after) {
+  const st0 = before.state, st1 = after.state;
   if (navigator.vibrate) navigator.vibrate(st1.last_bust ? [80, 50, 80] : 20);
-  if (st1.visit_darts !== 0 || data.status !== "in_progress") return;    // wizyta trwa albo koniec meczu
-  const nick = before.players[st0.active_seat].nick;
-  const legEnded = st1.set_no !== st0.set_no || st1.leg_no !== st0.leg_no;
+  if (st1.visit_darts !== 0 || st1.finished) return;      // wizyta trwa albo koniec meczu
+  const nick = mg.data.players[st0.active_seat].nick;
   let text;
   if (st1.last_bust) text = `${nick} — BUST`;
   else {
-    const tail = st0.visit_darts ? before.leg_darts.slice(-st0.visit_darts) : [];
-    const darts = [...tail, cmd.body];
+    const darts = after.entries.slice(-(st0.visit_darts + 1));
     text = `${nick} ${darts.map(x => mgLabel(x.seg, x.ring)).join(" · ")} = ${darts.reduce((a, x) => a + mgPts(x.seg, x.ring), 0)}`;
   }
-  mgToast(text, () => mgUndo(legEnded));       // po lotce kończącej leg — od razu z unlock
+  mgToast(text, () => mgUndo());
 }
-function mgUndo(unlock = false) {
+function mgUndo() {
   mgHideToast();
-  return mgSend({kind: "undo", method: "POST", url: `/api/matches/${mg.id}/undo`, body: {unlock}});
+  if (!mg.data) return;
+  const loc = mgLocal(), last = loc.entries[loc.entries.length - 1];
+  if (!last) return;
+  if (last.src && last.src.client_seq == null) {                 // niewysłana lotka — znika lokalnie
+    mg.queue.splice(mg.queue.indexOf(last.src), 1);
+    mgRender();
+    return;
+  }
+  const previous = X01Offline.replay(mgRules(mg.data.rules), mg.data.players.length, loc.entries.slice(0, -1));
+  const state = loc.state;   // unlock, gdy ta lotka zamknęła leg (albo mecz)
+  const unlock = state.finished || state.set_no !== previous.set_no || state.leg_no !== previous.leg_no;
+  mgEnqueue({kind: "undo", method: "POST", url: `/api/matches/${mg.id}/undo`, body: {unlock}});
+  mgRender();
 }
 function mgThrow(seg, ring, mode = "keys") {
   mgHideToast(); mg.mod = null;
-  return mgSend({kind: "dart", method: "POST", url: `/api/matches/${mg.id}/darts`,
-                 body: {seg, ring, input_mode: mode}});
+  if (!mg.data) return;
+  const before = mgLocal();
+  if (before.state.finished) return;
+  mgEnqueue({kind: "dart", method: "POST", url: `/api/matches/${mg.id}/darts`,
+             body: {seg, ring, input_mode: mode}});
+  const after = mgLocal();
+  mgAfterDart(before, after);
+  mgRender();
 }
 
+function mgRenderRetry() {
+  const show = mg.stalled && mg.queue.length > 0;
+  byId("mv-retry").hidden = !show;
+  byId("mv-retry-n").textContent = show ? `: ${mg.queue.length}` : "";
+}
 function mgRender() {
   const d = mg.data;
   if (!d) return;
-  const over = d.status !== "in_progress" || d.state.finished;
+  const over = !mg.queue.length && (d.status !== "in_progress" || d.state.finished);
   byId("mv-game").hidden = over; byId("mv-summary").hidden = !over;
+  mgRenderRetry();
   if (over) { mgRenderSummary(); return; }
-  mgRenderBoard(); mgRenderInfo(); mgRenderSets(); mgRenderKeys();
+  const loc = mgLocal();
+  mgRenderBoard(loc); mgRenderInfo(loc); mgRenderSets(loc); mgRenderKeys(loc);
 }
-function mgRenderBoard() {
-  const d = mg.data, st = d.state, hasSets = d.rules.sets_to_win != null;
+function mgRenderBoard(loc) {
+  const d = mg.data, st = loc.state, hasSets = d.rules.sets_to_win != null;
   byId("mv-board").replaceChildren(...d.players.map(p => {
     const active = p.seat === st.active_seat;
     return msEl("div", {className: "mv-player" + (active ? " active" : "")},
@@ -723,53 +794,57 @@ function mgRenderBoard() {
         (hasSets ? `Sety ${st.sets_won[p.seat]} · ` : "") + `Legi ${st.legs_won[p.seat]}`}));
   }));
 }
-function mgRenderInfo() {
-  const d = mg.data, st = d.state, k = st.visit_darts;
+function mgRenderInfo(loc) {
+  const d = mg.data, st = loc.state, k = st.visit_darts;
   const banner = byId("mv-banner");
-  if (st.last_bust && k === 0) { banner.className = "mv-banner bust"; banner.textContent = "BUST"; banner.hidden = false; }
-  else if (d.leg_darts.length === 0 && (st.set_no > 1 || st.leg_no > 1) && st.last_leg_winner != null) {
+  if (st.finished) { banner.className = "mv-banner leg"; banner.textContent = "Zapisuję…"; banner.hidden = false; }
+  else if (st.last_bust && k === 0) { banner.className = "mv-banner bust"; banner.textContent = "BUST"; banner.hidden = false; }
+  else if (loc.legDarts === 0 && (st.set_no > 1 || st.leg_no > 1) && st.last_leg_winner != null) {
     banner.className = "mv-banner leg"; banner.textContent = `Leg: ${d.players[st.last_leg_winner].nick} ✓`; banner.hidden = false;
   } else banner.hidden = true;
-  const thrown = k ? d.leg_darts.slice(-k) : [];
+  const thrown = k ? loc.entries.slice(-k) : [];
   const parts = thrown.map(x => mgLabel(x.seg, x.ring));
   while (parts.length < 3) parts.push("_");
   byId("mv-visit").textContent = `Wizyta: ${parts.join(" · ")} = ${thrown.reduce((a, x) => a + mgPts(x.seg, x.ring), 0)}`;
-  // Trasa tylko do końca bieżącej wizyty: pierwsza wizyta z route.visits.
-  const visit = d.route && d.route.visits.length ? d.route.visits[0] : null;
-  byId("mv-route").textContent = visit && visit.darts.length
-    ? "Trasa: " + visit.darts.map((x, j) => j === 0 ? `[${mgLabel(x.seg, x.ring)}]` : mgLabel(x.seg, x.ring)).join(" ")
+  // Trasa tylko do końca bieżącej wizyty (patrz mgRoute).
+  const route = mgRoute(loc);
+  byId("mv-route").textContent = !route.known ? "Trasa: …" : route.darts
+    ? "Trasa: " + route.darts.map((x, j) => j === 0 ? `[${mgLabel(x.seg, x.ring)}]` : mgLabel(x.seg, x.ring)).join(" ")
     : "Trasa: brak trasy";
 }
-function mgRenderSets() {
+function mgRenderSets(loc) {
   const box = byId("mv-sets"), d = mg.data;
-  if (d.leg_darts.length !== 0) { box.replaceChildren(); return; }     // zmiana tylko między legami
+  if (loc.legDarts !== 0) { box.replaceChildren(); return; }     // zmiana tylko między legami
+  const wait = mg.queue.length > 0;                              // i tylko przy pustej kolejce
   box.replaceChildren(...d.players.map(p => {
     const row = msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: `${p.nick}: ${p.set_name}`}));
-    if (mg.pickSeat === p.seat) {
+    if (mg.pickSeat === p.seat && !wait) {
       const select = msEl("select", {});
       select.setAttribute("aria-label", `Zestaw: ${p.nick}`);
       api(`/api/players/${p.player_id}/sets`).then(list => {
         select.append(...list.map(s => msEl("option", {value: s.id, textContent: s.name, selected: s.id === p.set_id})));
       }).catch(e => mgMsg(e.message));
-      select.onchange = async () => {
+      select.onchange = () => {
         mg.pickSeat = null;
-        await mgSend({kind: "set", method: "PUT", url: `/api/matches/${mg.id}/seats/${p.seat}/set`, body: {set_id: Number(select.value)}});
+        mgEnqueue({kind: "set", method: "PUT", url: `/api/matches/${mg.id}/seats/${p.seat}/set`, body: {set_id: Number(select.value)}});
         mgRender();
       };
       row.append(select);
     } else {
-      const change = msEl("button", {type: "button", className: "ms-btn", textContent: "Zmień zestaw"});
-      change.onclick = () => { mg.pickSeat = p.seat; mgRenderSets(); };
+      const change = msEl("button", {type: "button", className: "ms-btn", textContent: "Zmień zestaw", disabled: wait});
+      change.onclick = () => { mg.pickSeat = p.seat; mgRenderSets(loc); };
       row.append(change);
     }
     return row;
   }));
 }
-function mgRenderKeys() {
+function mgRenderKeys(loc) {
   const d = mg.data;
   if (!d || d.status !== "in_progress") return;
-  const off = mg.busy || !!mg.pending;
-  const route = d.route && d.route.visits.length && d.route.visits[0].darts.length ? d.route.visits[0].darts[0] : null;
+  // Klawisze nie czekają na serwer; wyłącza je tylko koniec meczu (lokalny) albo przerwanie.
+  const off = loc.state.finished || mg.queue.some(c => c.kind === "abandon");
+  const planned = mgRoute(loc).darts;
+  const route = planned ? planned[0] : null;
   const key = (text, cls, onclick, opts = {}) => {
     const b = msEl("button", {type: "button", className: `mv-key ${cls}` + (opts.next ? " next" : ""), textContent: text, disabled: !!opts.disabled});
     if (opts.pressed !== undefined) b.setAttribute("aria-pressed", opts.pressed);
@@ -780,13 +855,13 @@ function mgRenderKeys() {
   const isRoute = (seg, r) => route && route.seg === seg && route.ring === r;
   const quick = [];
   if (route) quick.push(direct(route.seg, route.ring, {next: true}));
-  for (const q of d.quick || []) quick.push(direct(q.seg, q.ring));
+  for (const q of d.quick || []) if (!route || q.seg !== route.seg || q.ring !== route.ring) quick.push(direct(q.seg, q.ring));
   byId("mv-quick").replaceChildren(...quick);
-  const mod = (label, value, cls) => key(label, cls, () => { mg.mod = mg.mod === value ? null : value; mgRenderKeys(); },
+  const mod = (label, value, cls) => key(label, cls, () => { mg.mod = mg.mod === value ? null : value; mgRenderKeys(loc); },
     {disabled: off, pressed: mg.mod === value, next: !mg.mod && !!route && route.ring === value});
   byId("mv-mods").replaceChildren(mod("DOUBLE", "D", "k-black"), mod("TRIPLE", "T", "k-black"),
     key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}),
-    key("↶", "k-black", () => mgUndo(false), {disabled: mg.busy || !!mg.pending}));
+    key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}));
   const numbers = [];
   for (let n = 1; n <= 20; n++) numbers.push(direct(n, ring, {next: !!route && route.seg === n}));
   byId("mv-keys").replaceChildren(...numbers);
@@ -816,7 +891,7 @@ async function mgRenderSummary() {
   const buttons = [];
   if (d.status === "finished") {
     const undo = msEl("button", {type: "button", className: "ms-btn", textContent: "Cofnij ostatnią lotkę"});
-    undo.onclick = () => mgUndo(true);
+    undo.onclick = () => mgUndo();
     buttons.push(undo);
   }
   const again = msEl("button", {type: "button", className: "ms-btn", textContent: "Nowy mecz"});
@@ -828,7 +903,9 @@ async function mgRenderSummary() {
 // Przerwanie meczu (przycisk na dole karty gry)
 byId("mv-abandon").onclick = () => {
   if (!confirm("Przerwać mecz? Lotki zostaną w statystykach, wynik nie.")) return;
-  mgSend({kind: "abandon", method: "POST", url: `/api/matches/${mg.id}/abandon`, body: {}});
+  if (mg.queue.length) return;      // tylko przy pustej kolejce
+  mgEnqueue({kind: "abandon", method: "POST", url: `/api/matches/${mg.id}/abandon`, body: {}});
+  mgRender();
 };
 
 function showMatchTab(sub) {

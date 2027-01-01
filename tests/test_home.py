@@ -99,7 +99,8 @@ def test_app_shell_is_installable(page):
 def test_app_shell_has_no_external_resources(page):
     assert "http://" not in page
     assert re.findall(r'(?:src|href)="(https://[^"]*)"', page) == ["https://krasnal.cc"]
-    assert re.findall(r"<script[^>]*\bsrc=", page) == []     # tylko skrypt w szablonie
+    # Jedyny skrypt zewnętrzny to licznik X01 z własnej domeny (T15b.2a); reszta w szablonie.
+    assert re.findall(r'<script[^>]*\bsrc="([^"]*)"', page) == ["/static/x01-offline.js"]
 
 def test_home_shows_version(page):
     assert f"v{APP_VERSION}" in page

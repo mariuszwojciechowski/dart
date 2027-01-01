@@ -45,3 +45,18 @@ def test_match_screen_has_no_physical_keyboard(client):
     html = _home(client)
     for text in ("mv-typed", "mgParse", "Klawiatura:"):
         assert text not in html
+
+
+# --- T15b.2a: wpis lotki bez czekania na serwer (testy z karty, nie zmieniaj) ---
+
+def test_offline_counter_is_loaded_before_main_script(client):
+    html = _home(client)
+    tag = '<script src="/static/x01-offline.js"></script>'
+    assert tag in html
+    assert html.index(tag) < html.index("<script>")
+
+
+def test_dart_keys_do_not_depend_on_busy(client):
+    html = _home(client)
+    keys = html.split("function mgRenderKeys", 1)[1].split("async function mgRenderSummary", 1)[0]
+    assert "mg.busy" not in keys

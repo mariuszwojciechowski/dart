@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15b.2a — wpis lotki bez czekania na serwer (16.4.0)
+
+- Ekran meczu liczy lotki od razu licznikiem `X01Offline` (`/static/x01-offline.js`): tablica, wizyta, baner lega, wibracja i toast „Cofnij" z stanu lokalnego.
+- Polecenia idą do serwera w tle z kolejki `mg.queue` (po jednym, `client_seq` nadawany przy wysyłce); klawisze lotek nie zależą od wysyłki. Rozjazd z serwerem (`data.darts`, `seq_gap`, `seq_conflict`, `match_closed`) → stan z serwera i komunikat.
+- Trasa w wizycie przesuwana lokalnie (`Trasa: …`, gdy lotka poza trasą), „↶" usuwa niewysłaną lotkę lokalnie, zestaw i „Przerwij mecz" tylko przy pustej kolejce, błąd sieci → „Nie zapisano: N — Ponów", `beforeunload`, koniec meczu → „Zapisuję…".
+- `tests/test_home.py`: dopuszczony jeden skrypt z własnej domeny (`/static/x01-offline.js`) — za zgodą właściciela.
+- Ręcznie (375 px, wolna sieć, offline): 6 szybkich T20, trasa `[T20] T20` → `[T20]`, „↶" od razu, „Nie zapisano: 3 — Ponów" → serwer ma 9 lotek. Niesprawdzone: kroki 4–6 z karty; `node tests/js/x01_offline.test.mjs` (brak `node` lokalnie). Testy zakresu: 87 passed; pełnej suity nie uruchamiano.
+
 ## 2027-01-01 — T14.4 — szybszy zapis lotki (16.3.0)
 
 - `add_dart` odtwarza mecz raz (stan przed lotką), stan po lotce to `throw_dart`; nowa lotka dostaje wizytę, punkty i bust ze stanów przed i po — bez `annotate` całego meczu.
