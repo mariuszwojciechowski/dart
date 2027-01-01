@@ -168,6 +168,12 @@ def set_component_at(db: Session, dart_set: DartSet, slot: str, component_id: in
         return False
     if current and when < current.from_at:
         _bad("bad_time", "Czas wymiany jest wcześniejszy niż początek bieżącego wpisu.")
+    if not current:
+        latest_end = db.scalar(select(func.max(SetSlot.to_at)).where(
+            SetSlot.set_id == dart_set.id, SetSlot.slot == slot,
+            SetSlot.to_at.is_not(None)))
+        if latest_end is not None and when < latest_end:
+            _bad("bad_time", "Czas wymiany jest wcześniejszy niż koniec poprzedniego wpisu.")
     component = None
     if component_id is not None:
         component = get_component(db, component_id)

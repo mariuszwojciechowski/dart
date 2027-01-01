@@ -14,6 +14,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
+from ..db import get_session
 from ..config import DEBUG, SECRET_KEY, USAGE_SALT
 from ..models import UsageDaily
 
@@ -48,7 +49,11 @@ def user_ref(user_id: int) -> str:
 
 
 def bump(db: Session, user_id: int, event: str) -> None:
-    """+1 do dzisiejszego licznika atomowym INSERT … ON CONFLICT DO UPDATE."""
+    """+1 do licznika we własnej sesji. Wywołuj po commicie wywołującego.
+
+    Niezacommitowany zapis wywołującego może blokować licznik w SQLite do
+    BUSY_TIMEOUT_MS; potem bump tylko loguje ostrzeżenie.
+    """
     try:
         if event not in EVENTS:
             logger.warning("usage.bump: nieznane zdarzenie %r", event)
@@ -59,10 +64,16 @@ def bump(db: Session, user_id: int, event: str) -> None:
         stmt = stmt.on_conflict_do_update(
             index_elements=["user_ref", "date", "event"],
             set_={"count": table.c.count + 1})
-        db.execute(stmt)
-        db.commit()
+        own_db = get_session()
+        try:
+            own_db.execute(stmt)
+            own_db.commit()
+        except Exception:
+            own_db.rollback()
+            logger.warning("usage.bump nie powiodło się (%s)", event, exc_info=True)
+        finally:
+            own_db.close()
     except Exception:
-        db.rollback()
         logger.warning("usage.bump nie powiodło się (%s)", event, exc_info=True)
 
 
