@@ -84,10 +84,13 @@ echo "== Python $PY_VERSION (uv) + venv + zależności =="
 # którego używa deploy.sh). Venv wskazujący gdzie indziej jest przebudowywany.
 sudo -u "$APP_USER" UV_PYTHON_INSTALL_DIR="$UV_PY_DIR" bash -c '
   set -e
+  # Zaczynamy w katalogu aplikacji: sudo -u dziedziczy katalog bieżący wołającego
+  # (np. jego $HOME), do którego dart nie ma wstępu — uv kończył wtedy błędem
+  # "Permission denied" przy szukaniu uv.toml.
+  cd "'"$APP_DIR"'"
   export PATH="$HOME/.local/bin:$PATH"
   command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh -s -- -q
   uv python install "'"$PY_VERSION"'" -q
-  cd "'"$APP_DIR"'"
   case "$(readlink -f .venv/bin/python 2>/dev/null || true)" in
     "'"$UV_PY_DIR"'"/*) .venv/bin/python -c "import sys; assert sys.version_info >= (3,12)" ;;
     *) rm -rf .venv; uv venv --seed --python "'"$PY_VERSION"'" .venv -q ;;
