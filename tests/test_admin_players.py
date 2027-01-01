@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import func, select
 
-from app.models import DartSet, Player, PlayerLog, UsageDaily
+from app.models import Component, DartSet, Player, PlayerLog, UsageDaily
 from conftest import login, register
 
 ADMIN = "admin@example.com"
@@ -172,3 +172,55 @@ def test_admin_list_shows_deleted_and_empty(client):
     rows = {row["nick"]: row for row in client.get("/api/admin/players").json()}
     assert rows["Tomek"]["is_guest"] is True and rows["Tomek"]["empty"] is None
     assert rows["Cezary"]["empty"] is True and rows["Szef"]["empty"] is True
+
+
+def _merged_guest_into_account(client):
+    """Konto A (Cezary), gość G scalony w A przez admina, gość H do przejęcia."""
+    register(client)
+    tomek = _guest(client)                      # H
+    _as(client, "cezary@example.com", "Cezary")
+    cezary = _ids(client)["Cezary"]
+    gosia = _guest(client, "Gosia")             # G
+    _as(client, ADMIN, "Szef")
+    r = client.post(f"/api/players/{gosia}/merge", json={"into": cezary})
+    assert r.status_code == 200, r.text
+    return tomek, cezary, gosia
+
+
+def _owned(client, cezary):
+    db = client.session_factory()
+    try:
+        return (db.scalar(select(func.count()).select_from(DartSet).where(DartSet.player_id == cezary)),
+                db.scalar(select(func.count()).select_from(Component).where(Component.player_id == cezary)))
+    finally:
+        db.close()
+
+
+def test_t09_5_1_takeover_refused_after_guest_merged_into_account(client):
+    tomek, cezary, gosia = _merged_guest_into_account(client)
+    before = _owned(client, cezary)
+    assert before[0] >= 2                       # zestaw domyślny Gosi jest teraz na koncie
+    r = client.post(f"/api/admin/players/{tomek}/takeover", json={"player_id": cezary})
+    assert r.status_code == 409 and r.json()["error"] == "not_empty"
+    assert _owned(client, cezary) == before
+    db = client.session_factory()
+    assert db.get(Player, cezary) is not None and db.get(Player, tomek).user_id is None
+    db.close()
+
+
+def test_t09_5_2_undone_merge_does_not_block_takeover(client):
+    tomek, cezary, gosia = _merged_guest_into_account(client)
+    merge_id = client.get("/api/admin/merges").json()[0]["id"]
+    assert client.post(f"/api/admin/merges/{merge_id}/undo").status_code == 200
+    r = client.post(f"/api/admin/players/{tomek}/takeover", json={"player_id": cezary})
+    assert r.status_code == 200, r.text
+    db = client.session_factory()
+    assert db.get(Player, tomek).user_id is not None
+    assert db.scalar(select(func.count()).select_from(DartSet).where(DartSet.player_id == gosia)) >= 1
+    db.close()
+
+
+def test_t09_5_3_admin_list_shows_account_with_merged_guest_as_not_empty(client):
+    tomek, cezary, gosia = _merged_guest_into_account(client)
+    rows = {row["nick"]: row for row in client.get("/api/admin/players").json()}
+    assert rows["Cezary"]["empty"] is False

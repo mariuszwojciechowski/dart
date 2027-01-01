@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.games.route import RoutePreferences
 from ..config import ADMIN_EMAIL
-from ..models import (Component, Dart, DartSet, MatchPlayer, Player, PlayerLog, SetSlot,
+from ..models import (Component, Dart, DartSet, MatchPlayer, Player, PlayerLog, PlayerMerge, SetSlot,
                       TrainingSession, User, utcnow)
 from . import sets as sets_service
 
@@ -141,9 +141,18 @@ def _log(db: Session, player_id: int, action: str, before, after, user_id: int) 
                      after=json.dumps(after, ensure_ascii=False) if after is not None else None))
 
 
+def has_merged_guest(db: Session, player: Player) -> bool:
+    """W gracza scalono gościa (niecofnięte scalenie): jego zestawy i elementy należą do gracza."""
+    return db.scalar(select(PlayerMerge.id).where(
+        PlayerMerge.into_player_id == player.id, PlayerMerge.undone_at.is_(None)).limit(1)
+    ) is not None
+
+
 def is_empty(db: Session, player: Player) -> bool:
-    """Gracz, który jeszcze nie grał: bez lotek, udziału w meczu i treningu (jego zestawy
-    są wtedy z konieczności nieużyte)."""
+    """Gracz, który jeszcze nie grał: bez lotek, udziału w meczu i treningu, bez scalonego
+    gościa (jego zestawy są wtedy z konieczności nieużyte i nie pochodzą z scalenia)."""
+    if has_merged_guest(db, player):
+        return False
     for model in (Dart, MatchPlayer, TrainingSession):
         if db.scalar(select(model).where(model.player_id == player.id).limit(1)) is not None:
             return False
@@ -169,6 +178,9 @@ def takeover(db: Session, guest: Player, account_player: Player, user_id: int) -
     if (not _is_active(guest) or guest.user_id is not None
             or not _is_active(account_player) or account_player.user_id is None):
         raise PlayerProblem("bad_takeover", "Przejęcie: gość (bez konta) i gracz konta (aktywny).")
+    if has_merged_guest(db, account_player):
+        raise PlayerProblem("not_empty", "W to konto scalono gościa — użyj scalenia albo "
+                                         "najpierw cofnij tamto scalenie.")
     if not is_empty(db, account_player):
         raise PlayerProblem("not_empty", "Konto już grało — użyj scalenia (T09.3).")
     account_user_id, removed = account_player.user_id, {"id": account_player.id,

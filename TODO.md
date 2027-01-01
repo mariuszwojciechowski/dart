@@ -65,7 +65,7 @@ gdy T20 i T21.1.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T07.1, T16b, T16.2, T19, T20; tor B — T09.5.
+T07.1, T16b, T16.2, T19, T20; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
@@ -73,7 +73,6 @@ Każda karta w osobnej sesji. Po każdej partii — review Opusem
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
 | T07.1 | logo → Mecz, awatar → Trening | Haiku 5.5 medium | A |
-| T09.5 | przejęcie nie kasuje danych scalonego gościa | Haiku 5.5 high | B |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A |
 | T19 | statystyki treningowe + mapa pól — API i UI | Sonnet 5.5 medium | A |
 | T20 | tarcza SVG z lupą | Sonnet 5.5 **high** (lepiej 5.6) | A |

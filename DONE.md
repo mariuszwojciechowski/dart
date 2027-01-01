@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T09.5 — przejęcie nie kasuje danych scalonego gościa (19.10.1)
+
+- `players.is_empty` uznaje za niepustego gracza, w którego scalono gościa (niecofnięty `PlayerMerge`); nowa `has_merged_guest`.
+- `takeover` odmawia z `not_empty` i komunikatem „W to konto scalono gościa — użyj scalenia albo najpierw cofnij tamto scalenie."; cofnięte scalenie nie blokuje.
+- `admin_list` pokazuje takie konto jako `"empty": false`; routery bez zmian.
+- Testy w `tests/test_admin_players.py` (3 nowe); zakres z `test_player_merge.py`: 26 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-02 — T11.2 — ekran zestawów i magazynu w profilu gracza (19.10.0)
 
 - Profil gracza (zakładka Gracze), pod sekcją „Trasa": „Sprzęt" z przełącznikiem **Zestawy | Magazyn**. Widzi każdy zalogowany, przyciski zmian tylko przy `player.can_edit`. Tylko `app.html`, API bez zmian.
