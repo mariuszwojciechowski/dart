@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T19 — statystyki treningowe i mapa pól: API i zakładka Statystyki (19.16.0)
+
+- `routers/stats_api.py`: `GET /api/stats/players/{id}/trainings/{game}` (`{player, game, filters, variants, sessions, stats}`) i `GET /api/stats/players/{id}/field-map` (`{player, filters, known, inferred}`); trasy wołają tylko `training_stats_db`: zły filtr → 422 `bad_filter`, nieznana gra → 404 `unknown_game`, gracz usunięty/scalony → 404. Zdarzenia `stats_training_viewed`, `field_map_viewed`.
+- Zakładka Statystyki, kontener `#stats-trainings`: wybór gry i wariantu (domyślnie wariant z największą liczbą sesji), liczba sesji ukończonych/przerwanych/w toku, karty liczb dla każdej z 6 gier, „Mapa pól" (cel znany z treningów; przełącznik „+ mecze (cel z trasy)" dokłada osobną sekcję „cel wnioskowany z trasy"; filtr pierścienia; sortowanie D, T, S i % malejąco). Okres i gracz z filtrów T16.2. Bez `innerHTML`.
+- Odstępstwa: `field-map` odrzuca filtr `variant` (422 — karta podaje tylko `days` i `set_id`); trend „dookoła zegara" pokazuje „#numer sesji — lotki", bo silnik zwraca tylko id sesji, bez daty (trasy nie liczą, więc daty nie dorabiam); `set_id` nie ma kontrolki w UI (jest w API).
+- Testy: `tests/test_training_stats_api.py` (8, dane jak w `test_training_stats_db`); zakres z `test_stats_api`, `test_home`, `test_training_ui`, `test_usage` — 63 passed; w `test_usage` dopisane dwa zdarzenia. Ręcznie (375 px): każda z 6 gier pokazuje liczby albo „—", wariant, mapa pól z przełącznikiem meczów i filtrem pierścienia (w dev DB dane tylko dla części gier). Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T20a — tarcza — port JS, zapis x/y, prefs.input (19.15.0)
 
 - `app/static/board.js` (`DartBoard.fieldAt`): port geometrii z `board.py`; `tests/js/x01_offline.test.mjs` sprawdza go na 20 przypadkach z `board_cases.json` (50 passed).

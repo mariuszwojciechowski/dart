@@ -465,7 +465,21 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
       <h3>Zestawy</h3>
       <div id="st-sets"></div>
     </div>
-    <div id="stats-trainings"></div>
+    <div id="stats-trainings">
+      <h3>Treningi</h3>
+      <form class="player-form" id="stt-form">
+        <label>Gra <select id="stt-game"></select></label>
+        <label>Wariant <select id="stt-variant"></select></label>
+      </form>
+      <div id="stt-meta" class="player-kind"></div>
+      <div id="stt-cards"></div>
+      <h3>Mapa pól</h3>
+      <form class="player-form" id="fm-form">
+        <label>Pierścień <select id="fm-ring"><option value="">wszystkie</option><option value="D">doubly</option><option value="T">treble</option></select></label>
+        <label><input type="checkbox" id="fm-matches"> + mecze (cel z trasy)</label>
+      </form>
+      <div id="fm-list"></div>
+    </div>
   </section>
   <section id="tab-gracze" data-tab="gracze">
     <h2>Gracze</h2>
@@ -1119,6 +1133,7 @@ async function stRender() {
       return b;
     }));
   } catch (e) { byId("st-msg").textContent = e.message; }
+  sttRender(true); fmLoad();
 }
 async function stSetView(playerId, setId, q) {
   try {
@@ -1132,6 +1147,97 @@ async function stSetView(playerId, setId, q) {
 const stForm = document.getElementById("st-filters");      // byId jest zdefiniowane niżej
 stForm.addEventListener("change", stRender);
 stForm.addEventListener("submit", event => event.preventDefault());
+
+// --- Statystyki treningowe i mapa pól (T19): API /api/stats/players/{id}/trainings|field-map ---
+const STT_CARDS = {
+  around_clock: s => [
+    ["Najlepszy wynik (lotek)", stFmt(s.best_darts)], ["Średnio lotek", stFmt(s.avg_darts)],
+    ["Najsłabsze pola", s.weakest.length ? s.weakest.join(", ") : "—", "trafienia poniżej reszty, min. 3 próby"],
+    ["Trafienia wg pola", Object.entries(s.hit_pct).map(([k, v]) => `${k}: ${stFmt(v, "%")}`).join(" · ") || "—", "", true],
+    ["Trend (ukończone, od najstarszej)", s.trend.map(([id, darts]) => `#${id} — ${darts}`).join(" · ") || "—", "numer sesji — lotki", true]],
+  target_practice: s => [
+    ["Lotki", String(s.darts)], ["Trafienia", stFmt(s.hit_pct, "%")],
+    ["Dobre pole, zły pierścień", stFmt(s.wrong_ring_pct, "%")],
+    ["Za lewo / za prawo", `${stFmt(s.left_pct, "%")} / ${stFmt(s.right_pct, "%")}`],
+    ["Najdłuższa seria", String(s.longest_streak)]],
+  bobs27: s => [
+    ["Najlepszy wynik", stFmt(s.best_score)], ["Średni wynik", stFmt(s.avg_score)],
+    ["Ukończone", stFmt(s.completed_pct, "%")],
+    ["Najczęstsza runda odpadnięcia", stFmt(s.dropout_round)],
+    ["Trafienia doubli", Object.entries(s.double_pct).map(([k, v]) => `${k}: ${stFmt(v, "%")}`).join(" · ") || "—", "", true]],
+  scoring: s => [
+    ["Średnia 3 lotek", stFmt(s.avg3)], ["Trafienia w treble celu", stFmt(s.target_treble_pct, "%")],
+    ["Najsłabsza wizyta", stFmt(s.worst_visit)], ["Rozrzut wizyt", stFmt(s.visit_spread)],
+    ["Przedziały wizyt", Object.entries(s.visit_bands).sort((a, b) => b[0] - a[0]).map(([n, c]) => `${n === "180" ? "180" : n + "+"}: ${c}`).join(" · "), "", true]],
+  checkout: s => [
+    ["Skuteczność wg zakresu", Object.entries(s.success_pct).map(([k, v]) => `${k}: ${stFmt(v, "%")}`).join(" · ") || "—", "", true],
+    ["Lotek na sukces", stFmt(s.darts_per_success)], ["Najwyższy poziom", stFmt(s.max_level)],
+    ["Trafienia doubli", stFmt(s.double_pct, "%")]],
+  x01_solo: s => [
+    ["Najlepszy leg (lotek)", stFmt(s.best_leg)], ["Średnio lotek na leg", stFmt(s.avg_leg_darts)],
+    ["Średnia 3 lotek", stFmt(s.avg3)], ["Checkout", stFmt(s.checkout_pct, "%")]],
+};
+const sttEl = id => document.getElementById(id);
+const stDays = () => sttEl("st-days").value;
+async function sttRender(reset) {
+  const id = sttEl("st-player").value;
+  if (!sttEl("stt-game").options.length) {
+    sttEl("stt-game").replaceChildren(...Object.entries(TR_GAMES).map(([k, v]) => msEl("option", {value: k, textContent: v})));
+  }
+  const game = sttEl("stt-game").value;
+  const get = async variant => {
+    const q = new URLSearchParams(); if (stDays()) q.set("days", stDays()); if (variant) q.set("variant", variant);
+    return api(`/api/stats/players/${id}/trainings/${game}` + (q.toString() ? `?${q}` : ""));
+  };
+  try {
+    let report = await get(reset ? "" : sttEl("stt-variant").value);
+    if (sttEl("st-player").value !== id) return;
+    if (reset) {
+      sttEl("stt-variant").replaceChildren(msEl("option", {value: "", textContent: "wszystkie razem"}),
+        ...report.variants.map(v => msEl("option", {value: v.key, textContent: `${v.label} (${v.sessions})`})));
+      if (report.variants.length) {                       // domyślnie wariant z największą liczbą sesji
+        sttEl("stt-variant").value = report.variants[0].key;
+        report = await get(report.variants[0].key);
+      }
+    }
+    const n = report.sessions;
+    sttEl("stt-meta").textContent = `Sesje: ukończone ${n.finished} · przerwane ${n.abandoned} · w toku ${n.in_progress}`;
+    sttEl("stt-cards").replaceChildren(msEl("div", {className: "st-grid"},
+      ...STT_CARDS[game](report.stats).map(([label, value, note, wide]) => stCard(label, value, note, wide))));
+  } catch (e) { sttEl("stt-meta").textContent = e.message; sttEl("stt-cards").replaceChildren(); }
+}
+const fm = {data: null};
+async function fmLoad() {
+  const id = sttEl("st-player").value, q = stDays() ? `?days=${stDays()}` : "";
+  try {
+    const data = await api(`/api/stats/players/${id}/field-map${q}`);
+    if (sttEl("st-player").value !== id) return;
+    fm.data = data;
+  } catch (e) { fm.data = null; sttEl("fm-list").textContent = e.message; return; }
+  fmRender();
+}
+function fmRows(part, ring) {
+  const order = {D: 0, T: 1, S: 2};
+  return Object.entries(part).filter(([k]) => !ring || k[0] === ring)
+    .sort((a, b) => order[a[0][0]] - order[b[0][0]] || (b[1].pct ?? -1) - (a[1].pct ?? -1))
+    .map(([k, c]) => msEl("div", {className: "mv-info", textContent: `${k} — ${stFmt(c.pct, "%")} (${c.hits}/${c.attempts})`}));
+}
+function fmRender() {
+  if (!fm.data) return;
+  const ring = sttEl("fm-ring").value, box = sttEl("fm-list"), known = fmRows(fm.data.known, ring);
+  const parts = [msEl("h4", {textContent: "Treningi (cel znany)"}), ...(known.length ? known : [msEl("p", {textContent: "—"})])];
+  if (sttEl("fm-matches").checked) {
+    const inferred = fmRows(fm.data.inferred, ring);
+    parts.push(msEl("h4", {textContent: "Mecze — cel wnioskowany z trasy"}), ...(inferred.length ? inferred : [msEl("p", {textContent: "—"})]));
+  }
+  box.replaceChildren(...parts);
+}
+const sttForm = document.getElementById("stt-form"), fmForm = document.getElementById("fm-form");
+sttForm.addEventListener("submit", event => event.preventDefault());
+fmForm.addEventListener("submit", event => event.preventDefault());
+document.getElementById("stt-game").addEventListener("change", () => sttRender(true));
+document.getElementById("stt-variant").addEventListener("change", () => sttRender(false));
+fmForm.addEventListener("change", fmRender);
 
 // --- ELO (T16b): ranking, profil, zmiana w podsumowaniu ---
 const eloSign = n => n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
