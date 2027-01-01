@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session
 
 from ..db import db_session
 from ..deps import require_admin
-from ..models import Player, PlayerLog, User
-from ..services import avatars, players, usage
+from ..models import Player, PlayerLog, PlayerMerge, User
+from ..services import avatars, merge, players, usage
 from .players_api import PlayerAPIError, _serialize
 
 router = APIRouter(prefix="/api/admin/players", tags=["admin"])
@@ -84,3 +84,27 @@ def delete_avatar(player_id: int, admin: User = Depends(require_admin),
                      before=json.dumps({"avatar_version": version}), after=None))
     db.commit()
     usage.bump(db, admin.id, "avatar_deleted")
+
+
+merges_router = APIRouter(prefix="/api/admin/merges", tags=["admin"])
+
+
+@merges_router.get("")
+def list_merges(admin: User = Depends(require_admin), db: Session = Depends(db_session)):
+    return merge.list_merges(db)
+
+
+@merges_router.post("/{merge_id}/undo")
+def undo_merge(merge_id: int, admin: User = Depends(require_admin),
+               db: Session = Depends(db_session)):
+    record = db.get(PlayerMerge, merge_id)
+    if record is None:
+        raise HTTPException(404)
+    try:
+        merge.undo_merge(db, record, admin.id)
+    except players.PlayerProblem as exc:
+        db.rollback()
+        raise PlayerAPIError(409, exc.code, exc.message)
+    db.commit()
+    usage.bump(db, admin.id, "player_merge_undone")
+    return {"id": record.id, "undone_at": record.undone_at.isoformat()}

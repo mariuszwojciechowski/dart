@@ -12,7 +12,7 @@ from .. import auth
 from ..config import MAX_AVATAR_BYTES
 from ..db import db_session
 from ..models import Player, PlayerLog, User
-from ..services import avatars, players, sets, usage
+from ..services import avatars, merge, players, sets, usage
 from .auth import NICK_ERRORS
 
 router = APIRouter(prefix="/api/players", tags=["players"])
@@ -27,6 +27,11 @@ class PrefsBody(BaseModel):
     order: list[str]
     doubles: list[str]
     show_route: StrictBool
+
+
+class MergeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    into: int
 
 
 class PlayerAPIError(Exception):
@@ -178,6 +183,30 @@ def delete_guest(player_id: int, user: User = Depends(auth.current_user),
     players.delete_guest(db, player, user.id)
     db.commit()
     usage.bump(db, user.id, "guest_deleted")
+
+
+@router.get("/{player_id}/merge-preview")
+def merge_preview(player_id: int, user: User = Depends(auth.current_user),
+                  db: Session = Depends(db_session)):
+    player = _active_player(db, player_id)
+    return {"darts": merge.darts_of(db, player.id)}
+
+
+@router.post("/{player_id}/merge")
+def merge_guest(player_id: int, payload: MergeBody, user: User = Depends(auth.current_user),
+                db: Session = Depends(db_session)):
+    source = _active_player(db, player_id)
+    if source.user_id is not None:
+        raise PlayerAPIError(422, "bad_merge", "Scalać można tylko gościa.")
+    target = _active_player(db, payload.into)
+    if target.id == source.id:
+        raise PlayerAPIError(422, "bad_merge", "Nie można scalić gracza w samego siebie.")
+    if target.user_id is not None and not players.is_admin(user):
+        raise HTTPException(403)          # przejęcie przez konto, które grało — tylko admin
+    merge.merge_players(db, source, target, user.id)
+    db.commit()
+    usage.bump(db, user.id, "player_merged")
+    return _serialize(target, user)
 
 
 @router.put("/{player_id}/prefs")

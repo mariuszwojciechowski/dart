@@ -152,4 +152,4 @@ def test_players_ui_and_privacy_note(client):
     assert '<h2 id="goscie">Goście</h2>' in privacy
     assert "w profilu." in privacy and "w profilu <span class=\"soon\">" not in privacy
     guests = privacy.split('<h2 id="goscie">', 1)[1].split("</p>", 1)[0]
-    assert "Gości może edytować każdy" in guests and "(wkrótce)" in guests
+    assert "Gości może edytować każdy" in guests and "(wkrótce)" not in guests   # T09.3 zdjęło znacznik

@@ -64,6 +64,20 @@ class PlayerLog(Base):
     at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
+class PlayerMerge(Base):
+    """Scalenie gościa w innego gracza (T09.3); `moved_rows` pozwala je cofnąć."""
+
+    __tablename__ = "player_merge"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    from_player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    into_player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    moved_rows: Mapped[str] = mapped_column(Text)       # JSON {"tabela.kolumna": [klucz, …]}
+    by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
 class Component(Base):
     __tablename__ = "component"
 

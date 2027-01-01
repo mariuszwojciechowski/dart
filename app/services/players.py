@@ -79,6 +79,10 @@ def nick_problem(nick: str) -> str | None:
     return None
 
 
+def is_admin(user) -> bool:
+    return user.email == ADMIN_EMAIL
+
+
 def player_of_user(db: Session, user_id: int) -> Player | None:
     return db.scalar(select(Player).where(Player.user_id == user_id))
 

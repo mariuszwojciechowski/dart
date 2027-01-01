@@ -68,14 +68,13 @@ gdy T20 i T21.1. T11.2 nie blokuje niczego; T10 blokuje tylko T09.4.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T09.3, T09.4, T11.2, T16.2, T19, T20; tor B — brak.
+T09.4, T11.2, T16.2, T19, T20; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T09.3 | scalanie gości | Sonnet 5.5 **high** | A |
 | T09.4 | usunięcie konta → gość | Sonnet 5.5 **high** | A |
 | T11.2 | UI zestawów i magazynu | Sonnet 5.5 medium | A |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A |

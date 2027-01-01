@@ -1,5 +1,14 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T09.3 — scalanie gości i cofnięcie, rejestr kolumn gracza (19.8.0)
+
+- Nowa tabela `player_merge` i `services/merge.py`: `PLAYER_COLUMNS` (kolumny z `player_id` przenoszone przy scaleniu), `EXCLUDED`, `merge_players`, `undo_merge`; `moved_rows` zapisuje klucze przeniesionych wierszy (w tym zestawy, którym zdjęto „domyślny").
+- `POST /api/players/{id}/merge` (gość → gość: każdy zalogowany; gość → konto, które grało: tylko admin, inaczej 403), `GET /api/players/{id}/merge-preview` (liczba lotek do potwierdzenia); `POST /api/admin/merges/{id}/undo` (409 `merge_chain`, `already_undone`), `GET /api/admin/merges`.
+- Nick scalonego gościa zostaje zajęty (odpowiedź właściciela). Dozwolone także przy trwającym meczu/treningu i gdy oba miejsca w meczu zajmuje ten sam gracz.
+- UI: „Scal z…" w profilu gościa (gracze z kontem tylko dla admina) z potwierdzeniem i liczbą lotek; „Scalenia" z „Cofnij" w panelu admina. Nota `/prywatnosc`: zdjęty `(wkrótce)` przy „scalać i usuwać".
+- Test metadanych pilnuje, żeby każda kolumna z FK do `player.id` była w rejestrze albo w `EXCLUDED`. Zdarzenia `player_merged`, `player_merge_undone`.
+- Testy: `tests/test_player_merge.py` (14); zmienione: zbiór zdarzeń w `test_usage` oraz jedna asercja w `test_players_api` (stare `(wkrótce)` przy gościach — sprzeczne z decyzją 9 karty); zakres 121 passed. Pełnej suity nie uruchamiano. Ręcznie (375 px): scalenie z profilu, profil docelowego, cofnięcie w panelu admina.
+
 ## 2027-01-01 — T17.5 — poprawki po review: start aplikacji, cache powłoki (19.7.1)
 
 - `trainings.reannotate_all`: każda sesja w `try/except`; zła sesja zostaje w logu (`Nie poprawiono lotek treningu <id>`), start aplikacji nie pada. Rollbacku nie trzeba: `reannotate_training` liczy wszystko przed zapisem wierszy.

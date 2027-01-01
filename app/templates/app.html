@@ -453,6 +453,8 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
           <select id="adm-account" aria-label="Puste konto"></select>
           <button type="button" id="adm-takeover">Podepnij</button>
         </div>
+        <h4>Scalenia</h4>
+        <div id="adm-merges"></div>
         <h4>Historia</h4>
         <div id="adm-players"></div>
         <table id="adm-log"></table>
@@ -539,7 +541,25 @@ function showProfile(player) {
         profile.hidden = true; listView.hidden = false; loadPlayers();
       } catch (e) { delError.textContent = e.message; }
     };
-    profile.append(del, delError);
+    const mergeBtn = document.createElement("button"); mergeBtn.type = "button"; mergeBtn.textContent = "Scal z…";
+    const mergeBox = document.createElement("div"); mergeBox.className = "avatar-edit"; mergeBox.hidden = true;
+    const pick = document.createElement("select"); pick.setAttribute("aria-label", "Scal z graczem");
+    const others = playersCache.filter(p => p.id !== player.id && (p.is_guest || IS_ADMIN));
+    pick.append(...others.map(p => Object.assign(document.createElement("option"), {value: p.id, textContent: p.nick + (p.is_guest ? "" : " (konto)")})));
+    const go = document.createElement("button"); go.type = "button"; go.textContent = "Scal";
+    mergeBtn.onclick = () => { mergeBox.hidden = !mergeBox.hidden; };
+    go.onclick = async () => {
+      const target = others.find(p => String(p.id) === pick.value);
+      if (!target) return;
+      try {
+        const {darts} = await api(`/api/players/${player.id}/merge-preview`);
+        if (!confirm(`Scalić ${player.nick} w ${target.nick}? Lotek do przeniesienia: ${darts}. Cofnąć może tylko admin.`)) return;
+        const updated = await api(`/api/players/${player.id}/merge`, {method: "POST", body: JSON.stringify({into: target.id})});
+        await loadPlayers(); showProfile(updated);
+      } catch (e) { delError.textContent = e.message; }
+    };
+    mergeBox.append(pick, go);
+    profile.append(mergeBtn, mergeBox, del, delError);
   }
   profile.append(back);
 }
@@ -1637,6 +1657,21 @@ async function admLoad() {
     ...list.map(p => msEl("option", {value: p.id, textContent: p.nick})));
   fill("adm-guest", active.filter(p => p.is_guest));
   fill("adm-account", active.filter(p => !p.is_guest && p.empty));
+  let merges = [];
+  try { merges = await api("/api/admin/merges"); } catch (e) { admMsg(e.message); }
+  document.getElementById("adm-merges").replaceChildren(...(merges.length ? merges.map(m => {
+    const text = `${m.from.nick} → ${m.into.nick} (${m.moved} wierszy)` + (m.undone_at ? " — cofnięte" : "");
+    const row = msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: text}));
+    if (!m.undone_at) {
+      const undo = msEl("button", {type: "button", className: "ms-btn", textContent: "Cofnij"});
+      undo.onclick = async () => {
+        try { await api(`/api/admin/merges/${m.id}/undo`, {method: "POST"}); admMsg(""); admLoad(); loadPlayers(); }
+        catch (e) { admMsg(e.message); }
+      };
+      row.append(undo);
+    }
+    return row;
+  }) : [msEl("p", {textContent: "Brak."})]));
   document.getElementById("adm-players").replaceChildren(...all.map(p => {
     const btn = msEl("button", {type: "button", className: "ms-btn", textContent: "Historia"});
     btn.onclick = () => admLog(p);

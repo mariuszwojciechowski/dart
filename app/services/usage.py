@@ -60,6 +60,8 @@ EVENTS = {
     "guest_taken_over": "Przejęcie gościa przez konto",
     "avatar_uploaded": "Wgranie zdjęcia awatara",
     "avatar_deleted": "Usunięcie zdjęcia awatara",
+    "player_merged": "Scalenie gości",
+    "player_merge_undone": "Cofnięte scalenie",
 }
 
 
