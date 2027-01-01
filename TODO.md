@@ -49,7 +49,7 @@ python3.12 -m venv .venv
 | 2 | T14.1 ✓ → T14.2 ✓ → T15.1 ✓ → T15.2 ✓ → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 ✓ |
 | | T14.3 (poprawki po review) — przed T17.3 | T17.2b (Bob's 27) — przed T16.1 |
 | 3 | T14.3 ✓ → T15.3 ✓ → T14.4 ✓ → T15b.2a ✓ → T17.3 ✓ → T18 ✓ → T13b ✓ → T13c ✓ | T17.2b ✓ → T17.2c ✓ → T16.1 ✓ |
-| | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 → **T09.5** (poprawka po review) → T11.2 | T16b.1 → T20.1 → T19.1 → T21.1 |
+| | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 → T11.2 | T16b.1 ✓ → T20.1 ✓ → T19.1 ✓ → T21.1 ✓ → **T09.5** (poprawka po review, przed T16b) |
 | 4 | T16b → T16.2 → T19 → T20 → T21 | — |
 | po MVP | T22 | — |
 
@@ -65,7 +65,7 @@ gdy T20 i T21.1. T11.2 nie blokuje niczego.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T07.1, T09.5, T11.2, T16b, T16.2, T19, T20; tor B — brak.
+T07.1, T11.2, T16b, T16.2, T19, T20; tor B — T09.5.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
@@ -73,7 +73,7 @@ Każda karta w osobnej sesji. Po każdej partii — review Opusem
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
 | T07.1 | logo → Mecz, awatar → Trening | Haiku 5.5 medium | A |
-| T09.5 | przejęcie nie kasuje danych scalonego gościa | Haiku 5.5 high | A |
+| T09.5 | przejęcie nie kasuje danych scalonego gościa | Haiku 5.5 high | B |
 | T11.2 | UI zestawów i magazynu | Sonnet 5.5 medium | A |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A |
 | T19 | statystyki treningowe + mapa pól — API i UI | Sonnet 5.5 medium | A |
