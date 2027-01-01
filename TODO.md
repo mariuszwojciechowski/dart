@@ -63,7 +63,7 @@ drogi do meczu — można je wpleść wcześniej. Twarde zależności: PLAN.md
 Gotowe (decyzje właściciela wpisane 2027-01-01): tor A —
 [T14.4](tasks/T14.4.md),
 [T18](tasks/T18.md),
-[T13b](tasks/T13b.md), [T13c](tasks/T13c.md); tor B — brak.
+[T13c](tasks/T13c.md); tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej — review Opusem (`/code-review`,
 poziom w PLAN.md §14) i poprawki tym samym modelem. „Partia" = sesja,
@@ -71,7 +71,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| T13b | preferencje trasy, znaczek „N-darter” | Sonnet 5.5 medium | A | K6 |
 | T13c | preferencje trasy w treningach | Haiku 5.5 high | A | K11 |
 | T15b.2 | gra bez sieci (reszta po T15b.2a: IndexedDB, `sw.js`) | Sonnet 5.5 **high** (lepiej 5.6) | A | K8 |
 | T09.2 | usuwanie gości, admin graczy | Sonnet 5.5 medium | A | K9 |

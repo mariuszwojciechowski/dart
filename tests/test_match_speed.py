@@ -104,7 +104,7 @@ def test_post_and_get_return_the_same_fields_plus_darts(client):
     posted = _dart(client, match_id, 20, "T", seq=1).json()
     fetched = client.get(f"/api/matches/{match_id}").json()
     assert set(posted) == {"id", "client_id", "status", "rules", "last_client_seq", "players",
-                           "state", "leg_darts", "route", "quick", "darts"}
+                           "state", "leg_darts", "route", "route_view", "quick", "darts"}
     assert posted == fetched
     assert posted["leg_darts"] == [{"id": posted["leg_darts"][0]["id"], "seat": 0, "visit_no": 1,
                                     "dart_no": 1, "seg": 20, "ring": "T", "points": 60,

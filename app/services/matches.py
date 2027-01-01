@@ -2,11 +2,12 @@
 import json
 from datetime import UTC, datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.games import x01
 from app.games.route import RoutePreferences, suggest_route
+from . import players as players_service
 from ..models import (Dart, DartSet, Leg, LegPlace, LegPlayerSet, Match,
                       MatchPlayer, Player, SetSlot, utcnow)
 
@@ -213,7 +214,7 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
     target_inferred = False
     route = suggest_route(state.scores[active_seat], rules_for(match),
                           state.opened[active_seat], state.visit_darts,
-                          RoutePreferences())
+                          players_service.route_preferences(db.get(Player, player.player_id)))
     if route and route.darts:
         target_seg, target_ring = route.darts[0].seg, route.darts[0].ring
         target_inferred = True
@@ -315,11 +316,22 @@ def match_json(db: Session, match: Match, state: x01.MatchState | None = None, *
                   "dart_no": row.dart_no, "seg": row.seg, "ring": row.ring,
                   "points": row.points, "is_bust": row.is_bust} for row in leg_rows]
     route_json = None
+    route_view = None
     quick = None
     if match.status == "in_progress" and not state.finished:
         seat = state.active_seat
+        active_player = db.get(Player, match_players[seat].player_id)
+        prefs = players_service.read_prefs(active_player)
         route = suggest_route(state.scores[seat], rules_for(match), state.opened[seat],
-                              state.visit_darts, RoutePreferences())
+                              state.visit_darts, players_service.route_preferences(active_player))
+        route_view = {"show": prefs["show_route"], "darter": None}
+        if "nine_dart" in prefs["order"] and current_leg is not None:
+            fastest = suggest_route(state.scores[seat], rules_for(match), state.opened[seat],
+                                    state.visit_darts, RoutePreferences(order=("nine_dart",)))
+            if fastest is not None:
+                thrown = db.scalar(select(func.count(Dart.id)).where(
+                    Dart.leg_id == current_leg.id, Dart.seat == seat))
+                route_view["darter"] = thrown + fastest.total_darts
         if route is not None:
             route_json = {"visits": [{"darts": [{"seg": dart.seg, "ring": dart.ring}
                                                    for dart in visit.darts],
@@ -332,7 +344,7 @@ def match_json(db: Session, match: Match, state: x01.MatchState | None = None, *
     result = {"id": match.id, "client_id": match.client_id, "status": match.status,
               "rules": json.loads(match.rules), "last_client_seq": match.last_client_seq,
               "players": player_rows, "state": state.snapshot(), "leg_darts": leg_darts,
-              "route": route_json, "quick": quick,
+              "route": route_json, "route_view": route_view, "quick": quick,
               "darts": [[seg, ring] for seg, ring in _dart_fields(db, match.id)]}
     if duplicate:
         result["duplicate"] = True

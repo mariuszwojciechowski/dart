@@ -52,6 +52,7 @@ EVENTS = {
     "training_dart": "Lotka treningowa",
     "training_dart_retry": "Powtórzona lotka treningu",
     "training_dart_undone": "Cofnięta lotka treningu",
+    "route_prefs_changed": "Zmiana preferencji trasy",
 }
 
 

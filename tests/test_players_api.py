@@ -27,7 +27,8 @@ def test_player_list_profile_and_guest_creation(client):
     response = client.get("/api/players")
     assert response.status_code == 200
     assert response.json() == [{"id": 1, "nick": "Ala", "initials": "AL",
-                                "is_guest": False, "is_me": True, "can_edit": True}]
+                                "is_guest": False, "is_me": True, "can_edit": True,
+                                "prefs": {"order": [], "doubles": [], "show_route": True}}]
     created = client.post("/api/players", json={"nick": "Tomek"})
     assert created.status_code == 201
     guest = created.json()

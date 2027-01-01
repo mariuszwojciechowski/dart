@@ -2,7 +2,7 @@
 import json
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, StrictBool
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,6 +18,13 @@ router = APIRouter(prefix="/api/players", tags=["players"])
 
 class NickBody(BaseModel):
     nick: str
+
+
+class PrefsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    order: list[str]
+    doubles: list[str]
+    show_route: StrictBool
 
 
 class PlayerAPIError(Exception):
@@ -42,6 +49,7 @@ def _serialize(player: Player, user: User) -> dict:
         "is_guest": player.user_id is None,
         "is_me": player.user_id == user.id,
         "can_edit": players.can_edit_player(user, player),
+        "prefs": players.read_prefs(player),
     }
 
 
@@ -113,4 +121,21 @@ def rename_player(player_id: int, payload: NickBody,
                          after=after, by_user_id=user.id))
         db.commit()
         usage.bump(db, user.id, "nick_changed")
+    return _serialize(player, user)
+
+
+@router.put("/{player_id}/prefs")
+def set_prefs(player_id: int, payload: PrefsBody, user: User = Depends(auth.current_user),
+              db: Session = Depends(db_session)):
+    player = _active_player(db, player_id)
+    if not players.can_edit_player(user, player):
+        raise HTTPException(403)
+    try:
+        prefs = players.validate_prefs(payload.model_dump())
+    except ValueError:
+        raise PlayerAPIError(422, "bad_prefs", "Nieprawidłowe preferencje trasy: "
+                             "nazwy bez powtórzeń, doubly od D1 do D20.")
+    player.prefs = json.dumps(prefs)
+    db.commit()
+    usage.bump(db, user.id, "route_prefs_changed")
     return _serialize(player, user)

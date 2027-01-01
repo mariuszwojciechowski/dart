@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T13b — preferencje trasy i znaczek N-darter (19.0.0)
+
+- `PUT /api/players/{id}/prefs` (kształt `order`/`doubles`/`show_route`, 422 `bad_prefs`, uprawnienia jak przy nicku) i pole `prefs` w `GET /api/players`; zepsuty JSON w bazie daje domyślne. Funkcje `read_prefs`/`route_preferences` w `services/players.py`.
+- Mecz liczy trasę i cel wnioskowany z preferencji gracza na aktywnym miejscu; `match_json` ma `route_view` (`show`, `darter`).
+- UI: sekcja „Trasa" w profilu (checkbox, ↑↓, ulubione doubly), „Pokazuj trasę: nie" chowa tylko napis trasy, znaczek „N-darter w grze". Zdarzenie `route_prefs_changed`.
+- Poprawione testy zależne od kształtu odpowiedzi: `test_players_api.py` (pole `prefs`), `test_match_speed.py` (pole `route_view`), `test_usage.py` (zdarzenie).
+- Testy w `tests/test_route_prefs.py`; zakres (route_prefs, players, usage, mecz, trasa, UI): zielone. Ręcznie (375 px): zapis, błąd `D25`, „D16, D20", znaczek 9→10, ukrycie trasy. Niesprawdzone: brak sekcji w cudzym koncie (tylko `can_edit`). Pełnej suity nie uruchamiano.
+
 ## 2027-01-01 — T18 — UI treningów (18.0.0)
 
 - Zakładka Trening: formularz (gracz lub gość, zestaw, 6 gier z wariantami; X01 solo z tą samą funkcją startu `readStartScore` co mecz), lista „Trwające treningi" i ekran `#trening/<id>`: duży cel, postęp, ostatnie lotki (trafienia wyróżnione), klawiatura pól z podświetleniem celu, „↶" i toast „Cofnij", „Ponów", menu „Zakończ trening".

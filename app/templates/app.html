@@ -110,6 +110,11 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 #match-view [hidden], #match-resume[hidden] { display: none !important; }
 #training-view [hidden], #tr-resume[hidden], #tr-title[hidden], .tr-opts[hidden] { display: none !important; }
 #tr-limit, #tr-attempts { width: 120px; }
+.route-prefs { margin: 14px 0; padding-top: 10px; border-top: 1px solid #3a3533; }
+.route-prefs label { display: block; margin: 6px 0; }
+.route-pref-row { display: flex; align-items: center; gap: 6px; }
+.route-pref-row label { flex: 1; }
+.route-prefs input:not([type=checkbox]) { width: 100%; margin: 6px 0; }
 .tr-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 #tr-head { font-weight: 700; overflow-wrap: anywhere; }
 .tr-target { background: var(--black-2); border-radius: 10px; padding: 14px 10px; margin: 8px 0; text-align: center; font-size: 40px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
@@ -258,6 +263,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <div class="mv-info">
           <div id="mv-visit"></div>
           <div id="mv-route"></div>
+          <div id="mv-darter"></div>
         </div>
         <div id="mv-retry" class="mv-retry" role="alert" hidden>Nie zapisano<span id="mv-retry-n"></span> — <button type="button" id="mv-retry-btn" class="ms-btn">Ponów</button></div>
         <div id="mv-msg" class="player-error" role="status"></div>
@@ -486,9 +492,55 @@ function showProfile(player) {
         await loadPlayers(); showProfile(updated);
       } catch (e) { error.textContent = e.message; }
     };
-    profile.append(form);
+    profile.append(form, routePrefsSection(player));
   }
   profile.append(back);
+}
+// Preferencje trasy (T13b): kolejność, ulubione doubly i widok; PUT /api/players/{id}/prefs.
+const ROUTE_PREF_NAMES = {nine_dart: "9-dart", big_fish: "Big fish", bull_finish: "Finisz na bullu",
+                          preferred_doubles: "Ulubione doubly"};
+function routePrefsSection(player) {
+  const prefs = player.prefs || {order: [], doubles: [], show_route: true};
+  const rows = [...prefs.order, ...Object.keys(ROUTE_PREF_NAMES).filter(n => !prefs.order.includes(n))]
+    .map(name => ({name, on: prefs.order.includes(name)}));
+  const box = document.createElement("section"); box.className = "route-prefs";
+  const title = document.createElement("h4"); title.textContent = "Trasa";
+  const show = document.createElement("input"); show.type = "checkbox"; show.checked = prefs.show_route;
+  const showLabel = document.createElement("label"); showLabel.append(show, " Pokazuj trasę");
+  const list = document.createElement("div");
+  const doubles = document.createElement("input"); doubles.value = prefs.doubles.join(", ");
+  doubles.placeholder = "np. D16, D20, D8"; doubles.setAttribute("aria-label", "Ulubione doubly");
+  const error = document.createElement("div"); error.className = "player-error"; error.setAttribute("role", "status");
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "Zapisz trasę";
+  function renderRows() {
+    list.replaceChildren(...rows.map((row, i) => {
+      const check = document.createElement("input"); check.type = "checkbox"; check.checked = row.on;
+      check.onchange = () => { row.on = check.checked; };
+      const label = document.createElement("label"); label.append(check, " " + ROUTE_PREF_NAMES[row.name]);
+      const move = (text, delta, name) => {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = text;
+        b.setAttribute("aria-label", `${name}: ${ROUTE_PREF_NAMES[row.name]}`);
+        b.disabled = i + delta < 0 || i + delta >= rows.length;
+        b.onclick = () => { [rows[i], rows[i + delta]] = [rows[i + delta], rows[i]]; renderRows(); };
+        return b;
+      };
+      const line = document.createElement("div"); line.className = "route-pref-row";
+      line.append(label, move("↑", -1, "W górę"), move("↓", 1, "W dół"));
+      return line;
+    }));
+  }
+  renderRows();
+  save.onclick = async () => {
+    error.textContent = "";
+    const list = doubles.value.split(/[\s,;]+/).filter(Boolean).map(x => x.toUpperCase());
+    try {
+      const updated = await api(`/api/players/${player.id}/prefs`, {method: "PUT", body: JSON.stringify({
+        order: rows.filter(r => r.on).map(r => r.name), doubles: list, show_route: show.checked})});
+      await loadPlayers(); showProfile(updated);
+    } catch (e) { error.textContent = e.message; }
+  };
+  box.append(title, showLabel, list, doubles, error, save);
+  return box;
 }
 async function api(url, options = {}) {
   const response = await fetch(url, {headers:{"Content-Type":"application/json"}, ...options});
@@ -960,6 +1012,10 @@ function mgRenderInfo(loc) {
   byId("mv-visit").textContent = `Wizyta: ${parts.join(" · ")} = ${thrown.reduce((a, x) => a + mgPts(x.seg, x.ring), 0)}`;
   // Trasa tylko do końca bieżącej wizyty (patrz mgRoute).
   const route = mgRoute(loc);
+  const rv = d.route_view, hideRoute = rv && !rv.show && loc.state.active_seat === d.state.active_seat;
+  byId("mv-route").hidden = !!hideRoute;          // „Pokazuj trasę: nie" chowa tylko napis
+  const darter = rv && rv.darter != null && !mg.queue.length ? rv.darter : null;
+  byId("mv-darter").textContent = darter == null ? "" : `${darter}-darter w grze`;
   byId("mv-route").textContent = !route.known ? "Trasa: …" : route.darts
     ? "Trasa: " + route.darts.map((x, j) => j === 0 ? `[${mgLabel(x.seg, x.ring)}]` : mgLabel(x.seg, x.ring)).join(" ")
     : "Trasa: brak trasy";

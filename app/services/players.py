@@ -1,17 +1,48 @@
 """Gracze i nicki. Warstwa wolna od FastAPI: błędy zgłasza wyjątkami
 domenowymi, nigdy HTTPException."""
+import json
 import unicodedata
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.games.route import RoutePreferences
 from ..config import ADMIN_EMAIL
 from ..models import Player
 from . import sets as sets_service
 
 NICK_MIN = 2
 NICK_MAX = 20
+
+
+# Preferencje trasy (T13b): `player.prefs` to JSON {"order", "doubles", "show_route"}.
+DEFAULT_PREFS = {"order": [], "doubles": [], "show_route": True}
+
+
+def validate_prefs(data) -> dict:
+    """Pełny, poprawny kształt preferencji albo ValueError (walidację listy robi silnik)."""
+    if (not isinstance(data, dict) or set(data) != set(DEFAULT_PREFS)
+            or not isinstance(data["show_route"], bool)
+            or not isinstance(data["order"], list) or not isinstance(data["doubles"], list)
+            or not all(isinstance(item, str) for item in data["order"] + data["doubles"])):
+        raise ValueError("bad prefs shape")
+    RoutePreferences(order=tuple(data["order"]), preferred_doubles=tuple(data["doubles"]))
+    return {"order": list(data["order"]), "doubles": list(data["doubles"]),
+            "show_route": data["show_route"]}
+
+
+def read_prefs(player: Player) -> dict:
+    """Preferencje gracza; puste albo zepsute dają domyślne, nigdy wyjątek."""
+    try:
+        return validate_prefs(json.loads(player.prefs)) if player.prefs else dict(DEFAULT_PREFS)
+    except (ValueError, TypeError):
+        return dict(DEFAULT_PREFS)
+
+
+def route_preferences(player: Player) -> RoutePreferences:
+    prefs = read_prefs(player)
+    return RoutePreferences(order=tuple(prefs["order"]), preferred_doubles=tuple(prefs["doubles"]))
 
 
 class NickTaken(Exception):
