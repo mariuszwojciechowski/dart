@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T20.1 — geometria tarczy, silnik (19.2.0)
+
+- `app/games/board.py`: `field_at(x, y)` (mm od środka, y w górę) i `field_centre(seg, ring)`; granice drutów wg karty.
+- Wspólne przypadki B1–B20 w `tests/board_cases.json` (port JS w T20).
+- Q1 (środek pola single) bez odpowiedzi: `field_centre` dla S zwraca `None`, test C6 jest pominięty (`skip`) do decyzji.
+- Testy zakresu: 62 passed, 1 skipped. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T16b.1 — ELO, silnik (19.1.0)
 
 - `app/services/elo.py`: `replay(matches)` liczy ELO od nowa z meczów `finished` (K 32 do 10 meczów, potem 20; miejsca wg zwycięzcy, setów i legów; remisy).
