@@ -46,10 +46,9 @@ python3.12 -m venv .venv
 |---|---|---|
 | 1 | T09.1 ✓ → T11.1 ✓ → T11.1b ✓ → T12b ✓ → T11.1c ✓ | T12 ✓ → T13 ✓ |
 | | T14.1 może ruszać (T11.1b i T11.1c są na `main`) | |
-| 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 ✓ |
-| | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |
-| | **czeka:** T17.3 rusza, gdy T14.2 jest na `main` (T17.2 ✓) | |
-| 3 | T17.3 → T18 → **pierwszy trening na produkcji** → T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T16.1 |
+| 2 | T14.1 ✓ → T14.2 ✓ → T15.1 ✓ → T15.2 ✓ → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 ✓ |
+| | T14.3 (poprawki po review) — przed T17.3 | T17.2b (Bob's 27) — przed T16.1 |
+| 3 | T14.3 → T17.3 → T18 → **pierwszy trening na produkcji** → T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T17.2b → T16.1 |
 | 4 | T16.2 → T16b → T19 → T20 → T21 | — |
 | po MVP | T22 | — |
 
@@ -60,12 +59,19 @@ drogi do meczu — można je wpleść wcześniej. Twarde zależności: PLAN.md
 
 ## Karty (pozostałe karty nie są jeszcze napisane)
 
+Napisane, czekają na odpowiedzi właściciela (sekcja pytań na górze karty —
+bez odpowiedzi implementujący nie zaczyna): [T13b](tasks/T13b.md),
+[T16.1](tasks/T16.1.md), [T17.3](tasks/T17.3.md), [T18](tasks/T18.md).
+Gotowe bez pytań: [T14.3](tasks/T14.3.md), [T17.2b](tasks/T17.2b.md).
+
 Każda karta w osobnej sesji. Po każdej — review Opusem (`/code-review`,
 poziom w PLAN.md §14) i poprawki tym samym modelem. „Partia" = sesja,
 w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
+| T14.3 | poprawki po review: zestaw „Domyślny" przy starcie, wyścig `client_seq` | Sonnet 5.5 **high** | A | review |
+| T17.2b | Bob's 27: runda bull tylko za bull | Haiku 5.5 medium | B | review |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
 | T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
 | T13b | preferencje trasy | Sonnet 5.5 medium | A | K6 |
@@ -97,15 +103,15 @@ po przeczytaniu kodu, na którym stoją.
 | K3 | zakończona 2027-01-01 | T09.1, T11.1 | Opus high | A |
 | K4 | wykonana 2027-01-01 | T15b.1, T17.1, T17.2 | Opus high | B |
 | K5 | wykonana 2027-01-01 | T14.1, T14.2 | Opus high | A |
-| K6 | T15.1, T15.2 napisane 2027-01-01 (Opus high); T13b po T14.2 | T15.1, T15.2, T13b | Sonnet 5.5 high | A |
-| K7 | po T14.2 | T16.1 | Opus high | B |
+| K6 | wykonana 2027-01-01 (Opus high) | T15.1, T15.2, T13b | Sonnet 5.5 high | A |
+| K7 | wykonana 2027-01-01 | T16.1 | Opus high | B |
 | K8 | po T15b.1 i pierwszym meczu | T15b.2 | Opus high | A |
 | K9 | po T15b.2 | T09.2, T09.3, T09.4 | Opus high | A |
 | K9b | razem z K9 | T10, T11.2 | Sonnet 5.5 high | A |
 | K10 | po T09.4 | T16b | Opus high | A |
 | K10b | razem z K10 | T16.2 | Sonnet 5.5 high | A |
-| K11 | po T14.2 i T17.2 | T17.3 | Opus high | A |
-| K11b | razem z K11 | T18 | Sonnet 5.5 high | A |
+| K11 | wykonana 2027-01-01 | T17.3 | Opus high | A |
+| K11b | wykonana 2027-01-01 (Opus high) | T18 | Sonnet 5.5 high | A |
 | K11c | po T16.1 | T19 | Sonnet 5.5 high | A |
 | K12 | po K11 | T20 | Opus high | A |
 | K12b | razem z K12 | T21 | Sonnet 5.5 high | A |
