@@ -87,4 +87,4 @@ Porównaj ją ze sobą:
 
 ## Stan bieżący
 
-Strona „wkrótce" (T01) i pliki wdrożenia (T02). Kroki ręczne właściciela: `deploy/README.md`, „Pierwsze uruchomienie". Następna karta: T03, gdy dart działa na produkcji.
+Faza 0a zakończona (2027-01-01): `dart.krasnal.cc` działa na produkcji ze stroną „wkrótce", deploy z CI jak w fit, karta na `krasnal.cc`. Następne: faza 0b, karty T04–T08 (pisze je mocniejszy model).

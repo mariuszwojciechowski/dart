@@ -3,6 +3,12 @@
 Najnowsze na górze. Wpis: data, karta i tytuł, do 5 punktów, wersja.
 Szczegóły zostają w commicie.
 
+## 2027-01-01 — T03 — karta „Dart Krasnal" na krasnal.cc (bilans-kcal 28.0.8)
+
+- `deploy/landing/index.html` w bilans-kcal: trzecia karta z linkiem do `https://dart.krasnal.cc` (commit `8f20d65`).
+- Faza 0a zamknięta: `dart.krasnal.cc` na produkcji (v0.1.2), fit, `krasnal.cc` i Pikimocy działają po `setup-vm.sh`.
+- Poprawka T02 w trakcie pierwszego uruchomienia: `setup-vm.sh` uruchamia uv w katalogu aplikacji — `sudo -u` dziedziczył katalog wołającego i uv kończył się „Permission denied" (0.1.2).
+
 ## 2027-01-01 — T02 — wdrożenie na wspólną VM (0.1.1)
 
 - `deploy/`: `dart.service`, `deploy.sh`, `setup-vm.sh`, `fetch-metadata-env.sh`, `load-oauth-secret.sh`, `README.md` (kroki właściciela).

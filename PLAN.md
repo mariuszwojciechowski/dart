@@ -880,8 +880,8 @@ decyduje, czy przejść na mocniejszy model.
 
 Karty powstają przed startem fazy (pisze je mocniejszy model, po
 rozstrzygnięciu pytań z TODECIDE, od których zależą); gotowe leżą w
-`tasks/`, indeks w `TODO.md`. **Napisane: T01–T03** (2027-01-01, testy
-akceptacyjne T01 i T02 sprawdzone na prototypie). Kolejność:
+`tasks/`, indeks w `TODO.md`. **Zrobione: T01–T03** (2027-01-01, faza 0a —
+`dart.krasnal.cc` na produkcji). Kolejność:
 
 | Karta | Zakres | Zależy od | Model / wysiłek |
 |---|---|---|---|

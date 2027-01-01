@@ -8,11 +8,7 @@ startem fazy. **Zanim zaczniesz: sprawdź model z pierwszej linii karty**
 Kroki ręczne właściciela (DNS, klucze, sekrety GitHub, `setup-vm.sh`) są
 w PLAN.md §1, tabela „Kolejność startu" — karty T02 i T03 je przypominają.
 
-## Faza 0a — infrastruktura i strona „wkrótce"
-
-| Karta | Zakres | Zależy od | Model |
-|---|---|---|---|
-| [T03](tasks/T03.md) | karta „Dart Krasnal" na `krasnal.cc` (w repo bilans-kcal) | T02 na produkcji | Haiku 5.5 medium |
+Faza 0a (T01–T03) zakończona 2027-01-01 — [DONE.md](DONE.md).
 
 ## Dalej (karty jeszcze nie napisane)
 
