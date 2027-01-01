@@ -43,7 +43,7 @@ Kroki w kolejności (**W** = właściciel ręcznie, **M** = model w repo):
 | 3 | M | T01 (szkielet + strona „wkrótce") i T02 (pliki wdrożenia) — commity w repo `dart` | `pytest` zielony lokalnie |
 | 4 | W | para kluczy `~/.ssh/dart-deploy`; w repo `dart` sekrety `DEPLOY_HOST` (IP VM), `DEPLOY_USER=dart`, `DEPLOY_SSH_KEY` | sekrety widoczne w Settings → Secrets |
 | 5 | W | push na `main` | job `test` zielony; job `deploy` **czerwony — oczekiwane**, VM jeszcze nie ma `/opt/dart` |
-| 6 | W | na VM: `curl -fsSL https://raw.githubusercontent.com/mariuszwojciechowski/dart/main/deploy/setup-vm.sh \| sudo DART_DOMAIN=dart.krasnal.cc bash` (repo publiczne — klon po https bez logowania, jak fit) | skrypt kończy się „GOTOWE"; `systemctl status dart` aktywny; `curl -I http://127.0.0.1:8323/` → 200 |
+| 6 | W | na VM: `curl -fsSL https://raw.githubusercontent.com/mariuszwojciechowski/dart/main/deploy/setup-vm.sh \| sudo DART_DOMAIN=dart.krasnal.cc bash` (repo publiczne — klon po https bez logowania, jak fit) | skrypt kończy się „GOTOWE"; `systemctl status dart` aktywny; `curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8323/` → 200 (nie `curl -I`: FastAPI odpowiada 405 na HEAD) |
 | 7 | W | klucz publiczny `dart-deploy.pub` → `/home/dart/.ssh/authorized_keys` | — |
 | 8 | W | GitHub Actions → „Re-run jobs" | job `deploy` zielony |
 | 9 | W | `https://dart.krasnal.cc` w przeglądarce; **fit, `krasnal.cc` i `strava.krasnal.cc` dalej działają** | kłódka HTTPS, strona „wkrótce"; trzy stare adresy odpowiadają |
@@ -827,7 +827,7 @@ bezpieczeństwo. Jeśli przy T12 albo T13 testy akceptacyjne nie zielenieją
 po dwóch podejściach na Sonnet 5.5 high — stop i zgłoszenie; właściciel
 decyduje, czy przejść na mocniejszy model.
 
-### Zasady dla implementującego (trafiają do `CLAUDE.md` repo w T01)
+### Zasady dla implementującego (są już w `CLAUDE.md` repo — napisane przed T01, bo implementujący czyta je przed pierwszą kartą)
 
 - **Sprawdzenie modelu przed startem (wymóg właściciela).** Pierwsza linia
   każdej karty to rekomendacja `Model: <model> <wysiłek>`. Zanim
@@ -860,9 +860,12 @@ decyduje, czy przejść na mocniejszy model.
   `mobile.html` w fit); **reguły gry tylko w Pythonie** — jedyny wyjątek to
   licznik offline X01 (`static/x01-offline.js`, §5), który musi przechodzić
   te same przypadki z `tests/x01_cases.json` co silnik Python.
-- Konwencje jak w fit: pytaj przed kodowaniem, commit po każdej istotnej
-  zmianie, **bez pusha**, `VERSION` w górę przy każdej zmianie kodu, pełny
-  pytest za zgodą właściciela, zrobione zadanie → wpis w DONE.md.
+- Konwencje: polecenie „zrób Txx" = zgoda na kod z karty (poza kartą —
+  pytanie), **praca na `main` bez gałęzi, commit po każdej istotnej zmianie
+  i push bez pytania, gdy pełny pytest jest zielony lokalnie** (decyzja
+  właściciela 2027-01-01; suita darta jest mała, a push od T02 = deploy),
+  `VERSION` w górę przy każdej zmianie kodu, zrobione zadanie → wpis
+  w DONE.md.
 - **Tylko język polski** (decyzja G3): teksty wprost w szablonach, jak
   w fit — bez słownika tłumaczeń (i18n). Nazwy w kodzie po angielsku.
 - Zadanie ma być małe: do ~400 linii zmian. Większe dzielimy na karty.
@@ -870,12 +873,14 @@ decyduje, czy przejść na mocniejszy model.
 ### Karty zadań
 
 Karty powstają przed startem fazy (pisze je mocniejszy model, po
-rozstrzygnięciu pytań z TODECIDE, od których zależą). Kolejność:
+rozstrzygnięciu pytań z TODECIDE, od których zależą); gotowe leżą w
+`tasks/`, indeks w `TODO.md`. **Napisane: T01–T03** (2027-01-01, testy
+akceptacyjne T01 i T02 sprawdzone na prototypie). Kolejność:
 
 | Karta | Zakres | Zależy od | Model / wysiłek |
 |---|---|---|---|
-| T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `CLAUDE.md` + `GEMINI.md`, `.gitignore`, `.env.example`; bez kont i bez bazy | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium |
-| T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), health check na `/`, lista kroków ręcznych dla właściciela (§1, tabela kroków) | T01 | Sonnet 5.5 **high** |
+| T01 | szkielet + strona „Dart Krasnal — wkrótce" na `/` w kolorach tarczy: `pyproject.toml`, `config.py` (`DART_*`), `main.py`, `conftest.py` + test strony, `VERSION` 0.1.0, `VERSIONING.md`, `.gitignore`, `.env.example`, `README.md`; bez kont i bez bazy (`CLAUDE.md` + `GEMINI.md` już są) | G2 ✓ (nazwa), logo §2 | Sonnet 5.5 medium |
+| T02 | wdrożenie: `deploy/*`, workflow, `setup-vm.sh` z trzema zmianami (§1), dopisywanie bloku Caddy przez testowany `caddy-add-site.sh`, health check na `/`, kroki ręczne właściciela w `deploy/README.md` | T01 | Sonnet 5.5 **high** |
 | T03 | karta „Dart Krasnal" na `krasnal.cc` — **w repo bilans-kcal** (`deploy/landing/index.html`, zasady i `VERSION` bilans-kcal) | G2 ✓, logo §2, T02 na produkcji | Haiku 5.5 medium |
 | T04 | utwardzenie: `middleware.py`, `install_hardening`, testy z fit | T01 | Sonnet 5.5 **high** |
 | T05 | `/prywatnosc` z §12 — **tekst czyta właściciel przed wdrożeniem**; musi być na produkcji przed kontami | B6 ✓, G1 ✓ | Haiku 5.5 medium |
