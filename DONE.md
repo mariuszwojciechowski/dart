@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T13c — preferencje trasy w treningach (19.0.1)
+
+- `services/trainings.py`: oba wywołania `next_target` dostają preferencje gracza sesji (`players.route_preferences`, ta sama funkcja co mecz), czytane przy każdym wywołaniu.
+- Działa w X01 solo i checkout; pozostałe gry ignorują preferencje; `target_inferred` bez zmian.
+- Testy w `tests/test_trainings_prefs.py` (4 przypadki z karty); zakres: 112 passed. Pełnej suity nie uruchamiano.
+
 ## 2027-01-01 — T13b — preferencje trasy i znaczek N-darter (19.0.0)
 
 - `PUT /api/players/{id}/prefs` (kształt `order`/`doubles`/`show_route`, 422 `bad_prefs`, uprawnienia jak przy nicku) i pole `prefs` w `GET /api/players`; zepsuty JSON w bazie daje domyślne. Funkcje `read_prefs`/`route_preferences` w `services/players.py`.

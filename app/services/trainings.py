@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.games import training, x01
+from . import players as players_service
 from ..models import Dart, DartSet, Player, TrainingSession, utcnow
 
 INFERRED_GAMES = {"x01_solo", "checkout"}       # cel to podpowiedź trasy (decyzja P1)
@@ -36,6 +37,11 @@ def _state(session: TrainingSession, rows: list[Dart]):
     for row in rows:
         state = engine.apply(state, x01.Dart(row.seg, row.ring))
     return state
+
+
+def _prefs(db: Session, session: TrainingSession):
+    """Preferencje trasy gracza sesji (T13c), czytane przy każdym wywołaniu."""
+    return players_service.route_preferences(db.get(Player, session.player_id))
 
 
 def _remaining(game: str, state) -> int | None:
@@ -128,7 +134,7 @@ def add_dart(db: Session, session: TrainingSession, *, seg: int, ring: str, clie
     rows = _rows(db, session.id)
     state = _state(session, rows)
     engine = training.GAMES[session.game]
-    target = engine.next_target(state)
+    target = engine.next_target(state, _prefs(db, session))
     remaining = _remaining(session.game, state)
     if not _claim_seq(db, session, client_seq):
         return _dart_retry(db, session, client_seq, seg, ring)
@@ -196,7 +202,7 @@ def session_json(db: Session, session: TrainingSession, *, duplicate: bool = Fal
     rows = _rows(db, session.id)
     state = _state(session, rows)
     engine = training.GAMES[session.game]
-    target = engine.next_target(state) if session.status == "in_progress" else None
+    target = engine.next_target(state, _prefs(db, session)) if session.status == "in_progress" else None
     player = db.get(Player, session.player_id)
     dart_set = db.get(DartSet, session.set_id)
     result = {
