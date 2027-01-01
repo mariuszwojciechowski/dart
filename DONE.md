@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T21.1 — analiza trafień z tarczy i porównanie zestawów, silnik (19.3.0)
+
+- `app/services/board_stats.py`: `group` (przesunięcie, rozrzut RMS, centrum), `heatmap` (siatka `cell_mm`, klucze `i,j` w polu `cells`), `compare_sets` (2–3 zestawy: `set_stats` bez zmian + `board`).
+- Lotki bez współrzędnych, bez celu, z celem `ANY` albo bez znanego środka (pudło, single — T20.1 Q1) są pomijane.
+- Kształt wyniku `heatmap` (`cells` zagnieżdżone) to moja interpretacja karty; do potwierdzenia w T21.
+- Testy zakresu: 26 passed (razem z testami T16.1). Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T20.1 — geometria tarczy, silnik (19.2.0)
 
 - `app/games/board.py`: `field_at(x, y)` (mm od środka, y w górę) i `field_centre(seg, ring)`; granice drutów wg karty.

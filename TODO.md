@@ -87,7 +87,6 @@ Każda karta w osobnej sesji. Po każdej partii — review Opusem
 | T19 | statystyki treningowe + mapa pól — API i UI | Sonnet 5.5 medium | A |
 | T20 | tarcza SVG z lupą | Sonnet 5.5 **high** (lepiej 5.6) | A |
 | T19.1 | silnik statystyk treningów | Sonnet 5.5 medium | B |
-| T21.1 | silnik skupienia, heatmapy, porównania | Sonnet 5.5 medium | B |
 | T16b | ELO — API, ranking, wykres | nienapisana | A |
 | T21 | heatmapy, porównanie zestawów — UI | nienapisana | A |
 | T22 | turniej (po MVP) | później | A |
