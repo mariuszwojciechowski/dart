@@ -38,7 +38,7 @@ Kroki w kolejności (**W** = właściciel ręcznie, **M** = model w repo):
 
 | # | Kto | Krok | Sprawdzenie |
 |---|---|---|---|
-| 1 | W | SSH na VM: `free -m`, `df -h`, `sudo ss -ltnp` (zajęte porty) | wolne ≥ 200 MB RAM (inaczej: swap 1 GB — decyzja właściciela), port 8323 wolny |
+| 1 | W | SSH na VM: `free -m`, `df -h`, `sudo ss -ltnp` (zajęte porty) | wolne ≥ 200 MB RAM, port 8323 wolny. **Zrobione 2027-01-01:** dostępne 240 MB, bez swapu — **decyzja właściciela: bez swapu** |
 | 2 | W | Cloudflare: rekord A `dart` → IP VM, **ten sam tryb proxy co `fit` i `strava`** | `dig +short dart.krasnal.cc` zwraca IP VM |
 | 3 | M | T01 (szkielet + strona „wkrótce") i T02 (pliki wdrożenia) — commity w repo `dart` | `pytest` zielony lokalnie |
 | 4 | W | para kluczy `~/.ssh/dart-deploy`; w repo `dart` sekrety `DEPLOY_HOST` (IP VM), `DEPLOY_USER=dart`, `DEPLOY_SSH_KEY` | sekrety widoczne w Settings → Secrets |
@@ -105,6 +105,12 @@ Te same pliki i ten sam przepływ, tylko z innymi nazwami:
   `DART_AUTH=both`, `DART_ALLOWED_EMAILS=*`, `DART_MAX_USERS` (limit kont).
 - Infrastruktura GCP (VM, firewall, IP) zostaje w `deploy/terraform/`
   bilans-kcal — dart nie ma własnego Terraform dla tej samej maszyny.
+- **Bez swapu** (decyzja właściciela 2027-01-01, przy 240 MB dostępnych
+  przed dartem). Ryzyko przyjęte: szczyt pamięci (`pip install` przy
+  deployu, nocne aktualizacje) może uruchomić OOM killera, który zabije
+  któryś proces — także fit albo Pikimocy. Objaw i diagnoza:
+  `sudo journalctl -k | grep -iE 'out of memory|killed process'`; gdy się
+  zdarzy — wracamy do pytania o swap.
 - **Najpierw `free -m` na VM** (krok 1): 1 GB RAM dzielą już uvicorn fit,
   gunicorn Pikimocy (pandas + numpy) i Caddy. Trzeci proces to ~80–120 MB.
 - DNS (krok 2) **przed** `setup-vm.sh` — bez rekordu Caddy nie wyrobi
