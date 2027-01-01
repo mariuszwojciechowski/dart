@@ -1,5 +1,14 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T10 — awatar ze zdjęcia (19.7.0)
+
+- `services/avatars.py`: zdjęcie (JPEG, HEIC…) → kadr kwadratowy ze środka, 256 px, WebP 80, bez EXIF; pliki `DATA_DIR/avatars/{id}-{wersja}.webp`, nowy plik → commit → usunięcie starego; limit `MAX_IMAGE_PIXELS = 40 000 000` (decyzja właściciela), za duży lub nie-obraz → 422 `bad_image`.
+- API: `POST`/`DELETE /api/players/me/avatar`, `GET /api/players/{id}/avatar?v=` (tylko zalogowani, `immutable`), `DELETE /api/admin/players/{id}/avatar` (log `avatar_delete`); `avatar_url` w graczach i w `players` meczu; gość zawsze `null`.
+- UI: jedna funkcja `avatarFill` (zdjęcie albo inicjały w kolorze z `id % 3`) na liście, w profilu, nagłówku i tablicy meczu (aktywny gracz 48 px); edycja własnego zdjęcia (canvas 512 px JPEG, podgląd, „Zapisz", „Usuń zdjęcie"), admin usuwa cudze zdjęcie. Nota `/prywatnosc`: „(opcjonalnie)" bez „wkrótce", `PRIVACY_VERSION` bez zmian.
+- Nowe zależności z karty: `pillow`, `pillow-heif` (w `pyproject.toml`; zainstalowane lokalnie w `.venv`). Zdarzenia `avatar_uploaded`, `avatar_deleted`.
+- **Uwaga dla właściciela: sprawdź pamięć VM (`journalctl`, `free -m`) po pierwszym wgraniu zdjęcia.**
+- Testy: `tests/test_avatar.py` (12); zmienione tylko zbiór zdarzeń w `test_usage` i oczekiwany kształt gracza w `test_players_api` (`avatar_url`); zakres 144 passed. Pełnej suity nie uruchamiano. Ręcznie (375 px): wgranie zdjęcia, nagłówek, profil, tablica meczu; nie sprawdzone: prawdziwe zdjęcie z telefonu i HEIC w przeglądarce.
+
 ## 2027-01-01 — T09.2 — usuwanie gości i panel admina graczy (19.6.0)
 
 - `DELETE /api/players/{id}`: każdy zalogowany usuwa gościa (`deleted_at`, wpis `player_log` `delete`; nick zostaje zajęty; konto → 403). Przycisk „Usuń gościa" w profilu gościa.

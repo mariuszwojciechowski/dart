@@ -67,7 +67,7 @@ gdy T20 i T21.1. T11.2 nie blokuje niczego; T10 blokuje tylko T09.4.
 
 ## Karty
 
-Gotowe w `tasks/` (2027-01-01): tor A — T10, T17.5,
+Gotowe w `tasks/` (2027-01-01): tor A — T17.5,
 T09.3, T09.4, T11.2, T16.2, T19, T20; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
@@ -75,7 +75,6 @@ Każda karta w osobnej sesji. Po każdej partii — review Opusem
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T10 | awatar | Sonnet 5.5 medium | A |
 | T17.5 | start aplikacji przy złej sesji treningu, cache powłoki po wylogowaniu | Haiku 5.5 high | A |
 | T09.3 | scalanie gości | Sonnet 5.5 **high** | A |
 | T09.4 | usunięcie konta → gość | Sonnet 5.5 **high** | A |

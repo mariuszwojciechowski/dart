@@ -58,6 +58,8 @@ EVENTS = {
     "guest_deleted": "Usunięcie gościa",
     "player_restored": "Przywrócenie gracza",
     "guest_taken_over": "Przejęcie gościa przez konto",
+    "avatar_uploaded": "Wgranie zdjęcia awatara",
+    "avatar_deleted": "Usunięcie zdjęcia awatara",
 }
 
 

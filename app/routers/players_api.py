@@ -1,16 +1,18 @@
 """API listy graczy, publicznych profili i edycji nicków."""
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, StrictBool
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import auth
+from ..config import MAX_AVATAR_BYTES
 from ..db import db_session
 from ..models import Player, PlayerLog, User
-from ..services import players, sets, usage
+from ..services import avatars, players, sets, usage
 from .auth import NICK_ERRORS
 
 router = APIRouter(prefix="/api/players", tags=["players"])
@@ -50,6 +52,7 @@ def _serialize(player: Player, user: User) -> dict:
         "is_me": player.user_id == user.id,
         "can_edit": players.can_edit_player(user, player),
         "prefs": players.read_prefs(player),
+        "avatar_url": avatars.avatar_url(player),
     }
 
 
@@ -71,6 +74,35 @@ def _validate_nick(db: Session, nick: str, player_id: int | None = None) -> str:
     return players.clean_nick(nick)
 
 
+def _my_player(db: Session, user: User) -> Player:
+    player = players.player_of_user(db, user.id)
+    if player is None:
+        raise HTTPException(404)
+    return player
+
+
+@router.post("/me/avatar")
+def upload_avatar(file: UploadFile = File(...), user: User = Depends(auth.current_user),
+                  db: Session = Depends(db_session)):
+    player = _my_player(db, user)
+    data = file.file.read(MAX_AVATAR_BYTES + 1)          # nigdy więcej niż limit + 1 bajt
+    if len(data) > MAX_AVATAR_BYTES:
+        raise PlayerAPIError(422, "bad_image", "Zdjęcie jest za duże (limit 2 MB).")
+    try:
+        avatars.set_avatar(db, player, data)
+    except avatars.AvatarProblem as exc:
+        raise PlayerAPIError(422, "bad_image", str(exc))
+    usage.bump(db, user.id, "avatar_uploaded")
+    return _serialize(player, user)
+
+
+@router.delete("/me/avatar", status_code=204)
+def delete_my_avatar(user: User = Depends(auth.current_user), db: Session = Depends(db_session)):
+    player = _my_player(db, user)
+    avatars.delete_avatar(db, player)
+    usage.bump(db, user.id, "avatar_deleted")
+
+
 @router.get("")
 def list_players(user: User = Depends(auth.current_user), db: Session = Depends(db_session)):
     rows = db.scalars(
@@ -78,6 +110,19 @@ def list_players(user: User = Depends(auth.current_user), db: Session = Depends(
                              Player.merged_into_player_id.is_(None))
         .order_by(Player.nick_norm, Player.id)).all()
     return [_serialize(player, user) for player in rows]
+
+
+@router.get("/{player_id}/avatar")
+def get_avatar(player_id: int, v: int | None = None, user: User = Depends(auth.current_user),
+               db: Session = Depends(db_session)):
+    player = db.get(Player, player_id)
+    if (player is None or avatars.avatar_url(player) is None or v != player.avatar_version):
+        raise HTTPException(404)
+    path = avatars.avatar_path(player.id, player.avatar_version)
+    if not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, media_type="image/webp",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 @router.get("/{player_id}")

@@ -305,9 +305,11 @@ def match_json(db: Session, match: Match, state: x01.MatchState | None = None, *
         player = db.get(Player, item.player_id)
         selection = sets_by_seat.get(item.seat)
         dart_set = db.get(DartSet, selection.set_id) if selection else None
+        from .avatars import avatar_url
         from .players import initials
         player_rows.append({"seat": item.seat, "player_id": item.player_id,
                             "nick": player.nick, "initials": initials(player.nick),
+                            "avatar_url": avatar_url(player),
                             "set_id": dart_set.id if dart_set else None,
                             "set_name": dart_set.name if dart_set else None})
     leg_rows = (db.scalars(select(Dart).where(Dart.leg_id == current_leg.id).order_by(Dart.id)).all()

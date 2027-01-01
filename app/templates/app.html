@@ -35,6 +35,12 @@ header h1 { font-size: 17px; margin: 0; }
 .who { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
           background: var(--red); color: var(--cream); font-weight: 700; font-size: 13px; }
+.avatar { overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.big { width: 48px; height: 48px; font-size: 18px; }
+.mv-player .avatar { margin: 0 auto 4px; width: 28px; height: 28px; font-size: 11px; box-shadow: 0 0 0 2px var(--cream); }
+.mv-player.active .avatar { width: 48px; height: 48px; font-size: 18px; }
+.avatar-edit { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .who button { font: inherit; font-size: 13px; background: none; border: none; padding: 4px;
               color: var(--green-text); text-decoration: underline; cursor: pointer; }
 main { max-width: 680px; margin: 0 auto; padding: 16px; }
@@ -489,7 +495,7 @@ function showProfile(player) {
   profile.hidden = false;
   profile.replaceChildren();
   const avatar = document.createElement("div"); avatar.className = "avatar";
-  avatar.textContent = player.initials;
+  avatarFill(avatar, player);
   const title = document.createElement("h3"); title.textContent = player.nick;
   const kind = document.createElement("p"); kind.className = "player-kind";
   kind.textContent = player.is_guest ? "Gość" : "Konto";
@@ -508,11 +514,20 @@ function showProfile(player) {
       event.preventDefault(); error.textContent = "";
       try {
         const updated = await api(`/api/players/${player.id}`, {method:"PATCH", body:JSON.stringify({nick:input.value})});
-        if (updated.is_me) { headerNick.textContent = updated.nick; headerInitials.textContent = updated.initials; }
+        if (updated.is_me) { headerNick.textContent = updated.nick; avatarFill(headerInitials, updated); }
         await loadPlayers(); showProfile(updated);
       } catch (e) { error.textContent = e.message; }
     };
     profile.append(form, routePrefsSection(player));
+  }
+  if (player.is_me) profile.append(avatarEditor(player));
+  else if (IS_ADMIN && player.avatar_url) {
+    const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Usuń zdjęcie";
+    rm.onclick = async () => {
+      try { await api(`/api/admin/players/${player.id}/avatar`, {method: "DELETE"}); await loadPlayers(); profile.hidden = true; listView.hidden = false; }
+      catch (e) { alert(e.message); }
+    };
+    profile.append(rm);
   }
   if (player.is_guest) {
     const del = document.createElement("button"); del.type = "button"; del.textContent = "Usuń gościa";
@@ -527,6 +542,52 @@ function showProfile(player) {
     profile.append(del, delError);
   }
   profile.append(back);
+}
+// Zdjęcie własnego profilu: plik → kadr ze środka 512 px JPEG (canvas) → podgląd → „Zapisz".
+async function avatarDownscale(file) {
+  try {
+    const bmp = await createImageBitmap(file, {imageOrientation: "from-image"});
+    const side = Math.min(bmp.width, bmp.height), c = document.createElement("canvas");
+    c.width = c.height = Math.min(512, side);
+    c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, c.width, c.height);
+    return await new Promise(resolve => c.toBlob(resolve, "image/jpeg", 0.82));
+  } catch (_) { return file; }          // np. HEIC bez dekodera: serwer przerobi sam (limit 2 MB)
+}
+function avatarEditor(player) {
+  const box = document.createElement("div"); box.className = "avatar-edit";
+  const input = document.createElement("input"); input.type = "file"; input.accept = "image/*";
+  input.setAttribute("aria-label", "Zmień zdjęcie");
+  const preview = document.createElement("span"); preview.className = "avatar big"; preview.hidden = true;
+  const save = document.createElement("button"); save.type = "button"; save.textContent = "Zapisz"; save.hidden = true;
+  const error = document.createElement("div"); error.className = "player-error"; error.setAttribute("role", "status");
+  let blob = null;
+  input.onchange = async () => {
+    error.textContent = ""; blob = input.files[0] ? await avatarDownscale(input.files[0]) : null;
+    if (!blob) { preview.hidden = save.hidden = true; return; }
+    preview.replaceChildren(Object.assign(document.createElement("img"), {src: URL.createObjectURL(blob), alt: ""}));
+    preview.hidden = save.hidden = false;
+  };
+  save.onclick = async () => {
+    const form = new FormData(); form.append("file", blob, "avatar.jpg");
+    try {
+      const updated = await api("/api/players/me/avatar", {method: "POST", body: form, headers: {}});
+      await loadPlayers(); showProfile(updated); refreshHeaderAvatar();
+    } catch (e) { error.textContent = e.message; }
+  };
+  box.append(input, preview, save);
+  if (player.avatar_url) {
+    const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "Usuń zdjęcie";
+    rm.onclick = async () => {
+      try {
+        await api("/api/players/me/avatar", {method: "DELETE"});
+        const fresh = await api(`/api/players/${player.id}`);
+        await loadPlayers(); showProfile(fresh); refreshHeaderAvatar();
+      } catch (e) { error.textContent = e.message; }
+    };
+    box.append(rm);
+  }
+  box.append(error);
+  return box;
 }
 // Preferencje trasy (T13b): kolejność, ulubione doubly i widok; PUT /api/players/{id}/prefs.
 const ROUTE_PREF_NAMES = {nine_dart: "9-dart", big_fish: "Big fish", bull_finish: "Finisz na bullu",
@@ -588,13 +649,29 @@ async function api(url, options = {}) {
   }
   return response.status === 204 ? null : response.json();
 }
+// Awatar (T10): zdjęcie albo inicjały w kole w stałym kolorze gracza (jedna funkcja wszędzie).
+const AVATAR_BG = ["var(--red)", "var(--green)", "#3a3532"];
+const IS_ADMIN = {{ "true" if is_admin else "false" }};
+function avatarFill(el, player) {            // player: {id, initials, avatar_url}
+  el.replaceChildren(); el.style.background = AVATAR_BG[player.id % 3];
+  if (player.avatar_url) {
+    const img = document.createElement("img"); img.src = player.avatar_url; img.alt = "";
+    el.append(img);
+  } else el.textContent = player.initials;
+}
+async function refreshHeaderAvatar() {
+  try {
+    const me = (await api("/api/players")).find(p => p.is_me);
+    if (me) avatarFill(headerInitials, me);
+  } catch (_) {}
+}
 async function loadPlayers() {
   playersList.replaceChildren();
   try {
     playersCache = await api("/api/players");
     for (const player of playersCache) {
       const button = document.createElement("button"); button.type = "button"; button.className = "player-card";
-      const avatar = document.createElement("span"); avatar.className = "avatar"; avatar.textContent = player.initials;
+      const avatar = document.createElement("span"); avatar.className = "avatar"; avatarFill(avatar, player);
       const name = document.createElement("span"); name.textContent = player.nick;
       const kind = document.createElement("span"); kind.className = "player-kind";
       kind.textContent = player.is_guest ? "gość" : (player.is_me ? "ty" : "konto");
@@ -1109,7 +1186,9 @@ function mgRenderBoard(loc) {
   const d = mg.data, st = loc.state, hasSets = d.rules.sets_to_win != null;
   byId("mv-board").replaceChildren(...d.players.map(p => {
     const active = p.seat === st.active_seat;
-    return msEl("div", {className: "mv-player" + (active ? " active" : "")},
+    const avatar = msEl("span", {className: "avatar"});
+    avatarFill(avatar, {id: p.player_id, initials: p.initials, avatar_url: p.avatar_url});
+    return msEl("div", {className: "mv-player" + (active ? " active" : "")}, avatar,
       msEl("div", {className: "mv-nick", textContent: (active ? "▸ " : "") + p.nick}),
       msEl("div", {className: "mv-score", textContent: String(st.scores[p.seat])}),
       msEl("div", {className: "mv-legs", textContent:
@@ -1523,6 +1602,7 @@ window.addEventListener("hashchange", () => {
   if (TABS.includes(tab)) fetch("/api/usage/tab", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({tab})}).catch(() => {});
 });
 showTab();
+refreshHeaderAvatar();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js", {scope: "/"}).catch(() => {});

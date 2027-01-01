@@ -1,12 +1,14 @@
 """Panel admina: przywracanie gości, przejęcie gościa przez puste konto, dziennik gracza (T09.2)."""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
 
 from ..db import db_session
 from ..deps import require_admin
-from ..models import Player, User
-from ..services import players, usage
+from ..models import Player, PlayerLog, User
+from ..services import avatars, players, usage
 from .players_api import PlayerAPIError, _serialize
 
 router = APIRouter(prefix="/api/admin/players", tags=["admin"])
@@ -68,3 +70,17 @@ def takeover(guest_id: int, payload: TakeoverBody, admin: User = Depends(require
 def log(player_id: int, admin: User = Depends(require_admin), db: Session = Depends(db_session)):
     _player_or_404(db, player_id)
     return players.log_entries(db, player_id)
+
+
+@router.delete("/{player_id}/avatar", status_code=204)
+def delete_avatar(player_id: int, admin: User = Depends(require_admin),
+                  db: Session = Depends(db_session)):
+    player = _player_or_404(db, player_id)
+    if player.avatar_version is None:
+        raise HTTPException(404)
+    version = player.avatar_version
+    avatars.delete_avatar(db, player)
+    db.add(PlayerLog(player_id=player.id, action="avatar_delete", by_user_id=admin.id,
+                     before=json.dumps({"avatar_version": version}), after=None))
+    db.commit()
+    usage.bump(db, admin.id, "avatar_deleted")
