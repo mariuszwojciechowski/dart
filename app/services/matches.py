@@ -215,6 +215,29 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
     return True, False
 
 
+QUICK_FILL = ((20, "S"), (5, "S"), (1, "S"), (19, "T"))
+
+
+def quick_keys(db: Session, player_id: int, score: int,
+               route_first: tuple[int, str] | None) -> list[dict]:
+    """Szybki rząd: 4 najczęstsze pola gracza w tej samej fazie (punktowanie > 170,
+    kończenie ≤ 170) z ostatnich 500 lotek meczowych; braki z domyślnych."""
+    phase = Dart.remaining_before > 170 if score > 170 else Dart.remaining_before <= 170
+    history = db.execute(select(Dart.seg, Dart.ring).where(
+        Dart.player_id == player_id, Dart.leg_id.is_not(None), phase)
+        .order_by(Dart.id.desc()).limit(500)).all()
+    counts: dict[tuple[int, str], int] = {}
+    for seg, ring in history:
+        if ring != "MISS" and (seg, ring) != route_first:
+            counts[(seg, ring)] = counts.get((seg, ring), 0) + 1
+    ranked = sorted(counts, key=lambda key: (-counts[key], -x01.Dart(*key).points, key))
+    picked = ranked[:4]
+    for key in QUICK_FILL:
+        if len(picked) < 4 and key not in picked and key != route_first:
+            picked.append(key)
+    return [{"seg": seg, "ring": ring} for seg, ring in picked]
+
+
 def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
     match_players = _players(db, match.id)
     state = load_state(db, match)
@@ -243,6 +266,7 @@ def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
                   "points": row.points, "is_bust": row.is_bust}
                  for row in rows if current_leg and row.leg_id == current_leg.id]
     route_json = None
+    quick = None
     if match.status == "in_progress" and not state.finished:
         seat = state.active_seat
         route = suggest_route(state.scores[seat], rules_for(match), state.opened[seat],
@@ -253,10 +277,13 @@ def match_json(db: Session, match: Match, *, duplicate: bool = False) -> dict:
                                       "after": visit.score_after}
                                      for visit in route.visits],
                           "darts_left": route.total_darts}
+        first = route.darts[0] if route and route.darts else None
+        quick = quick_keys(db, match_players[seat].player_id, state.scores[seat],
+                           (first.seg, first.ring) if first else None)
     result = {"id": match.id, "client_id": match.client_id, "status": match.status,
               "rules": json.loads(match.rules), "last_client_seq": match.last_client_seq,
               "players": player_rows, "state": state.snapshot(), "leg_darts": leg_darts,
-              "route": route_json}
+              "route": route_json, "quick": quick}
     if duplicate:
         result["duplicate"] = True
     return result

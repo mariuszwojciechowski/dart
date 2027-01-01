@@ -66,7 +66,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| [T15.2](tasks/T15.2.md) | UI: ekran gry | Sonnet 5.5 medium | A | K6 |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
 | T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
 | T13b | preferencje trasy | Sonnet 5.5 medium | A | K6 |

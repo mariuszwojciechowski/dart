@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15.2 — UI: ekran gry (16.0.0)
+
+- Ekran `#mecz/<id>`: tablica, wizyta, trasa, szybki rząd, klawiatura pól w kolorach tarczy, klawiatura fizyczna, toast „Cofnij", BUST, baner końca lega, zmiana zestawu między legami.
+- Polecenia po kolei z `client_seq`; błąd sieci → „Ponów" z tym samym ciałem; `leg_locked` → pytanie o odblokowanie; wibracja i Wake Lock.
+- Podsumowanie meczu, przerwanie, lista „Trwające mecze" z „Wznów"; pole `quick` w odpowiedzi API (7 przypadków w `tests/test_match_quick.py`).
+- Powtórka lotki kończącej mecz dostaje z API 409 `match_closed` (kolejność sprawdzeń w `add_dart`, T14.1) — UI odświeża wtedy stan; poprawka po stronie serwera to osobna decyzja.
+- Pełny `pytest`: 343 passed; sprawdzenie ręczne na 375 px wykonane.
+
 ## 2027-01-01 — T14.2 — mecz API: korekty (15.0.0)
 
 - Cofnij (z `unlock` dla zakończonego lega i meczu), poprawka lotki w bieżącym legu (`patch_conflict` przy zmianie przebiegu), zmiana zestawu między legami, przerwanie; wszystkie z `client_seq` i powtórką bez skutku.
