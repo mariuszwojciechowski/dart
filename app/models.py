@@ -5,7 +5,7 @@ wszystkich (nick). Wszystkie dane gry wskazują `player_id`, nigdy `user_id`.
 Gość = `Player` bez `User` (`user_id` NULL)."""
 from datetime import UTC, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -62,6 +62,49 @@ class PlayerLog(Base):
     after: Mapped[str | None] = mapped_column("after", Text)
     by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
     at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Component(Base):
+    __tablename__ = "component"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    kind: Mapped[str] = mapped_column(String, index=True)
+    brand: Mapped[str | None] = mapped_column(String)
+    model: Mapped[str | None] = mapped_column(String)
+    weight_g: Mapped[float | None] = mapped_column(Float)
+    length_mm: Mapped[float | None] = mapped_column(Float)
+    attrs: Mapped[str] = mapped_column(Text, default="{}")
+    notes: Mapped[str | None] = mapped_column(Text)
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class DartSet(Base):
+    __tablename__ = "dart_set"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    name: Mapped[str] = mapped_column(String)
+    weight_g: Mapped[float | None] = mapped_column(Float)
+    notes: Mapped[str | None] = mapped_column(Text)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class SetSlot(Base):
+    __tablename__ = "set_slot"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    set_id: Mapped[int] = mapped_column(ForeignKey("dart_set.id"), index=True)
+    slot: Mapped[str] = mapped_column(String)
+    component_id: Mapped[int] = mapped_column(ForeignKey("component.id"), index=True)
+    from_at: Mapped[datetime] = mapped_column(DateTime)
+    to_at: Mapped[datetime | None] = mapped_column(DateTime)
+    by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
 
 
 class UsageDaily(Base):

@@ -34,6 +34,9 @@ EVENTS = {
     "tab_turniej": "Zakładka Turniej",
     "guest_added": "Dodanie gościa",
     "nick_changed": "Zmiana nicku",
+    "component_created": "Nowy element w magazynie",
+    "set_created": "Nowy zestaw",
+    "slot_changed": "Wymiana elementu w zestawie",
 }
 
 

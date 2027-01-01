@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T11.1 — magazyn elementów i zestawy lotek (7.0.0)
+
+- Dodano API magazynu elementów i zestawów z walidacją atrybutów zależną od rodzaju.
+- Historia slotów zapisuje wymiany w czasie; dodano podgląd układu zestawu dla wskazanej chwili, podpowiedzi marki/modelu i archiwizację.
+- Zaktualizowano zdarzenia użycia i notę prywatności; pełna suita: 182 passed.
+
 ## 2027-01-01 — T09.1 — gracze i goście (6.0.0)
 
 - Zakładka Gracze ma listę, profil publiczny, dodawanie gości i zmianę nicku z kontrolą uprawnień.
