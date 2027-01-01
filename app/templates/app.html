@@ -53,6 +53,40 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .player-kind { opacity: .7; font-size: 13px; }
 .player-error { flex-basis: 100%; color: var(--red-text); min-height: 1em; }
 .player-profile .avatar { width: 64px; height: 64px; font-size: 24px; margin: 8px 0; }
+.ms fieldset { border: none; background: var(--black-2); border-radius: 10px; padding: 14px; margin: 10px 0; min-width: 0; }
+.ms legend { padding: 0; margin-bottom: 10px; font-weight: 700; }
+.ms [hidden] { display: none !important; }
+.ms-chips, .ms-seg, .ms-inline { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-inline { margin-top: 8px; align-items: center; }
+.ms-inline input { flex: 1; min-width: 120px; }
+.ms input:not([type=radio]):not([type=checkbox]), .ms select, .ms-btn, .ms-chip, .ms-order button {
+  font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b;
+  border-radius: 8px; padding: 10px; min-height: 44px; }
+.ms-btn, .ms-chip, .ms-order button { cursor: pointer; }
+#ms-guest-open, #ms-shuffle { margin-top: 10px; }
+.ms-chip[aria-pressed="true"], .ms-seg label:has(input:checked) { background: var(--cream); color: var(--black); border-color: var(--cream); }
+.ms-seg label { position: relative; display: grid; place-items: center; min-width: 44px; min-height: 44px;
+                padding: 8px 12px; border: 1px solid #554f4b; border-radius: 8px; background: #302c2a; cursor: pointer; }
+.ms-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.ms-seg label:has(input:focus-visible) { outline: 2px solid var(--green-text); }
+.ms-rule { margin: 12px 0; }
+.ms-label { display: block; font-size: 14px; opacity: .8; margin-bottom: 6px; }
+.ms-switch { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.ms-switch input { width: 22px; height: 22px; }
+.ms-note { font-size: 14px; opacity: .8; margin: 0 0 8px; }
+#ms-hint { opacity: 1; min-height: 1em; }
+.ms-order { list-style: none; padding: 0; margin: 0; }
+.ms-order li { border-top: 1px solid #3a3533; padding: 10px 0; }
+.ms-order li:first-child { border-top: none; }
+.ms-row { display: flex; align-items: center; gap: 6px; }
+.ms-row .ms-nick { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+.ms-row button { width: 44px; padding: 0; }
+.ms-set { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ms-set select { flex: 1; min-width: 140px; }
+.ms-start { width: 100%; font: inherit; font-size: 18px; font-weight: 700; color: var(--cream);
+            background: var(--red); border: none; border-radius: 10px; min-height: 52px; cursor: pointer; }
+.ms-start:disabled { opacity: .45; cursor: default; }
+#match-view p { margin-top: 0; }
 footer { text-align: center; font-size: 12px; opacity: .7; margin: 32px 0 8px; }
 footer a { color: var(--green-text); }
 nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex;
@@ -78,8 +112,86 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
 <main>
   <section id="tab-mecz" data-tab="mecz">
     <h2>Mecz</h2>
-    <div class="soon">Mecze X01 dla 1–4 graczy, z podpowiedzią trasy
-    zamknięcia — <strong>wkrótce</strong>.</div>
+    <form id="match-setup" class="ms" novalidate>
+      <fieldset>
+        <legend>1. Gracze</legend>
+        <div id="ms-players" class="ms-chips" aria-live="polite"></div>
+        <button type="button" id="ms-guest-open" class="ms-btn">+ Gość</button>
+        <div id="ms-guest" class="ms-inline" hidden>
+          <input id="ms-guest-nick" maxlength="20" aria-label="Nick gościa" placeholder="Nick gościa">
+          <button type="button" id="ms-guest-add" class="ms-btn">Dodaj</button>
+          <div class="player-error" id="ms-guest-error" role="status"></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>2. Kolejność i zestawy</legend>
+        <p class="ms-note">Rzuca od góry. Bull-up? Ustaw kolejność ręcznie.</p>
+        <ol id="ms-order" class="ms-order"></ol>
+        <button type="button" id="ms-shuffle" class="ms-btn">Losuj kolejność</button>
+      </fieldset>
+      <fieldset id="ms-rules">
+        <legend>3. Reguły</legend>
+        <div class="ms-rule"><span class="ms-label">Start</span>
+          <div class="ms-seg">
+            <label><input type="radio" name="start" value="501" checked><b>501</b></label>
+            <label><input type="radio" name="start" value="301">301</label>
+            <label><input type="radio" name="start" value="701">701</label>
+            <label><input type="radio" name="start" value="other">Inny</label>
+          </div>
+          <div id="ms-start-other" class="ms-inline" hidden>
+            <input id="ms-start-value" type="number" inputmode="numeric" min="101" max="1001" step="1" aria-label="Własny start (101–1001)" placeholder="101–1001">
+            <div class="player-error" id="ms-start-error" role="status"></div>
+          </div>
+        </div>
+        <div class="ms-rule"><span class="ms-label">Wejście</span>
+          <div class="ms-seg">
+            <label><input type="radio" name="in_mode" value="straight" checked><b>Dowolne</b></label>
+            <label><input type="radio" name="in_mode" value="double">Double</label>
+            <label><input type="radio" name="in_mode" value="master">Master</label>
+          </div>
+        </div>
+        <div class="ms-rule"><span class="ms-label">Wyjście</span>
+          <div class="ms-seg">
+            <label><input type="radio" name="out_mode" value="straight">Dowolne</label>
+            <label><input type="radio" name="out_mode" value="double" checked><b>Double</b></label>
+            <label><input type="radio" name="out_mode" value="master">Master</label>
+          </div>
+        </div>
+        <div class="ms-rule"><span class="ms-label">Legi — best of</span>
+          <div class="ms-seg">
+            <label><input type="radio" name="legs_best_of" value="1" checked><b>1</b></label>
+            <label><input type="radio" name="legs_best_of" value="3">3</label>
+            <label><input type="radio" name="legs_best_of" value="5">5</label>
+            <label><input type="radio" name="legs_best_of" value="7">7</label>
+            <label><input type="radio" name="legs_best_of" value="9">9</label>
+            <label><input type="radio" name="legs_best_of" value="11">11</label>
+          </div>
+        </div>
+        <div class="ms-rule">
+          <label class="ms-switch"><input type="checkbox" id="ms-sets-on"> Sety</label>
+          <div id="ms-sets" class="ms-inline" hidden>
+            <label for="ms-sets-to-win" class="ms-label">Sety — first to</label>
+            <select id="ms-sets-to-win">
+              <option>1</option><option>2</option><option selected>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option><option>9</option>
+            </select>
+          </div>
+        </div>
+        <div class="ms-rule" id="ms-leg-end" hidden><span class="ms-label">Koniec lega</span>
+          <div class="ms-seg">
+            <label><input type="radio" name="leg_end" value="first_checkout" checked><b>Pierwsze zamknięcie</b></label>
+            <label><input type="radio" name="leg_end" value="placements">Miejsca</label>
+          </div>
+        </div>
+      </fieldset>
+      <p id="ms-hint" class="ms-note" role="status"></p>
+      <button type="submit" id="ms-start" class="ms-start" disabled>Start</button>
+      <div class="player-error" id="ms-error" role="status"></div>
+    </form>
+    <div id="match-view" class="soon" hidden>
+      <p id="mv-text"></p>
+      <button type="button" id="mv-back" class="ms-btn">Wróć</button>
+    </div>
   </section>
   <section id="tab-trening" data-tab="trening">
     <h2>Trening</h2>
@@ -194,8 +306,205 @@ guestForm.onsubmit = async event => {
     guestForm.reset(); await loadPlayers(); showProfile(player);
   } catch (e) { guestError.textContent = e.message; }
 };
+// --- Mecz: formularz startu (T15.1) ---
+const ms = {
+  form: document.getElementById("match-setup"),
+  view: document.getElementById("match-view"),
+  players: document.getElementById("ms-players"),
+  order: document.getElementById("ms-order"),
+  hint: document.getElementById("ms-hint"),
+  start: document.getElementById("ms-start"),
+  error: document.getElementById("ms-error"),
+  guestBox: document.getElementById("ms-guest"),
+  guestNick: document.getElementById("ms-guest-nick"),
+  guestError: document.getElementById("ms-guest-error"),
+  startOther: document.getElementById("ms-start-other"),
+  startValue: document.getElementById("ms-start-value"),
+  startError: document.getElementById("ms-start-error"),
+  setsOn: document.getElementById("ms-sets-on"),
+  setsBox: document.getElementById("ms-sets"),
+  setsToWin: document.getElementById("ms-sets-to-win"),
+  legEnd: document.getElementById("ms-leg-end"),
+};
+let msAll = [];          // gracze z GET /api/players
+let msLoaded = false;
+let msSelected = [];     // id graczy w kolejności rzucania
+let msSets = {};         // player_id → lista zestawów
+let msChosen = {};       // player_id → set_id
+let msNewSet = {};       // player_id → {open, value, error}
+let msClientId = crypto.randomUUID();
+let msBusy = false;
+const msPlayer = id => msAll.find(p => p.id === id);
+function msEl(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  Object.assign(el, props); el.append(...children); return el;
+}
+async function msLoadSets(playerId) {
+  try {
+    msSets[playerId] = await api(`/api/players/${playerId}/sets`);
+    if (!msSets[playerId].some(s => s.id === msChosen[playerId])) {
+      const def = msSets[playerId].find(s => s.is_default) || msSets[playerId][0];
+      msChosen[playerId] = def ? def.id : undefined;
+    }
+  } catch (e) { ms.error.textContent = e.message; }
+  msRender();
+}
+function msSelect(playerId) {
+  if (msSelected.includes(playerId)) return;
+  if (msSelected.length >= 4) { ms.error.textContent = "Mecz to najwyżej 4 graczy."; return; }
+  msSelected.push(playerId);
+  msLoadSets(playerId);
+}
+function msStartScore() {
+  const choice = ms.form.querySelector("[name=start]:checked").value;
+  if (choice !== "other") return Number(choice);
+  const value = Number(ms.startValue.value);
+  return Number.isInteger(value) && value >= 101 && value <= 1001 ? value : null;
+}
+function msRender() {
+  ms.players.replaceChildren(...msAll.map(p => {
+    const on = msSelected.includes(p.id);
+    const chip = msEl("button", {type: "button", className: "ms-chip",
+      textContent: (on ? "✓ " : "") + p.nick + (p.is_guest ? " (gość)" : "")});
+    chip.setAttribute("aria-pressed", on);
+    chip.onclick = () => {
+      ms.error.textContent = "";
+      if (on) msSelected = msSelected.filter(id => id !== p.id); else msSelect(p.id);
+      msRender();
+    };
+    return chip;
+  }));
+  ms.order.replaceChildren(...msSelected.map((id, i) => {
+    const p = msPlayer(id);
+    const move = (label, text, delta, disabled) => {
+      const b = msEl("button", {type: "button", textContent: text, disabled});
+      b.setAttribute("aria-label", `${label}: ${p.nick}`);
+      b.onclick = () => {
+        if (delta === 0) msSelected.splice(i, 1);
+        else [msSelected[i], msSelected[i + delta]] = [msSelected[i + delta], msSelected[i]];
+        msRender();
+      };
+      return b;
+    };
+    const row = msEl("div", {className: "ms-row"},
+      msEl("span", {textContent: `${i + 1}.`}), msEl("span", {className: "ms-nick", textContent: p.nick}),
+      move("W górę", "↑", -1, i === 0), move("W dół", "↓", 1, i === msSelected.length - 1),
+      move("Usuń", "✕", 0, false));
+    const setBox = msEl("div", {className: "ms-set"});
+    const list = msSets[id];
+    if (!list) setBox.append(msEl("span", {className: "ms-note", textContent: "Wczytuję zestawy…"}));
+    else {
+      const select = msEl("select");
+      select.setAttribute("aria-label", `Zestaw: ${p.nick}`);
+      select.append(...list.map(s => msEl("option", {value: s.id, textContent: s.name, selected: s.id === msChosen[id]})));
+      select.onchange = () => { msChosen[id] = Number(select.value); msRender(); };
+      setBox.append(select);
+      if (p.can_edit) {
+        const state = msNewSet[id] || (msNewSet[id] = {open: false, value: "", error: ""});
+        if (!state.open) {
+          const open = msEl("button", {type: "button", className: "ms-btn", textContent: "+ nowy zestaw"});
+          open.onclick = () => { state.open = true; msRender(); };
+          setBox.append(open);
+        } else {
+          const input = msEl("input", {maxLength: 40, value: state.value, placeholder: "Nazwa, np. Barowe"});
+          input.setAttribute("aria-label", `Nazwa nowego zestawu: ${p.nick}`);
+          input.oninput = () => { state.value = input.value; };
+          const add = msEl("button", {type: "button", className: "ms-btn", textContent: "Dodaj"});
+          add.onclick = async () => {
+            state.error = "";
+            try {
+              const created = await api(`/api/players/${id}/sets`, {method: "POST", body: JSON.stringify({name: state.value})});
+              msNewSet[id] = {open: false, value: "", error: ""};
+              msChosen[id] = created.id;
+              await msLoadSets(id);
+            } catch (e) { state.error = e.message; msRender(); }
+          };
+          setBox.append(input, add, msEl("div", {className: "player-error", textContent: state.error}));
+        }
+      }
+    }
+    return msEl("li", {}, row, setBox);
+  }));
+  const choice = ms.form.querySelector("[name=start]:checked").value;
+  ms.startOther.hidden = choice !== "other";
+  const score = msStartScore();
+  ms.startError.textContent = choice === "other" && ms.startValue.value !== "" && score === null
+    ? "Start: liczba od 101 do 1001." : "";
+  ms.setsBox.hidden = !ms.setsOn.checked;
+  ms.legEnd.hidden = msSelected.length < 3;
+  const n = msSelected.length;
+  ms.hint.textContent = n === 1 ? "Mecz to 2–4 graczy. W pojedynkę — Trening (X01 solo)."
+    : n === 0 ? "Wybierz 2–4 graczy." : "";
+  const ready = n >= 2 && n <= 4 && msSelected.every(id => msChosen[id]) && score !== null;
+  ms.start.disabled = !ready || msBusy;
+}
+async function msLoad() {
+  try {
+    msAll = await api("/api/players");
+    msSelected = msSelected.filter(id => msPlayer(id));
+    const me = msAll.find(p => p.is_me);
+    if (!msLoaded && me && !msSelected.length) msSelect(me.id);   // własny gracz zaznaczony na starcie
+    msLoaded = true;
+  } catch (e) { ms.error.textContent = e.message; }
+  msRender();
+}
+function msReset() {
+  msSelected = []; msChosen = {}; msNewSet = {}; msClientId = crypto.randomUUID();
+  msLoaded = false; ms.guestBox.hidden = true; ms.form.reset(); ms.error.textContent = "";
+}
+document.getElementById("ms-guest-open").onclick = () => { ms.guestBox.hidden = false; ms.guestNick.focus(); };
+document.getElementById("ms-guest-add").onclick = async () => {
+  ms.guestError.textContent = "";
+  try {
+    const guest = await api("/api/players", {method: "POST", body: JSON.stringify({nick: ms.guestNick.value})});
+    msAll.push(guest); ms.guestNick.value = ""; ms.guestBox.hidden = true;
+    msSelect(guest.id); msRender();
+  } catch (e) { ms.guestError.textContent = e.message; }
+};
+document.getElementById("ms-shuffle").onclick = () => {
+  for (let i = msSelected.length - 1; i > 0; i--) {   // Fisher–Yates
+    const j = Math.floor(Math.random() * (i + 1));
+    [msSelected[i], msSelected[j]] = [msSelected[j], msSelected[i]];
+  }
+  msRender();
+};
+document.getElementById("ms-rules").addEventListener("change", msRender);
+ms.startValue.addEventListener("input", msRender);
+ms.form.onsubmit = async event => {
+  event.preventDefault();
+  if (ms.start.disabled) return;
+  const rules = {
+    start_score: msStartScore(),
+    in_mode: ms.form.querySelector("[name=in_mode]:checked").value,
+    out_mode: ms.form.querySelector("[name=out_mode]:checked").value,
+    legs_best_of: Number(ms.form.querySelector("[name=legs_best_of]:checked").value),
+    sets_to_win: ms.setsOn.checked ? Number(ms.setsToWin.value) : null,
+    leg_end: msSelected.length >= 3 ? ms.form.querySelector("[name=leg_end]:checked").value : "first_checkout",
+  };
+  const body = {client_id: msClientId, rules,
+                players: msSelected.map(id => ({player_id: id, set_id: msChosen[id]}))};
+  ms.error.textContent = ""; msBusy = true; msRender();
+  try {
+    const match = await api("/api/matches", {method: "POST", body: JSON.stringify(body)});
+    msReset();
+    location.hash = "#mecz/" + match.id;
+  } catch (e) {
+    // Błąd sieci: ten sam client_id przy ponowieniu — serwer nie założy drugiego meczu.
+    ms.error.textContent = e instanceof TypeError ? "Brak połączenia. Spróbuj ponownie." : e.message;
+  } finally { msBusy = false; msRender(); }
+};
+document.getElementById("mv-back").onclick = () => { location.hash = "#mecz"; };
+function showMatchTab(sub) {
+  const inMatch = /^\d+$/.test(sub || "");
+  ms.form.hidden = inMatch;
+  ms.view.hidden = !inMatch;
+  if (inMatch) document.getElementById("mv-text").textContent = `Mecz #${sub} założony. Ekran gry — wkrótce.`;
+  else msLoad();
+}
+
 function showTab() {
-  const name = location.hash.slice(1);
+  // Adres: #zakładka albo #zakładka/<id> — zakładka to część przed „/".
+  const [name, sub] = location.hash.slice(1).split("/", 2);
   const tab = TABS.includes(name) ? name : "mecz";
   document.querySelectorAll("section[data-tab]").forEach(s =>
     s.classList.toggle("active", s.dataset.tab === tab));
@@ -204,6 +513,7 @@ function showTab() {
     else a.removeAttribute("aria-current");
   });
   if (tab === "gracze") { profile.hidden = true; listView.hidden = false; loadPlayers(); }
+  if (tab === "mecz") showMatchTab(TABS.includes(name) ? sub : undefined);
 }
 window.addEventListener("hashchange", () => {
   showTab();

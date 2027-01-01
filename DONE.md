@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15.1 — UI: start meczu (14.0.0)
+
+- Zakładka Mecz: wybór 2–4 graczy, gość na miejscu, kolejność (↑, ↓, ✕, losowanie) i zestaw każdego gracza z „+ nowy zestaw".
+- Reguły: start, wejście, wyjście, legi, sety i koniec lega (3–4 graczy); `client_id` stały przy ponowieniu.
+- Start → `#mecz/<id>` z zaślepką do T15.2; zakładka to część adresu przed „/".
+- Poprawiono `tests/test_usage.py`: zbiór `usage.EVENTS` o 4 zdarzenia z T14.1. Pełny `pytest` po rebase: 318 passed.
+
 ## 2027-01-01 — T17.2 — treningi: silnik 2 (13.0.0)
 
 - Dodano Punktowanie, Checkout z trybami losowym i 121 oraz X01 solo na wspólnych silnikach X01 i trasy.
