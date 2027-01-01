@@ -71,7 +71,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
 | T13b | preferencje trasy, znaczek „N-darter” | Sonnet 5.5 medium | A | K6 |
 | T13c | preferencje trasy w treningach | Haiku 5.5 high | A | K11 |
 | T15b.2 | gra bez sieci (reszta po T15b.2a: IndexedDB, `sw.js`) | Sonnet 5.5 **high** (lepiej 5.6) | A | K8 |

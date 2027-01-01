@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T18 — UI treningów (18.0.0)
+
+- Zakładka Trening: formularz (gracz lub gość, zestaw, 6 gier z wariantami; X01 solo z tą samą funkcją startu `readStartScore` co mecz), lista „Trwające treningi" i ekran `#trening/<id>`: duży cel, postęp, ostatnie lotki (trafienia wyróżnione), klawiatura pól z podświetleniem celu, „↶" i toast „Cofnij", „Ponów", menu „Zakończ trening".
+- Podsumowanie wg gry z „Jeszcze raz" (nowy `client_id`, config bez pól `null` — obejście tej samej niespójności `config()` silników co w T17.3) i „← Trening".
+- Wspólne z meczem: `mgLabel`, `mgKeyClass`, `mgKey`, `mgToast`, wake lock. Bez klawiatury fizycznej i `mgParse` — wg decyzji T15.3 (karta T18 pkt 8 o nich mówiła wcześniej).
+- Testy w `tests/test_training_ui.py`; zakres: 85 passed. Smoke ręczny w widoku 375 px: każda gra (start, 3 lotki, cofnij, „Zakończ trening", podsumowanie), „Jeszcze raz" (celność, checkout 121, zegar z limitem), błąd sieci → „Ponów" bez duplikatu, „Wróć" z listy. Niesprawdzone: trening każdej gry doprowadzony do naturalnego końca i test na prawdziwym telefonie. Pełnej suity nie uruchamiano.
+
 ## 2027-01-01 — T17.3 — treningi: API (17.0.0)
 
 - Tabela `training_session` i `POST/GET /api/trainings` (start z `client_id`, lista trwających, sesja), lotki, `undo` i `end` z `client_seq`, `duplicate` i warunkowym UPDATE-em numeru polecenia (jak mecz, T14.3).

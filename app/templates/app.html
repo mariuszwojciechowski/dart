@@ -108,6 +108,17 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .mv-sets .ms-row { margin: 4px 0; }
 .mv-sets .ms-row button { width: auto; padding: 0 12px; white-space: nowrap; }
 #match-view [hidden], #match-resume[hidden] { display: none !important; }
+#training-view [hidden], #tr-resume[hidden], #tr-title[hidden], .tr-opts[hidden] { display: none !important; }
+#tr-limit, #tr-attempts { width: 120px; }
+.tr-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+#tr-head { font-weight: 700; overflow-wrap: anywhere; }
+.tr-target { background: var(--black-2); border-radius: 10px; padding: 14px 10px; margin: 8px 0; text-align: center; font-size: 40px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.tr-last { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; margin: 8px 0; }
+.tr-dart { padding: 4px 8px; border-radius: 8px; border: 1px solid #554f4b; font-weight: 700; }
+.tr-dart.hit { background: var(--green); border-color: var(--green); }
+#tr-summary { background: var(--black-2); border-radius: 10px; padding: 14px; }
+#tr-summary p { margin: 4px 0; }
+#tr-summary button { margin: 8px 8px 0 0; }
 .mv-keys { display: grid; gap: 6px; margin: 6px 0; }
 .mv-keys.n5 { grid-template-columns: repeat(5, 1fr); }
 .mv-keys.n2 { grid-template-columns: repeat(2, 1fr); }
@@ -262,9 +273,143 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
     </div>
   </section>
   <section id="tab-trening" data-tab="trening">
-    <h2>Trening</h2>
-    <div class="soon">Popularne treningi (Round the Clock, Bob's 27 i inne)
-    — <strong>wkrótce</strong>.</div>
+    <h2 id="tr-title">Trening</h2>
+    <section id="tr-resume" class="ms-resume" aria-labelledby="tr-resume-title" hidden>
+      <h3 id="tr-resume-title">Trwające treningi</h3>
+      <div id="tr-resume-list"></div>
+    </section>
+    <form id="tr-setup" class="ms" novalidate>
+      <fieldset>
+        <legend>1. Gracz i zestaw</legend>
+        <div id="tr-players" class="ms-chips" aria-live="polite"></div>
+        <button type="button" id="tr-guest-open" class="ms-btn">+ Gość</button>
+        <div id="tr-guest" class="ms-inline" hidden>
+          <input id="tr-guest-nick" maxlength="20" aria-label="Nick gościa" placeholder="Nick gościa">
+          <button type="button" id="tr-guest-add" class="ms-btn">Dodaj</button>
+          <div class="player-error" id="tr-guest-error" role="status"></div>
+        </div>
+        <div class="ms-set"><select id="tr-set" aria-label="Zestaw"></select></div>
+      </fieldset>
+      <fieldset id="tr-rules">
+        <legend>2. Gra</legend>
+        <div class="ms-rule">
+          <select id="tr-game" name="game" aria-label="Gra">
+            <option value="around_clock">Dookoła zegara</option>
+            <option value="target_practice">Celność na polu</option>
+            <option value="bobs27">Bob's 27</option>
+            <option value="scoring">Punktowanie</option>
+            <option value="checkout">Checkout</option>
+            <option value="x01_solo">X01 solo</option>
+          </select>
+        </div>
+      <div class="tr-opts" data-game="around_clock" hidden>
+        <div class="ms-rule"><span class="ms-label">Tryb</span><div class="ms-seg">
+          <label><input type="radio" name="ac_mode" value="any" checked><b>Dowolne</b></label>
+          <label><input type="radio" name="ac_mode" value="single">Single</label>
+          <label><input type="radio" name="ac_mode" value="double">Double</label>
+          <label><input type="radio" name="ac_mode" value="triple">Triple</label>
+        </div></div>
+        <div class="ms-rule">
+          <label class="ms-switch"><input type="checkbox" id="tr-jumps" name="ac_jumps"> Skoki</label>
+          <label class="ms-switch"><input type="checkbox" name="ac_bull" checked> Z Bullem</label>
+          <label for="tr-limit" class="ms-label">Limit lotek na cel (puste = bez limitu)</label>
+          <input id="tr-limit" name="ac_limit" type="number" inputmode="numeric" min="1" max="99" step="1" placeholder="bez limitu">
+        </div>
+      </div>
+      <div class="tr-opts" data-game="target_practice" hidden>
+        <div class="ms-rule"><span class="ms-label">Cel</span><div class="ms-seg">
+          <label><input type="radio" name="tp_preset" value="t20" checked><b>T20 ×60</b></label>
+          <label><input type="radio" name="tp_preset" value="t19">T19 ×60</label>
+          <label><input type="radio" name="tp_preset" value="d16">D16 ×30</label>
+          <label><input type="radio" name="tp_preset" value="s20">S20 ×99</label>
+          <label><input type="radio" name="tp_preset" value="bull">Bull ×30</label>
+          <label><input type="radio" name="tp_preset" value="d_random">D losowy ×30</label>
+        </div></div>
+      </div>
+      <div class="tr-opts" data-game="bobs27" hidden><p class="ms-note">Bez opcji: 20 rund na double od D1 do D20, na końcu Bull.</p></div>
+      <div class="tr-opts" data-game="scoring" hidden>
+        <div class="ms-rule"><span class="ms-label">Pole</span><div class="ms-seg">
+          <label><input type="radio" name="sc_seg" value="20" checked><b>20</b></label>
+          <label><input type="radio" name="sc_seg" value="19">19</label>
+        </div></div>
+        <div class="ms-rule"><span class="ms-label">Wizyty</span><div class="ms-seg">
+          <label><input type="radio" name="sc_visits" value="10" checked><b>10 wizyt</b></label>
+          <label><input type="radio" name="sc_visits" value="33">33 wizyty</label>
+        </div></div>
+      </div>
+      <div class="tr-opts" data-game="checkout" hidden>
+        <div class="ms-rule"><span class="ms-label">Tryb</span><div class="ms-seg">
+          <label><input type="radio" name="co_mode" value="random" checked><b>Losowy</b></label>
+          <label><input type="radio" name="co_mode" value="121">121</label>
+        </div></div>
+      <div id="tr-co-random">
+        <div class="ms-rule"><span class="ms-label">Zakres</span><div class="ms-seg">
+          <label><input type="radio" name="co_range" value="2-40" checked><b>2–40</b></label>
+          <label><input type="radio" name="co_range" value="41-100">41–100</label>
+          <label><input type="radio" name="co_range" value="61-121">61–121</label>
+          <label><input type="radio" name="co_range" value="101-170">101–170</label>
+        </div></div>
+        <div class="ms-rule"><span class="ms-label">Lotki na próbę</span><div class="ms-seg">
+          <label><input type="radio" name="co_darts" value="3" checked><b>3 lotki</b></label>
+          <label><input type="radio" name="co_darts" value="9">9 lotek</label>
+        </div></div>
+      </div>
+        <div class="ms-rule"><label for="tr-attempts" class="ms-label">Próby</label>
+          <input id="tr-attempts" name="co_attempts" type="number" inputmode="numeric" min="1" max="100" step="1" value="10"></div>
+        <div class="ms-rule"><span class="ms-label">Wyjście</span><div class="ms-seg">
+          <label><input type="radio" name="co_out" value="double" checked><b>Double</b></label>
+          <label><input type="radio" name="co_out" value="straight">Dowolne</label>
+          <label><input type="radio" name="co_out" value="master">Master</label>
+        </div></div>
+      </div>
+      <div class="tr-opts" data-game="x01_solo" hidden>
+        <div class="ms-rule"><span class="ms-label">Start</span>
+          <div class="ms-seg">
+            <label><input type="radio" name="start" value="501" checked><b>501</b></label>
+            <label><input type="radio" name="start" value="301">301</label>
+            <label><input type="radio" name="start" value="701">701</label>
+            <label><input type="radio" name="start" value="other">Inny</label>
+          </div>
+          <div id="tr-start-other" class="ms-inline" hidden>
+            <input id="tr-start-value" type="number" inputmode="numeric" min="101" max="1001" step="1" aria-label="Własny start (101–1001)" placeholder="101–1001">
+            <div class="player-error" id="tr-start-error" role="status"></div>
+          </div>
+        </div>
+        <div class="ms-rule"><span class="ms-label">Wejście</span><div class="ms-seg">
+          <label><input type="radio" name="x_in" value="straight" checked><b>Dowolne</b></label>
+          <label><input type="radio" name="x_in" value="double">Double</label>
+          <label><input type="radio" name="x_in" value="master">Master</label>
+        </div></div>
+        <div class="ms-rule"><span class="ms-label">Wyjście</span><div class="ms-seg">
+          <label><input type="radio" name="x_out" value="double" checked><b>Double</b></label>
+          <label><input type="radio" name="x_out" value="straight">Dowolne</label>
+          <label><input type="radio" name="x_out" value="master">Master</label>
+        </div></div>
+      </div>
+      </fieldset>
+      <button type="submit" id="tr-start" class="ms-start" disabled>Start</button>
+      <div class="player-error" id="tr-error" role="status"></div>
+    </form>
+    <div id="training-view" hidden>
+      <div id="tr-game-view">
+        <div class="tr-bar"><span id="tr-head"></span>
+          <button type="button" class="ms-btn" id="tr-menu-btn" aria-expanded="false" aria-controls="tr-menu" aria-label="Menu treningu">⋯</button>
+        </div>
+        <div id="tr-menu" class="mv-menu" hidden>
+          <button type="button" class="ms-btn" id="tr-end">Zakończ trening</button>
+        </div>
+        <div id="tr-target" class="tr-target" aria-live="polite"></div>
+        <div id="tr-progress" class="mv-info"></div>
+        <div id="tr-last" class="tr-last" aria-label="Ostatnie lotki"></div>
+        <div id="tr-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="tr-retry-btn" class="ms-btn">Ponów</button></div>
+        <div id="tr-msg" class="player-error" role="status"></div>
+        <div id="tr-mods" class="mv-keys n4"></div>
+        <div id="tr-keys" class="mv-keys n5"></div>
+        <div id="tr-special" class="mv-keys n2"></div>
+      </div>
+      <div id="tr-summary" hidden></div>
+      <div id="tr-toast" class="mv-toast" role="status" hidden></div>
+    </div>
   </section>
   <section id="tab-statystyki" data-tab="statystyki">
     <h2>Statystyki</h2>
@@ -429,12 +574,13 @@ function msSelect(playerId) {
   msSelected.push(playerId);
   msLoadSets(playerId);
 }
-function msStartScore() {
-  const choice = ms.form.querySelector("[name=start]:checked").value;
+function readStartScore(form, input) {       // wspólne dla formularza meczu i treningu (X01 solo)
+  const choice = form.querySelector("[name=start]:checked").value;
   if (choice !== "other") return Number(choice);
-  const value = Number(ms.startValue.value);
+  const value = Number(input.value);
   return Number.isInteger(value) && value >= 101 && value <= 1001 ? value : null;
 }
+const msStartScore = () => readStartScore(ms.form, ms.startValue);
 function msRender() {
   ms.players.replaceChildren(...msAll.map(p => {
     const on = msSelected.includes(p.id);
@@ -586,6 +732,7 @@ ms.form.onsubmit = async event => {
 // w tle, po kolei (mg.queue). Serwer nadal liczy wszystko od nowa.
 const byId = id => document.getElementById(id);
 const BLACK_SEGS = new Set([20, 18, 13, 10, 2, 3, 7, 8, 14, 12]);   // czarne pola tarczy (§2)
+const tr = {id: null, active: false, data: null, pending: null, busy: false, mod: null, menu: false};
 const mg = {id: null, active: false, data: null, queue: [], busy: false, stalled: false, mod: null,
             lock: null, toastTimer: null, pickSeat: null, summaryFor: null};
 const MG_REFRESHED = "Stan meczu odświeżony — sprawdź ostatnie lotki";
@@ -606,10 +753,10 @@ function mgReset() {
   Object.assign(mg, {data: null, queue: [], busy: false, stalled: false, mod: null, pickSeat: null, summaryFor: null});
   byId("mv-retry").hidden = true; mgHideToast(); mgMsg("");
 }
-function mgHideToast() { clearTimeout(mg.toastTimer); byId("mv-toast").hidden = true; }
-function mgToast(text, onUndo) {
+function mgHideToast() { clearTimeout(mg.toastTimer); byId("mv-toast").hidden = true; byId("tr-toast").hidden = true; }
+function mgToast(text, onUndo, toastId = "mv-toast") {
   mgHideToast();
-  const toast = byId("mv-toast");
+  const toast = byId(toastId);
   const undo = msEl("button", {type: "button", textContent: "Cofnij"});
   undo.onclick = () => { mgHideToast(); onUndo(); };
   toast.replaceChildren(msEl("span", {textContent: text}), undo);
@@ -624,7 +771,7 @@ async function mgWake() {
   } catch (_) {}
 }
 function mgSleep() { if (mg.lock) { mg.lock.release().catch(() => {}); mg.lock = null; } }
-document.addEventListener("visibilitychange", () => { if (mg.active && document.visibilityState === "visible") mgWake(); });
+document.addEventListener("visibilitychange", () => { if ((mg.active || tr.active) && document.visibilityState === "visible") mgWake(); });
 function mgLeave() { mg.active = false; mgSleep(); mgHideToast(); }
 window.addEventListener("beforeunload", event => {
   if (mg.queue.length) { event.preventDefault(); event.returnValue = ""; }    // niezapisane lotki
@@ -768,6 +915,11 @@ function mgThrow(seg, ring, mode = "keys") {
   mgRender();
 }
 
+function mgKey(text, cls, onclick, opts = {}) {     // klawisz pola (mecz i trening)
+  const b = msEl("button", {type: "button", className: `mv-key ${cls}` + (opts.next ? " next" : ""), textContent: text, disabled: !!opts.disabled});
+  if (opts.pressed !== undefined) b.setAttribute("aria-pressed", opts.pressed);
+  b.onclick = onclick; return b;
+}
 function mgRenderRetry() {
   const show = mg.stalled && mg.queue.length > 0;
   byId("mv-retry").hidden = !show;
@@ -845,11 +997,7 @@ function mgRenderKeys(loc) {
   const off = loc.state.finished || mg.queue.some(c => c.kind === "abandon");
   const planned = mgRoute(loc).darts;
   const route = planned ? planned[0] : null;
-  const key = (text, cls, onclick, opts = {}) => {
-    const b = msEl("button", {type: "button", className: `mv-key ${cls}` + (opts.next ? " next" : ""), textContent: text, disabled: !!opts.disabled});
-    if (opts.pressed !== undefined) b.setAttribute("aria-pressed", opts.pressed);
-    b.onclick = onclick; return b;
-  };
+  const key = mgKey;
   const ring = mg.mod || "S";
   const direct = (seg, r, extra = {}) => key(mgLabel(seg, r), mgKeyClass(seg, r), () => mgThrow(seg, r), {disabled: off, ...extra});
   const isRoute = (seg, r) => route && route.seg === seg && route.ring === r;
@@ -908,6 +1056,264 @@ byId("mv-abandon").onclick = () => {
   mgRender();
 };
 
+// --- Trening (T18): formularz startu i ekran gry, API /api/trainings ---
+const TR_GAMES = {around_clock: "Dookoła zegara", target_practice: "Celność na polu", bobs27: "Bob's 27",
+                  scoring: "Punktowanie", checkout: "Checkout", x01_solo: "X01 solo"};
+const trForm = byId("tr-setup");
+let trAll = [], trPlayer = null, trLoaded = false, trClientId = crypto.randomUUID(), trBusy = false;
+const trChecked = name => trForm.querySelector(`[name=${name}]:checked`).value;
+const trNumber = name => { const v = trForm.querySelector(`[name=${name}]`).value; return v === "" ? null : Number(v); };
+function trConfig(game) {         // wartości `config` dla API; walidację robi serwer
+  if (game === "around_clock") {
+    const mode = trChecked("ac_mode");
+    return {mode, jumps: mode === "any" && trForm.querySelector("[name=ac_jumps]").checked,
+            with_bull: trForm.querySelector("[name=ac_bull]").checked, darts_per_target: trNumber("ac_limit")};
+  }
+  if (game === "target_practice") return {preset: trChecked("tp_preset")};
+  if (game === "scoring") return {target_seg: Number(trChecked("sc_seg")), visits: Number(trChecked("sc_visits"))};
+  if (game === "checkout") {
+    const mode = trChecked("co_mode"), base = {mode, attempts: trNumber("co_attempts"), out_mode: trChecked("co_out")};
+    return mode === "121" ? base : {...base, range: trChecked("co_range"), darts: Number(trChecked("co_darts"))};
+  }
+  if (game === "x01_solo") return {start_score: readStartScore(trForm, byId("tr-start-value")),
+                                   in_mode: trChecked("x_in"), out_mode: trChecked("x_out")};
+  return {};
+}
+function trRender() {
+  const game = byId("tr-game").value;
+  trForm.querySelectorAll(".tr-opts").forEach(box => { box.hidden = box.dataset.game !== game; });
+  const mode = trChecked("ac_mode");
+  byId("tr-jumps").disabled = mode !== "any";
+  byId("tr-co-random").hidden = trChecked("co_mode") === "121";
+  const choice = trChecked("start");
+  byId("tr-start-other").hidden = choice !== "other";
+  const score = readStartScore(trForm, byId("tr-start-value"));
+  byId("tr-start-error").textContent = choice === "other" && byId("tr-start-value").value !== "" && score === null
+    ? "Start: liczba od 101 do 1001." : "";
+  byId("tr-players").replaceChildren(...trAll.map(p => {
+    const on = trPlayer === p.id;
+    const chip = msEl("button", {type: "button", className: "ms-chip", textContent: (on ? "✓ " : "") + p.nick + (p.is_guest ? " (gość)" : "")});
+    chip.setAttribute("aria-pressed", on);
+    chip.onclick = () => { byId("tr-error").textContent = ""; trSelect(p.id); };
+    return chip;
+  }));
+  byId("tr-start").disabled = trBusy || !trPlayer || !byId("tr-set").value || (game === "x01_solo" && score === null);
+}
+async function trSelect(playerId) {
+  trPlayer = playerId; trRender();
+  const select = byId("tr-set");
+  try {
+    const list = await api(`/api/players/${playerId}/sets`);
+    if (trPlayer !== playerId) return;
+    select.replaceChildren(...list.map(x => msEl("option", {value: x.id, textContent: x.name, selected: x.is_default})));
+  } catch (e) { byId("tr-error").textContent = e.message; }
+  trRender();
+}
+async function trLoad() {
+  try {
+    trAll = await api("/api/players");
+    if (!trLoaded) { trLoaded = true; const me = trAll.find(p => p.is_me); if (me) await trSelect(me.id); }
+  } catch (e) { byId("tr-error").textContent = e.message; }
+  trRender();
+  trLoadResume();
+}
+async function trLoadResume() {
+  const box = byId("tr-resume");
+  try {
+    const list = await api("/api/trainings?status=in_progress");
+    byId("tr-resume-list").replaceChildren(...list.map(t => {
+      const go = msEl("button", {type: "button", className: "ms-btn", textContent: "Wróć"});
+      go.onclick = () => { location.hash = "#trening/" + t.id; };
+      return msEl("div", {className: "ms-resume-item"},
+        msEl("span", {textContent: `${TR_GAMES[t.game] || t.game} · ${t.player.nick} · lotki ${t.darts}`}), go);
+    }));
+    box.hidden = list.length === 0 || !byId("training-view").hidden;
+  } catch (_) { box.hidden = true; }
+}
+async function trCreate(body) {          // start i „Jeszcze raz"; błąd sieci → ten sam client_id przy ponowieniu
+  const t = await api("/api/trainings", {method: "POST", body: JSON.stringify(body)});
+  trClientId = crypto.randomUUID();
+  location.hash = "#trening/" + t.id;
+}
+trForm.onsubmit = async event => {
+  event.preventDefault();
+  if (byId("tr-start").disabled) return;
+  const game = byId("tr-game").value;
+  byId("tr-error").textContent = ""; trBusy = true; trRender();
+  try {
+    await trCreate({client_id: trClientId, player_id: trPlayer, set_id: Number(byId("tr-set").value), game, config: trConfig(game)});
+  } catch (e) {
+    byId("tr-error").textContent = e instanceof TypeError ? "Brak połączenia. Spróbuj ponownie." : e.message;
+  } finally { trBusy = false; trRender(); }
+};
+trForm.addEventListener("change", trRender);
+byId("tr-start-value").addEventListener("input", trRender);
+byId("tr-guest-open").onclick = () => { byId("tr-guest").hidden = false; byId("tr-guest-nick").focus(); };
+byId("tr-guest-add").onclick = async () => {
+  byId("tr-guest-error").textContent = "";
+  try {
+    const guest = await api("/api/players", {method: "POST", body: JSON.stringify({nick: byId("tr-guest-nick").value})});
+    trAll.push(guest); byId("tr-guest-nick").value = ""; byId("tr-guest").hidden = true;
+    trSelect(guest.id);
+  } catch (e) { byId("tr-guest-error").textContent = e.message; }
+};
+
+// Ekran treningu. Polecenia po kolei (jak w meczu, bez kolejki offline): client_seq = last + 1,
+// jedno naraz; błąd sieci zostawia to samo ciało i ten sam client_seq — „Ponów" nie zdubluje lotki.
+const trMsg = text => { byId("tr-msg").textContent = text || ""; };
+function trTargetLabel(t) {
+  if (!t) return "—";
+  const name = t.seg === 25 ? (t.ring === "S" ? "25" : "Bull") : t.ring === "ANY" ? String(t.seg) : `${t.ring === "S" ? "S" : t.ring}${t.seg}`;
+  return t.ring === "ANY" ? `${name} (dowolne pole)` : name;
+}
+function trReset() {
+  Object.assign(tr, {data: null, pending: null, busy: false, mod: null, menu: false});
+  byId("tr-retry").hidden = true; byId("tr-menu").hidden = true; mgHideToast(); trMsg("");
+}
+function trLeave() { if (!tr.active) return; tr.active = false; mgSleep(); mgHideToast(); }
+async function trOpen(id) {
+  if (tr.id !== id) { trReset(); tr.id = id; }
+  tr.active = true; mgWake();
+  try { tr.data = await api(`/api/trainings/${id}`); }
+  catch (e) {
+    byId("tr-game-view").hidden = true; byId("tr-summary").hidden = false;
+    const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Trening"});
+    back.onclick = () => { location.hash = "#trening"; };
+    byId("tr-summary").replaceChildren(msEl("p", {textContent: e.message}), back);
+    return;
+  }
+  byId("tr-retry").hidden = !tr.pending;
+  trRenderGame();
+}
+async function trRefresh(message) {
+  try { tr.data = await api(`/api/trainings/${tr.id}`); trMsg(message); } catch (e) { trMsg(e.message); }
+  trRenderGame();
+}
+async function trSend(spec) {
+  if (tr.busy || tr.pending || !tr.data) return false;
+  tr.pending = {...spec, client_seq: tr.data.last_client_seq + 1};
+  return trFlush();
+}
+async function trFlush() {
+  const cmd = tr.pending;
+  if (!cmd || tr.busy) return false;
+  tr.busy = true; byId("tr-retry").hidden = true; trMsg(""); trRenderKeys();
+  try {
+    const data = await api(cmd.url, {method: "POST", body: JSON.stringify({...cmd.body, client_seq: cmd.client_seq})});
+    tr.pending = null; tr.busy = false; tr.data = data;
+    trRenderGame();
+    if (cmd.kind === "dart" && !data.duplicate) {
+      if (navigator.vibrate) navigator.vibrate(20);
+      if (data.status === "in_progress") mgToast(mgLabel(cmd.body.seg, cmd.body.ring), () => trUndo(), "tr-toast");
+    }
+    return true;
+  } catch (e) {
+    tr.busy = false;
+    if (e instanceof TypeError) byId("tr-retry").hidden = false;         // sieć: pending zostaje
+    else {
+      tr.pending = null;
+      if (["seq_gap", "seq_conflict", "closed"].includes(e.code)) { await trRefresh("Stan treningu odświeżony"); return false; }
+      trMsg(e.message);
+    }
+    trRenderGame();
+    return false;
+  }
+}
+byId("tr-retry-btn").onclick = () => trFlush();
+function trThrow(seg, ring) {
+  mgHideToast(); tr.mod = null;
+  return trSend({kind: "dart", url: `/api/trainings/${tr.id}/darts`, body: {seg, ring, input_mode: "keys"}});
+}
+function trUndo() {
+  mgHideToast();
+  return trSend({kind: "undo", url: `/api/trainings/${tr.id}/undo`, body: {}});
+}
+function trProgressText(t) {
+  const p = t.progress, c = t.config, f1 = n => Number(n).toFixed(1);
+  if (t.game === "around_clock") return `Cel ${trTargetLabel(t.target).replace(" (dowolne pole)", "")} · lotki ${p.darts} · trafienia ${p.hits}`;
+  if (t.game === "target_practice") return `${p.darts} / ${c.darts} · trafienia ${p.hits} (${p.darts ? Math.round(100 * p.hits / p.darts) : 0}%)`;
+  if (t.game === "bobs27") return `Wynik ${p.score} · runda ${t.target ? (t.target.seg === 25 ? 21 : t.target.seg) : p.rounds}`;
+  if (t.game === "scoring") return `Wizyta ${Math.min(Math.floor(p.darts / 3) + 1, c.visits)} / ${c.visits} · suma ${p.total} · średnia ${f1(p.avg3)}`;
+  if (t.game === "checkout") return `Próba ${Math.min(p.attempts.length + 1, c.attempts)} / ${c.attempts} · sukcesy ${p.successes} · liczba ${p.current_number} · zostaje ${p.remaining}`;
+  return `Zostało ${c.start_score - p.points} · lotki ${p.darts} · średnia ${f1(p.avg3)}`;
+}
+function trRenderGame() {
+  const t = tr.data;
+  if (!t) return;
+  const over = t.status !== "in_progress";
+  byId("tr-game-view").hidden = over; byId("tr-summary").hidden = !over;
+  if (over) { trRenderSummary(); return; }
+  byId("tr-head").textContent = `${TR_GAMES[t.game]} · ${t.player.nick} · ${t.set.name}`;
+  byId("tr-target").textContent = trTargetLabel(t.target);
+  byId("tr-progress").textContent = trProgressText(t);
+  byId("tr-last").replaceChildren(...t.darts.slice(-12).map(d => {
+    const hit = d.target_seg != null && d.seg === d.target_seg && (d.target_ring === "ANY" || d.ring === d.target_ring);
+    return msEl("span", {className: "tr-dart" + (hit ? " hit" : ""), textContent: mgLabel(d.seg, d.ring)});
+  }));
+  trRenderKeys();
+}
+function trRenderKeys() {
+  const t = tr.data;
+  if (!t || t.status !== "in_progress") return;
+  const off = tr.busy || !!tr.pending, target = t.target, ring = tr.mod || "S";
+  const any = target && target.ring === "ANY";
+  const direct = (seg, r, extra = {}) => mgKey(mgLabel(seg, r), mgKeyClass(seg, r), () => trThrow(seg, r), {disabled: off, ...extra});
+  byId("tr-mods").replaceChildren(
+    ...["D", "T"].map(v => mgKey(v === "D" ? "DOUBLE" : "TRIPLE", "k-black", () => { tr.mod = tr.mod === v ? null : v; trRenderKeys(); },
+      {disabled: off, pressed: tr.mod === v, next: !tr.mod && !!target && target.ring === v})),
+    mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS"), {disabled: off}),
+    mgKey("↶", "k-black", () => trUndo(), {disabled: off || t.darts.length === 0}));
+  const numbers = [];
+  for (let n = 1; n <= 20; n++) numbers.push(direct(n, ring, {next: !!target && target.seg === n}));
+  byId("tr-keys").replaceChildren(...numbers);
+  const bull = !!target && target.seg === 25;
+  byId("tr-special").replaceChildren(
+    direct(25, "S", {next: bull && (any || target.ring === "S")}),
+    direct(25, "D", {next: bull && (any || target.ring === "D")}));
+}
+const TR_SUMMARY = {
+  around_clock: (s) => [`Lotki: ${s.darts}`, `Trafienia: ${s.hits}`,
+    `Cele bez trafienia: ${s.targets.filter(x => !x.hit).map(x => x.seg === 25 ? "Bull" : x.seg).join(", ") || "brak"}`],
+  target_practice: (s) => [`Trafienia: ${s.hits} z ${s.darts} (${s.darts ? Math.round(100 * s.hits / s.darts) : 0}%)`,
+    `Dobre pole, zły pierścień: ${s.wrong_ring}`, `Najdłuższa seria: ${s.longest_streak}`],
+  bobs27: (s) => [`Wynik: ${s.score}`, `Ukończony: ${s.completed ? "tak" : "nie"}`, `Rundy: ${s.rounds}`],
+  scoring: (s) => [`Suma: ${s.total}`, `Średnia 3 lotek: ${Number(s.avg3).toFixed(1)}`, `Wizyty: ${s.visit_scores.join(" · ") || "brak"}`],
+  checkout: (s) => [`Sukcesy: ${s.successes} z ${s.attempts.length} prób`,
+    ...(s.max_level != null ? [`Najwyższy poziom: ${s.max_level}`] : [])],
+  x01_solo: (s) => [`Lotki: ${s.darts}`, `Średnia 3 lotek: ${Number(s.avg3).toFixed(1)}`, `Ukończony: ${s.finished ? "tak" : "nie"}`],
+};
+function trRenderSummary() {
+  const t = tr.data, s = t.summary || t.progress;
+  const again = msEl("button", {type: "button", className: "ms-btn", textContent: "Jeszcze raz"});
+  again.onclick = async () => {
+    trMsg("");
+    // Nowy client_id; config bez pól null (silniki nie przyjmują własnych wartości domyślnych jako null).
+    const config = Object.fromEntries(Object.entries(t.config).filter(([, v]) => v !== null));
+    try { await trCreate({client_id: crypto.randomUUID(), player_id: t.player.id, set_id: t.set.id, game: t.game, config}); }
+    catch (e) { byId("tr-summary").append(msEl("p", {className: "player-error", textContent: e.message})); }
+  };
+  const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Trening"});
+  back.onclick = () => { location.hash = "#trening"; };
+  byId("tr-summary").replaceChildren(
+    msEl("h3", {textContent: `${TR_GAMES[t.game]} — ${t.status === "finished" ? "koniec treningu" : "trening przerwany"}`}),
+    ...TR_SUMMARY[t.game](s).map(line => msEl("p", {textContent: line})), again, back);
+}
+byId("tr-menu-btn").onclick = () => {
+  const menu = byId("tr-menu"); menu.hidden = !menu.hidden;
+  byId("tr-menu-btn").setAttribute("aria-expanded", String(!menu.hidden));
+};
+byId("tr-end").onclick = () => {
+  if (!confirm("Zakończyć trening? Oddane lotki zostaną zapisane.")) return;
+  byId("tr-menu").hidden = true;
+  trSend({kind: "end", url: `/api/trainings/${tr.id}/end`, body: {}});
+};
+function showTrainingTab(sub) {
+  const id = /^\d+$/.test(sub || "") ? Number(sub) : null;
+  trForm.hidden = id !== null; byId("training-view").hidden = id === null; byId("tr-title").hidden = id !== null;
+  if (id !== null) { byId("tr-resume").hidden = true; trOpen(id); }
+  else { trLeave(); trLoad(); }
+}
+
 function showMatchTab(sub) {
   const id = /^\d+$/.test(sub || "") ? Number(sub) : null;
   ms.form.hidden = id !== null;
@@ -930,6 +1336,8 @@ function showTab() {
   if (tab === "gracze") { profile.hidden = true; listView.hidden = false; loadPlayers(); }
   if (tab === "mecz") showMatchTab(TABS.includes(name) ? sub : undefined);
   else mgLeave();
+  if (tab === "trening") showTrainingTab(TABS.includes(name) ? sub : undefined);
+  else trLeave();
 }
 window.addEventListener("hashchange", () => {
   showTab();
