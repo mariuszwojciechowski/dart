@@ -72,7 +72,8 @@ Porównaj ją ze sobą:
   T17.1, T17.2, T16.1) robi się na gałęzi `engines` w osobnym worktree
   `/Users/admin/git/dart-engines`, równolegle z kartami na `main`:
   - karta toru B zmienia tylko swoje pliki (`app/games/`, `app/services/`,
-    `static/x01-offline.js`, `tests/`, workflow tylko w T15b.1) — **nigdy**
+    `static/x01-offline.js`, `static/board.js` — T20a, `tests/`, workflow
+    tylko w T15b.1) — **nigdy**
     `main.py`, `app.html`, `models.py`, `db.py` ani `usage.EVENTS`. Karta
     tego wymaga → stop i pytanie;
   - worktree ma **własne `.venv`** (instalacja jak w TODO.md, krok 0).
@@ -96,8 +97,10 @@ Porównaj ją ze sobą:
   frameworków JS ani bundlerów: jeden szablon SPA-lite jak `mobile.html`
   w fit, czysty JS.
 - **Reguły gry tylko w Pythonie** (`app/games/`, bez importów FastAPI).
-  Jedyny wyjątek: licznik offline X01 `static/x01-offline.js` (karta T15b.1),
-  sprawdzany tymi samymi przypadkami `tests/x01_cases.json` co Python.
+  Wyjątki: licznik offline X01 `static/x01-offline.js` (karta T15b.1),
+  sprawdzany tymi samymi przypadkami `tests/x01_cases.json` co Python,
+  i geometria tarczy `static/board.js` (T20a, decyzja właściciela
+  2027-01-02), sprawdzana `tests/board_cases.json` jak `board.py`.
 - **Nie ruszaj po ich kartach:** `deploy/` i workflow CI (po T02),
   `app/middleware.py` (po T04), `app/auth.py` i logowanie (po T06 i T08c).
   Migracje bazy tylko addytywne (`db.py:_migrate()`, jak w fit).

@@ -49,32 +49,33 @@ python3.12 -m venv .venv
 | 2 | T14.1 ✓ → T14.2 ✓ → T15.1 ✓ → T15.2 ✓ → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 ✓ → T17.1 ✓ → T17.2 ✓ |
 | | T14.3 (poprawki po review) — przed T17.3 | T17.2b (Bob's 27) — przed T16.1 |
 | 3 | T14.3 ✓ → T15.3 ✓ → T14.4 ✓ → T15b.2a ✓ → T17.3 ✓ → T18 ✓ → T13b ✓ → T13c ✓ | T17.2b ✓ → T17.2c ✓ → T16.1 ✓ |
-| | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 ✓ → T11.2 ✓ | T16b.1 ✓ → T20.1 ✓ → T19.1 ✓ → T21.1 ✓ → **T09.5** (poprawka po review, przed T16b) |
-| 4 | T16b → T18.1 → T16.2 → T19 → T20 → T21 | — |
+| | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 ✓ → T11.2 ✓ | T16b.1 ✓ → T20.1 ✓ → T19.1 ✓ → T21.1 ✓ → T09.5 ✓ |
+| 4 | T16b → T18.1 → T16.2 → T19 → T20 → T21 | T16.2a → T19a → T20a |
 | po MVP | T22 (turniej), wykresy w czasie w statystykach (PLAN §8, karta do napisania) | — |
 
-Zależności między torami: T19.1 rusza, gdy T17.4 jest na `main`; T19 —
-gdy T19.1 i T16.2; T20 — gdy T20.1; T16b — gdy T09.5; T21 —
-gdy T20 i T21.1.
+Zależności między torami: T16.2 rusza, gdy T16.2a jest na `main`; T19 —
+gdy T19a i T16.2; T20 — gdy T20a i T18.1; T21 — gdy T20 i T21.1.
+Tor A po T18.1 czeka na T16.2a, jeśli tor B jeszcze jej nie wypchnął.
 
 **Blokady** (karty nienapisane albo wstrzymane):
 - T21 nie jest napisana — piszemy ją po T20, bo stoi na jej kodzie.
-- T20: odpowiedzi właściciela wpisane (test JS, nota bez zmian, przełącznik w „Trasa”) — bez blokady.
-- T16.2 rusza bez odpowiedzi (karta mówi, co wtedy).
 
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-T16b, T18.1, T16.2, T19, T20; tor B — brak.
+T16b, T18.1, T16.2, T19, T20; tor B — T16.2a, T19a, T20a.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A |
-| T19 | statystyki treningowe + mapa pól — API i UI | Sonnet 5.5 medium | A |
-| T20 | tarcza SVG z lupą | Sonnet 5.5 **high** (lepiej 5.6) | A |
+| T16.2a | statystyki meczowe — serwis zapytań | Sonnet 5.5 medium | B |
+| T19a | statystyki treningowe i mapa pól — serwis zapytań | Sonnet 5.5 medium | B |
+| T20a | tarcza — port JS, walidacja x/y, `prefs.input` | Sonnet 5.5 medium | B |
+| T16.2 | statystyki meczowe — API i UI (po T16.2a) | Sonnet 5.5 medium | A |
+| T19 | statystyki treningowe + mapa pól — API i UI (po T19a) | Sonnet 5.5 medium | A |
+| T20 | tarcza SVG z lupą (po T20a) | Sonnet 5.5 **high** (lepiej 5.6) | A |
 | T16b | ELO — ranking, profil z wykresem, podsumowanie, admin unieważnia mecz | Sonnet 5.5 medium | A |
 | T18.1 | szybki wpis lotek w treningu (kolejka jak w meczu) | Sonnet 5.5 **high** | A |
 | T21 | heatmapy, porównanie zestawów — UI | nienapisana | A |
@@ -110,3 +111,4 @@ po przeczytaniu kodu, na którym stoją.
 | K13 | wykonana 2027-01-01 (po review T14.3–T13c) | T15.4, T17.4 | Opus high | A |
 | K14 | wykonana 2027-01-01 (po review T15.4–T15b.2) | T17.5 | Opus high | A |
 | K15 | wykonana 2027-01-02 (po review T09.2–T09.3) | T09.5, T16b | Opus high | A |
+| K16 | wykonana 2027-01-02 (podział T16.2, T19, T20) | T16.2a, T19a, T20a, T18.1 | Opus high | B |
