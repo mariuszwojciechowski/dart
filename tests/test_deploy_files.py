@@ -97,6 +97,10 @@ def test_workflow():
     assert "cancel-in-progress: false" in t
 
 
+def test_workflow_runs_offline_x01_node_cases():
+    assert "node tests/js/x01_offline.test.mjs" in read(WORKFLOW)
+
+
 # ── setup-vm.sh na wspólnej VM ───────────────────────────────────────────────
 
 def test_setup_vm_is_safe_on_shared_vm():

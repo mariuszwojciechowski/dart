@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15b.1 — licznik X01 offline w JS i test node (11.0.0)
+
+- Dodano niezmienny licznik `app/static/x01-offline.js`, zgodny z silnikiem Python i wspólnymi przypadkami X01.
+- Rozszerzono `tests/x01_cases.json` o dwa przypadki dla straight-out i master-out.
+- Dodano test node oraz krok „Licznik offline (node)" w workflow CI.
+- Node 26.15.1: 30 passed; ukierunkowany pytest: 29 passed. Pełnej suity nie uruchamiano na prośbę właściciela; zostanie uruchomiona ręcznie po mergu.
+
 ## 2027-01-01 — T14.1 — rdzeń API meczu X01 (10.0.0)
 
 - Dodano start idempotentnego meczu, zapis lotek z `client_seq`, stan z replay silnika i podpowiedź trasy.

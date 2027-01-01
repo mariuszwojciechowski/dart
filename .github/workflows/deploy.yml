@@ -23,6 +23,8 @@ jobs:
           pip install -e . pytest httpx
       - name: Testy
         run: python -m pytest -q
+      - name: Licznik offline (node)
+        run: node tests/js/x01_offline.test.mjs
 
   deploy:
     needs: test               # zły kod nie trafia na serwer
