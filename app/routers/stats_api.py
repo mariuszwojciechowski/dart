@@ -1,0 +1,56 @@
+"""Statystyki meczowe gracza i zestawu (T16.2) — tylko trasy, liczy serwis `match_stats`."""
+from dataclasses import asdict
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from .. import auth
+from ..db import db_session
+from ..models import DartSet, Player, User
+from ..services import match_stats, usage
+
+router = APIRouter(prefix="/api/stats", tags=["stats"])
+
+
+def _active_player(db: Session, player_id: int) -> Player:
+    player = db.get(Player, player_id)
+    if player is None or player.deleted_at is not None or player.merged_into_player_id is not None:
+        raise HTTPException(404)
+    return player
+
+
+def _bad_filter(exc: match_stats.StatsFilterError) -> JSONResponse:
+    return JSONResponse({"error": exc.code, "message": exc.message}, status_code=422)
+
+
+@router.get("/players/{player_id}")
+def player_stats(player_id: int, request: Request, user: User = Depends(auth.current_user),
+                 db: Session = Depends(db_session)):
+    player = _active_player(db, player_id)
+    try:
+        filters = match_stats.parse_filters(dict(request.query_params))
+    except match_stats.StatsFilterError as exc:
+        return _bad_filter(exc)
+    report = match_stats.player_report(db, player.id, filters)
+    usage.bump(db, user.id, "stats_viewed")
+    return {"player": {"id": player.id, "nick": player.nick}, "filters": asdict(filters), **report}
+
+
+@router.get("/players/{player_id}/sets/{set_id}")
+def set_stats(player_id: int, set_id: int, request: Request, user: User = Depends(auth.current_user),
+              db: Session = Depends(db_session)):
+    player = _active_player(db, player_id)
+    try:
+        filters = match_stats.parse_filters(dict(request.query_params))
+    except match_stats.StatsFilterError as exc:
+        return _bad_filter(exc)
+    try:
+        stats = match_stats.set_report(db, player.id, set_id, filters)
+    except LookupError:
+        raise HTTPException(404)
+    dart_set = db.get(DartSet, set_id)
+    usage.bump(db, user.id, "stats_viewed")
+    return {"player": {"id": player.id, "nick": player.nick},
+            "set": {"id": dart_set.id, "name": dart_set.name, "archived": dart_set.archived_at is not None},
+            "filters": asdict(filters), "stats": stats}

@@ -60,6 +60,13 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .player-card { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
 .player-card .avatar { flex: none; }
 details.player-card { display: block; }
+.st-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 8px 0; }
+.st-card { background: var(--black-2); border-radius: 10px; padding: 10px; }
+.st-card strong { display: block; font-size: 22px; }
+.st-card span { font-size: 13px; opacity: .75; overflow-wrap: anywhere; }
+.st-wide { grid-column: 1 / -1; }
+#st-filters label { display: block; margin: 6px 0; }
+#st-filters select { font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b; border-radius: 8px; padding: 8px; }
 .rk-num { opacity: .7; font-size: 13px; min-width: 2ch; }
 .rk-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rk-chart { width: 100%; height: auto; margin: 6px 0; }
@@ -440,8 +447,25 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
   </section>
   <section id="tab-statystyki" data-tab="statystyki">
     <h2>Statystyki</h2>
-    <div class="soon">Średnie, checkouty, statystyki zestawów lotek
-    i ranking ELO — <strong>wkrótce</strong>.</div>
+    <form id="st-filters" class="player-form">
+      <label>Gracz <select id="st-player"></select></label>
+      <label>Okres <select id="st-days"><option value="">cała historia</option><option value="7">7 dni</option><option value="30">30 dni</option><option value="90">90 dni</option><option value="365">rok</option></select></label>
+      <label>Wariant <select id="st-start"><option value="">każdy</option><option value="301">301</option><option value="501">501</option><option value="701">701</option></select></label>
+      <label>Wyjście <select id="st-out"><option value="">każde</option><option value="double">double</option><option value="straight">dowolne</option><option value="master">master</option></select></label>
+      <label>Przeciwnik <select id="st-opp"><option value="">każdy</option></select></label>
+      <label>Liczba graczy <select id="st-count"><option value="">dowolna</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    </form>
+    <div id="st-msg" class="player-error" role="status"></div>
+    <div id="st-set-view" hidden></div>
+    <div id="st-main">
+      <h3>Mecze</h3>
+      <div id="st-matches"></div>
+      <h3>Rekordy</h3>
+      <div id="st-records"></div>
+      <h3>Zestawy</h3>
+      <div id="st-sets"></div>
+    </div>
+    <div id="stats-trainings"></div>
   </section>
   <section id="tab-gracze" data-tab="gracze">
     <h2>Gracze</h2>
@@ -1002,6 +1026,113 @@ async function loadPlayers() {
     }
   } catch (e) { playersList.textContent = e.message; }
 }
+// --- Statystyki meczowe (T16.2): API /api/stats, liczy serwer ---
+const st = {players: [], mine: null, loaded: false};
+const stFmt = (v, unit = "") => v == null ? "—" : `${v}${unit}`;
+const stDate = iso => iso ? new Date(iso).toLocaleDateString("pl-PL") : "";
+function stCard(label, value, note, wide = false) {
+  return msEl("div", {className: "st-card" + (wide ? " st-wide" : "")}, msEl("span", {textContent: label}),
+              msEl("strong", {textContent: value}), ...(note ? [msEl("span", {textContent: note})] : []));
+}
+function stQuery() {
+  const q = new URLSearchParams();
+  for (const [id, key] of [["st-days", "days"], ["st-start", "start_score"], ["st-out", "out_mode"],
+                           ["st-opp", "opponent_id"], ["st-count", "players"]]) {
+    const v = byId(id).value; if (v) q.set(key, v);
+  }
+  return q.toString();
+}
+const stNick = id => (st.players.find(p => p.id === id) || {nick: `#${id}`}).nick;
+function stTop(map, n, fmt) {            // najczęstsze pozycje słownika {klucz: liczba}
+  return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => fmt(k, v)).join(" · ") || "—";
+}
+function stMatchCards(s) {
+  const cards = [
+    stCard("Średnia 3 lotek", stFmt(s.avg3), `lotki: ${s.darts} · mecze: ${s.matches} · legi: ${s.legs}`),
+    stCard("Pierwsze 9", stFmt(s.first9)),
+    stCard("Śr. w wygranych / przegranych legach", `${stFmt(s.avg3_won)} / ${stFmt(s.avg3_lost)}`),
+    stCard("Checkout", stFmt(s.checkout_pct, "%"), `na wizytę: ${stFmt(s.checkout_visit_pct, "%")}`),
+    stCard("Lotki na lega", `najlepszy ${stFmt(s.best_leg)}`, `średnio ${stFmt(s.avg_leg_darts)} · ` +
+      Object.entries(s.legs_within).map(([n, c]) => `≤${n}: ${c}`).join(" · ")),
+    stCard("Wizyty", `najwyższa ${stFmt(s.best_visit)}`, `bust: ${s.busts}`),
+    stCard("Przedziały wizyt", Object.entries(s.visit_bands).sort((a, b) => b[0] - a[0])
+      .map(([n, c]) => `${n === "171" ? "171+" : n === "180" ? "180" : n + "+"}: ${c}`).join(" · "),
+      `mecze: ${s.matches} · legi: ${s.legs}`, true),
+    stCard("Bilans", `mecze ${s.matches_won}:${s.matches_lost} · legi ${s.legs_won}:${s.legs_lost}`,
+      s.sets_won + s.sets_lost > 0 ? `sety ${s.sets_won}:${s.sets_lost}` : "", true),
+    stCard("Head-to-head", Object.entries(s.h2h).map(([id, r]) => `${stNick(Number(id))} ${r.won}:${r.lost}`).join(" · ") || "—",
+      "pojedynki 1 na 1", true),
+    stCard("Doubly (trafienia/próby)", stTop(Object.fromEntries(Object.entries(s.doubles).map(([k, v]) => [k, v.attempts])), 10,
+      (k) => `${k} ${s.doubles[k].hits}/${s.doubles[k].attempts}`), "najczęściej próbowane", true),
+    stCard("Zamykające doubly", stTop(s.finishing_doubles, 10, (k, v) => `${k} ×${v}`), "", true),
+    stCard("Najczęstsze pola", stTop(s.hits, 10, (k, v) => `${k} ×${v}`), "", true),
+    stCard("Zgodność z trasą", stFmt(s.route_follow_pct, "%"), "cel wnioskowany z trasy", true),
+  ];
+  return msEl("div", {className: "st-grid"}, ...cards);
+}
+function stSetCards(s) {
+  const cards = [
+    stCard("Lotki z zestawem", String(s.darts), `mecze jednym zestawem: ${s.matches} · mieszane: ${s.matches_mixed}`, true),
+    stCard("Średnia 3 lotek", stFmt(s.avg3), `z ${s.darts} lotek`),
+    stCard("Pierwsze 9", stFmt(s.first9), `z ${s.darts} lotek`),
+    stCard("Checkout", stFmt(s.checkout_pct, "%"), `z ${s.darts} lotek`),
+    stCard("Lotki na lega", `najlepszy ${stFmt(s.best_leg)}`, `średnio ${stFmt(s.avg_leg_darts)} · legi: ${s.legs}`),
+    stCard("Wizyty", `najwyższa ${stFmt(s.best_visit)}`, `bust: ${s.busts}`),
+    stCard("Przedziały wizyt", Object.entries(s.visit_bands).sort((a, b) => b[0] - a[0]).map(([n, c]) => `${n === "180" ? "180" : n + "+"}: ${c}`).join(" · "), "", true),
+    stCard("Bilans", `mecze ${s.matches_won}:${s.matches_lost} · legi ${s.legs_won}:${s.legs_lost}`, "tylko mecze rozegrane jednym zestawem", true),
+  ];
+  return msEl("div", {className: "st-grid"}, ...cards);
+}
+const ST_RECORDS = [["best_checkout", "Najwyższy checkout"], ["best_leg", "Najkrótszy leg (lotek)"],
+                    ["best_visit", "Najwyższa wizyta"], ["best_avg3", "Najlepsza średnia w meczu"]];
+function stRecordCards(records) {
+  return msEl("div", {className: "st-grid"}, ...ST_RECORDS.map(([key, label]) => {
+    const r = records[key];
+    return stCard(label, r ? String(r.value) : "—", r ? stDate(r.date) : "");
+  }));
+}
+async function stLoad() {
+  if (!st.loaded) {
+    try {
+      st.players = await api("/api/players");
+      st.mine = (st.players.find(p => p.is_me) || st.players[0] || {}).id;
+      byId("st-player").replaceChildren(...st.players.map(p => msEl("option", {value: p.id, textContent: p.nick, selected: p.id === st.mine})));
+      byId("st-opp").replaceChildren(msEl("option", {value: "", textContent: "każdy"}),
+        ...st.players.map(p => msEl("option", {value: p.id, textContent: p.nick})));
+      st.loaded = true;
+    } catch (e) { byId("st-msg").textContent = e.message; return; }
+  }
+  stRender();
+}
+async function stRender() {
+  const id = byId("st-player").value, q = stQuery();
+  byId("st-msg").textContent = ""; byId("st-set-view").hidden = true; byId("st-main").hidden = false;
+  try {
+    const report = await api(`/api/stats/players/${id}` + (q ? `?${q}` : ""));
+    if (byId("st-player").value !== id) return;
+    byId("st-matches").replaceChildren(stMatchCards(report.stats));
+    byId("st-records").replaceChildren(stRecordCards(report.records));
+    const sets = await api(`/api/players/${id}/sets?archived=1`);
+    byId("st-sets").replaceChildren(...sets.map(x => {
+      const b = msEl("button", {type: "button", className: "player-card", textContent: x.name + (x.is_default ? " · domyślny" : "") + (x.archived ? " · zarchiwizowany" : "")});
+      b.onclick = () => stSetView(id, x.id, q);
+      return b;
+    }));
+  } catch (e) { byId("st-msg").textContent = e.message; }
+}
+async function stSetView(playerId, setId, q) {
+  try {
+    const r = await api(`/api/stats/players/${playerId}/sets/${setId}` + (q ? `?${q}` : ""));
+    const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Statystyki"});
+    back.onclick = () => { byId("st-set-view").hidden = true; byId("st-main").hidden = false; };
+    byId("st-set-view").replaceChildren(back, msEl("h3", {textContent: `Zestaw: ${r.set.name}`}), stSetCards(r.stats));
+    byId("st-main").hidden = true; byId("st-set-view").hidden = false;
+  } catch (e) { byId("st-msg").textContent = e.message; }
+}
+const stForm = document.getElementById("st-filters");      // byId jest zdefiniowane niżej
+stForm.addEventListener("change", stRender);
+stForm.addEventListener("submit", event => event.preventDefault());
+
 // --- ELO (T16b): ranking, profil, zmiana w podsumowaniu ---
 const eloSign = n => n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
 const matchWord = n => n === 1 ? "mecz" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? "mecze" : "meczów";
@@ -2011,6 +2142,7 @@ function showTab() {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  if (tab === "statystyki") stLoad();
   if (tab === "gracze") {
     profile.hidden = true; listView.hidden = false; loadPlayers().then(loadRanking);
     if (typeof admLoad === "function") admLoad();

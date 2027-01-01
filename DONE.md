@@ -14,6 +14,12 @@
 - Za zgodą właściciela dane M1 poprawione: ostatnia wizyta B w legu 3 to T20 S1 D20 (zamyka leg); `checkout_pct` A 25.0, `best_checkout` B 101, `avg3` B 61.85.
 - Testy zakresu: 10 testów karty; z testami T16.1: 27 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
 
+## 2027-01-02 — T16.2 — statystyki meczowe: API i zakładka Statystyki (19.14.0)
+
+- `routers/stats_api.py`: `GET /api/stats/players/{id}?filtry` → `{player, filters, stats, records}` i `GET /api/stats/players/{id}/sets/{set_id}` → `{player, set, filters, stats}`; trasy wołają tylko `match_stats` (T16.2a): `StatsFilterError` → 422 `bad_filter`, cudzy zestaw i gracz usunięty/scalony → 404. Zdarzenie `stats_viewed` (tylko udane `GET`).
+- Zakładka Statystyki: wybór gracza (domyślnie mój), filtry (okres, wariant, wyjście, przeciwnik, liczba graczy), sekcja „Mecze" (średnia, pierwsze 9, checkout %, lotki na lega, przedziały wizyt, bilans, head-to-head, doubly, najczęstsze pola, zgodność z trasą), „Rekordy" z datą, lista zestawów (także zarchiwizowanych) z widokiem zestawu (liczby lotek, mecze mieszane), pusty `#stats-trainings` dla T19. Bez `innerHTML`.
+- Testy: `tests/test_stats_api.py` (11, dane jak w `test_match_stats`); zakres z `test_home`, `test_training_ui`, `test_usage` zielony; w `test_usage` dopisane `stats_viewed`. Plik testów napisałem z tabeli karty (nie istniał w repo). Ręcznie (375 px): statystyki własne, zmiana filtrów, przeciwnik, widok zestawu, statystyki innego gracza. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T16b.3 — prawdziwy komunikat przy unieważnianiu meczu (19.13.2)
 
 - `confirm(...)` przy „Unieważnij mecz": „Mecz wypadnie z ELO i rankingu. Jego lotki zostaną w statystykach jak w przerwanym meczu." (stary tekst obiecywał wyjście z statystyk, a `void_match` ustawia tylko `abandoned`). Zachowanie bez zmian.
