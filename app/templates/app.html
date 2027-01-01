@@ -1604,6 +1604,13 @@ window.addEventListener("hashchange", () => {
 showTab();
 refreshHeaderAvatar();
 
+// Wylogowanie czyści kopię powłoki (nick zalogowanego), kolejka w IndexedDB zostaje (T17.5).
+document.querySelector('form[action="/logout"]').addEventListener("submit", async event => {
+  event.preventDefault();
+  try { if (window.caches) await caches.delete("dart-shell"); } catch (_) {}
+  event.target.submit();
+});
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js", {scope: "/"}).catch(() => {});
 }

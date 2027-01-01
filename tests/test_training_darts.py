@@ -3,7 +3,7 @@ Testy akceptacyjne z karty T17.4: nie zmieniaj ich, żeby przeszły (CLAUDE.md).
 from sqlalchemy import select
 
 from app.models import Dart
-from test_trainings_api import _db_darts, _dart, _new, _undo
+from test_trainings_api import _db_darts, _dart, _new, _start, _undo
 
 
 def _play(client, tid, darts):
@@ -88,3 +88,48 @@ def test_undo_of_bust_restores_visit(client):
     _play(client, tid, [(20, "T"), (20, "T")])
     assert _undo(client, tid, 3).status_code == 200
     assert _rows(client, tid) == [(60, False, 1, 1)]
+
+
+# --- T17.5: zła sesja nie zatrzymuje startu aplikacji ---
+
+def _break_two_sessions(client):
+    """Dwie sesje x01_solo z lotkami jak przed poprawką; pierwsza ze zepsutym configiem."""
+    from app.models import TrainingSession
+    ids = []
+    for _n in range(2):
+        tid = _new(client, "x01_solo", X01_101)["id"] if not ids else _start(client, "x01_solo", X01_101).json()["id"]
+        _play(client, tid, CASE1)
+        ids.append(tid)
+    db = client.session_factory()
+    for tid in ids:
+        for number, row in enumerate(db.scalars(select(Dart).where(Dart.training_id == tid).order_by(Dart.id))):
+            row.points, row.is_bust = row.seg * {"S": 1, "D": 2, "T": 3}[row.ring], False
+            row.visit_no, row.dart_no = number // 3 + 1, number % 3 + 1
+    db.get(TrainingSession, ids[0]).config = '{"start_score": "x"}'
+    db.commit()
+    db.close()
+    return ids
+
+
+def test_reannotate_all_skips_broken_session(client, caplog):
+    from app.services import trainings
+    first, second = _break_two_sessions(client)
+    db = client.session_factory()
+    with caplog.at_level("WARNING"):
+        trainings.reannotate_all(db)
+        db.commit()
+    db.close()
+    assert _rows(client, second) == EXPECTED1
+    assert _rows(client, first) == [(60, False, 1, 1), (60, False, 1, 2), (20, False, 1, 3)]
+    assert any(str(first) in r.getMessage() and "Nie poprawiono" in r.getMessage()
+               for r in caplog.records)
+
+
+def test_app_starts_with_broken_training_session(client, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    _break_two_sessions(client)
+    monkeypatch.setattr("app.main.get_session", client.session_factory)
+    with TestClient(app) as started:
+        assert started.get("/", follow_redirects=False).status_code in (200, 303)

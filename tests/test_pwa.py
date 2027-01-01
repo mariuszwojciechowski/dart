@@ -53,6 +53,7 @@ def test_service_worker():
     assert r.headers["service-worker-allowed"] == "/"
     assert 'method !== "GET"' in r.text      # duże POST-y idą poza workerem
     assert "caches" in r.text and "/api/" in r.text     # T15b.2: powłoka w cache, API nigdy
+    assert 'pathname === "/"' in r.text                 # T17.5: do cache tylko `/` i /static/*
 
 
 def test_icon_script_is_kept():

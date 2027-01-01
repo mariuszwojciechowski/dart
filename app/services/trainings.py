@@ -1,6 +1,7 @@
 """Treningi zapisywane lotka po lotce (T17.3). Stan gry zawsze odtwarza silnik
 `app.games.training`; serwis pilnuje tylko zapisu, numeracji poleceń i zamknięcia."""
 import json
+import logging
 import secrets
 
 from sqlalchemy import func, select, update
@@ -11,6 +12,7 @@ from app.games import training, x01
 from . import players as players_service
 from ..models import Dart, DartSet, Player, TrainingSession, utcnow
 
+logger = logging.getLogger(__name__)
 INFERRED_GAMES = {"x01_solo", "checkout"}       # cel to podpowiedź trasy (decyzja P1)
 DARTS_SHOWN = 30
 
@@ -106,8 +108,12 @@ def reannotate_training(db: Session, session: TrainingSession) -> int:
 def reannotate_all(db: Session) -> int:
     """Start aplikacji: naprawa lotek już zapisanych (T17.4); drugi start niczego nie zmienia."""
     total = 0
-    for session in db.scalars(select(TrainingSession).where(TrainingSession.game.in_(INFERRED_GAMES))):
-        total += reannotate_training(db, session)
+    sessions = db.scalars(select(TrainingSession).where(TrainingSession.game.in_(INFERRED_GAMES))).all()
+    for session in sessions:
+        try:                       # zła sesja nie może zatrzymać startu aplikacji (T17.5)
+            total += reannotate_training(db, session)
+        except Exception as exc:   # noqa: BLE001 — bez rollbacku: zmiany dopiero po policzeniu całości
+            logger.warning("Nie poprawiono lotek treningu %s: %s", session.id, exc)
     return total
 
 

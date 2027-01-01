@@ -11,7 +11,9 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
-  const shell = e.request.mode === "navigate" || url.pathname.startsWith("/static/");
+  // Do cache tylko powłoka: `/` i `/static/*`. Inne nawigacje (/usage, /nick, /login…)
+  // zawierają dane zalogowanego — idą zwykłym fetch, bez kopii (T17.5).
+  const shell = (e.request.mode === "navigate" && url.pathname === "/") || url.pathname.startsWith("/static/");
   if (!shell) { e.respondWith(fetch(e.request)); return; }
   e.respondWith(fetch(e.request).then(response => {
     // Przekierowanie (np. /login) nie jest powłoką — nie trafia do cache.

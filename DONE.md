@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.5 — poprawki po review: start aplikacji, cache powłoki (19.7.1)
+
+- `trainings.reannotate_all`: każda sesja w `try/except`; zła sesja zostaje w logu (`Nie poprawiono lotek treningu <id>`), start aplikacji nie pada. Rollbacku nie trzeba: `reannotate_training` liczy wszystko przed zapisem wierszy.
+- `sw.js`: do cache trafiają tylko `/` i `/static/*`; `/usage`, `/nick`, `/login` idą zwykłym fetch.
+- Wylogowanie czyści `dart-shell` (`caches.delete`) przed wysłaniem formularza; kolejka w IndexedDB zostaje.
+- Testy: `tests/test_training_darts.py` (2 nowe: pominięcie złej sesji, start aplikacji), `tests/test_pwa.py` (asercja `pathname === "/"`), `tests/test_home.py` (czyszczenie cache przy wylogowaniu); zakres 61 passed, pełnej suity nie uruchamiano.
+- Ręcznie (375 px, zalogowany): `/usage` dla nie-admina → 404 i nie trafia do cache; w cache są `/`, `/static/logo.svg`, `/static/x01-offline.js`. Nie sprawdzone: tryb samolotowy i wylogowanie w przeglądarce.
+
 ## 2027-01-01 — T10 — awatar ze zdjęcia (19.7.0)
 
 - `services/avatars.py`: zdjęcie (JPEG, HEIC…) → kadr kwadratowy ze środka, 256 px, WebP 80, bez EXIF; pliki `DATA_DIR/avatars/{id}-{wersja}.webp`, nowy plik → commit → usunięcie starego; limit `MAX_IMAGE_PIXELS = 40 000 000` (decyzja właściciela), za duży lub nie-obraz → 422 `bad_image`.

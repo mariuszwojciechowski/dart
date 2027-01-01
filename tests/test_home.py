@@ -127,3 +127,9 @@ def test_api_docs_are_not_public():
 
 def test_unknown_path_is_404():
     assert TestClient(app).get("/nie-ma-takiej-strony").status_code == 404
+
+
+def test_logout_clears_shell_cache(client):
+    """T17.5: wylogowanie czyści kopię powłoki z cache przeglądarki."""
+    register(client)
+    assert 'caches.delete("dart-shell")' in client.get("/").text
