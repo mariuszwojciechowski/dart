@@ -36,7 +36,8 @@ T17.2 i T16.1 na gałęzi `engines` w osobnym worktree, równolegle z `main`
 średni, Haiku 5.5 low = GPT-6 lekki (CLAUDE.md); legi best of N (1–11,
 nieparzyste), sety first to N (1–9), każdy gracz z zestawem „Domyślny",
 poprawka lotki zmieniająca przebieg lega → 409, reguły treningów A1–D2
-(PLAN §4, §5; karty T11.1c, T14.1, T14.2, T17.1, T17.2).
+(PLAN §4, §5; karty T11.1c, T14.1, T14.2, T17.1, T17.2); ten sam gracz na dwóch miejscach meczu (po scaleniu) — ELO liczy
+każde miejsce osobno wobec rywali, parę z samym sobą pomija (2027-01-02, T16b.1 Q1).
 
 ---
 
