@@ -50,7 +50,7 @@ python3.12 -m venv .venv
 | | T14.3 (poprawki po review) — przed T17.3 | T17.2b (Bob's 27) — przed T16.1 |
 | 3 | T14.3 ✓ → T15.3 ✓ → T14.4 ✓ → T15b.2a ✓ → T17.3 ✓ → T18 ✓ → T13b ✓ → T13c ✓ | T17.2b ✓ → T17.2c ✓ → T16.1 ✓ |
 | | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 ✓ → T11.2 ✓ | T16b.1 ✓ → T20.1 ✓ → T19.1 ✓ → T21.1 ✓ → T09.5 ✓ |
-| 4 | T16b ✓ → T09.6 ✓ → T18.1 ✓ → T16b.3 ✓ → T16.2 ✓ → T19 ✓ → T20 ✓ → T16.2b ✓ → T21 ✓ | T16.2a ✓ → T19a ✓ → T20a ✓ → T20.2 ✓ |
+| 4 | T16b ✓ → T09.6 ✓ → T18.1 ✓ → T16b.3 ✓ → T16.2 ✓ → T19 ✓ → T20 ✓ → T16.2b ✓ → T21 ✓ → T16.2c | T16.2a ✓ → T19a ✓ → T20a ✓ → T20.2 ✓ |
 | po MVP | T22 (turniej), wykresy w czasie w statystykach (PLAN §8, karta do napisania) | — |
 
 Zależności między torami: T16.2 rusza, gdy T16.2a jest na `main`; T19 —
@@ -61,13 +61,14 @@ Tor A po T18.1 czeka na T16.2a, jeśli tor B jeszcze jej nie wypchnął.
 
 ## Karty
 
-Gotowe w `tasks/` (2027-01-01): brak.
+Gotowe w `tasks/` (2027-01-02): tor A — T16.2c; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
+| T16.2c | lotki na lega tylko przy jednym wariancie startu | Haiku 5.5 high | A |
 | T22 | turniej (po MVP) | później | A |
 | — | wykresy w czasie w statystykach (po MVP) | karta do napisania | A |
 
