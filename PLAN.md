@@ -38,8 +38,8 @@ Kroki w kolejności (**W** = właściciel ręcznie, **M** = model w repo):
 
 | # | Kto | Krok | Sprawdzenie |
 |---|---|---|---|
-| 1 | W | SSH na VM: `free -m`, `df -h`, `sudo ss -ltnp` (zajęte porty) | wolne ≥ 200 MB RAM, port 8323 wolny. **Zrobione 2027-01-01:** dostępne 240 MB, bez swapu — **decyzja właściciela: bez swapu** |
-| 2 | W | Cloudflare: rekord A `dart` → IP VM, **ten sam tryb proxy co `fit` i `strava`** | `dig +short dart.krasnal.cc` zwraca IP VM |
+| 1 | W | SSH na VM: `free -m`, `df -h`, `sudo ss -ltnp` (zajęte porty) | wolne ≥ 200 MB RAM, port 8323 wolny. **Zrobione 2027-01-01:** dostępne 240 MB, bez swapu — **decyzja właściciela: bez swapu**; dysk 18 GB wolne z 30 GB; 8321 = uvicorn fit, 8322 = gunicorn Pikimocy, **8323 wolny** |
+| 2 | W | Cloudflare: rekord A `dart` → IP VM, **ten sam tryb proxy co `fit` i `strava`** | `dig +short dart.krasnal.cc` zwraca IP VM. **Zrobione 2027-01-01:** 34.56.100.135, jak `fit` i `strava` (wszystkie bez proxy Cloudflare) |
 | 3 | M | T01 (szkielet + strona „wkrótce") i T02 (pliki wdrożenia) — commity w repo `dart` | `pytest` zielony lokalnie |
 | 4 | W | para kluczy `~/.ssh/dart-deploy`; w repo `dart` sekrety `DEPLOY_HOST` (IP VM), `DEPLOY_USER=dart`, `DEPLOY_SSH_KEY` | sekrety widoczne w Settings → Secrets |
 | 5 | W | push na `main` | job `test` zielony; job `deploy` **czerwony — oczekiwane**, VM jeszcze nie ma `/opt/dart` |
