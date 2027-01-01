@@ -51,6 +51,7 @@ async def lifespan(_app: FastAPI):
     try:
         purge_old(db)
         sets.ensure_default_sets(db)
+        db.commit()
     finally:
         db.close()
     yield

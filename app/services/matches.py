@@ -2,7 +2,7 @@
 import json
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.games import x01
@@ -149,6 +149,29 @@ def _make_next_leg(db: Session, match: Match, previous: Leg, state: x01.MatchSta
     return leg
 
 
+def _claim_seq(db: Session, match: Match, client_seq: int) -> bool:
+    """Zajmuje numer polecenia warunkowym UPDATE-em (T14.3); wołać jako pierwszy zapis.
+
+    False = ktoś inny zajął ten numer w międzyczasie: mecz odświeżony z bazy,
+    polecenie ma dostać odpowiedź jak na powtórkę i niczego nie zapisywać."""
+    result = db.execute(update(Match).where(
+        Match.id == match.id, Match.last_client_seq == client_seq - 1)
+        .values(last_client_seq=client_seq))
+    if result.rowcount == 0:
+        db.refresh(match)
+        return False
+    return True
+
+
+def _dart_retry(db: Session, match: Match, client_seq: int, seg: int, ring: str) -> tuple[bool, bool]:
+    """Powtórka lotki: ten sam numer z innym polem to konflikt, inaczej duplikat."""
+    existing = db.scalar(select(Dart).join(Leg, Dart.leg_id == Leg.id)
+                         .where(Leg.match_id == match.id, Dart.client_seq == client_seq))
+    if existing and (existing.seg != seg or existing.ring != ring):
+        _fail("seq_conflict", "Ten numer polecenia ma już inne pole lotki.")
+    return False, True
+
+
 def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
              input_mode: str, user_id: int) -> tuple[bool, bool]:
     if not isinstance(client_seq, int) or isinstance(client_seq, bool) or client_seq < 1:
@@ -156,11 +179,7 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
     # Powtórka przed sprawdzeniem statusu: lotka kończąca mecz, której odpowiedź
     # zgubiła sieć, ma dostać „duplicate", a nie „match_closed".
     if client_seq <= match.last_client_seq:
-        existing = db.scalar(select(Dart).join(Leg, Dart.leg_id == Leg.id)
-                             .where(Leg.match_id == match.id, Dart.client_seq == client_seq))
-        if existing and (existing.seg != seg or existing.ring != ring):
-            _fail("seq_conflict", "Ten numer polecenia ma już inne pole lotki.")
-        return False, True
+        return _dart_retry(db, match, client_seq, seg, ring)
     if match.status != "in_progress":
         _fail("match_closed", "Mecz jest zakończony lub przerwany.")
     if client_seq > match.last_client_seq + 1:
@@ -186,6 +205,8 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
     if route and route.darts:
         target_seg, target_ring = route.darts[0].seg, route.darts[0].ring
         target_inferred = True
+    if not _claim_seq(db, match, client_seq):
+        return _dart_retry(db, match, client_seq, seg, ring)
     row = Dart(leg_id=leg.id, player_id=player.player_id, seat=active_seat,
                set_id=leg_set.set_id, visit_no=1, dart_no=1, seg=dart.seg,
                ring=dart.ring, points=dart.points, target_seg=target_seg,
@@ -193,7 +214,6 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
                is_bust=False, remaining_before=state.scores[active_seat],
                input_mode=input_mode, client_seq=client_seq, entered_by_user_id=user_id)
     db.add(row)
-    match.last_client_seq = client_seq
     db.flush()
     rows = _dart_rows(db, match.id)
     _annotate_rows(db, match, rows)
@@ -323,9 +343,11 @@ def undo_last_dart(db: Session, match: Match, *, client_seq: int,
     last = rows[-1]
     leg = db.get(Leg, last.leg_id)
     unlocked = False
+    if leg.finished_at is not None and not unlock:
+        _fail("leg_locked", "Leg jest zakończony. Odblokuj go, żeby cofnąć lotkę.")
+    if not _claim_seq(db, match, client_seq):
+        return True, {}
     if leg.finished_at is not None:
-        if not unlock:
-            _fail("leg_locked", "Leg jest zakończony. Odblokuj go, żeby cofnąć lotkę.")
         unlocked = True
         for later in _legs(db, match.id):
             if (later.set_no, later.leg_no, later.id) > (leg.set_no, leg.leg_no, leg.id):
@@ -341,7 +363,6 @@ def undo_last_dart(db: Session, match: Match, *, client_seq: int,
             match.winner_player_id = None
             match.finished_at = None
     db.delete(last)
-    match.last_client_seq = client_seq
     db.flush()
     _annotate_rows(db, match, _dart_rows(db, match.id))
     db.flush()
@@ -382,8 +403,9 @@ def correct_dart(db: Session, match: Match, dart_id: int, *, seg: int, ring: str
     if (not same_flow or state_after.finished
             or (state_after.set_no, state_after.leg_no) != (state_before.set_no, state_before.leg_no)):
         _fail("patch_conflict", conflict)
+    if not _claim_seq(db, match, client_seq):
+        return True
     row.seg, row.ring = new.seg, new.ring
-    match.last_client_seq = client_seq
     db.flush()
     _annotate_rows(db, match, rows)
     db.flush()
@@ -406,9 +428,10 @@ def change_seat_set(db: Session, match: Match, seat: int, set_id: int, *,
     dart_set = db.get(DartSet, set_id) if isinstance(set_id, int) and not isinstance(set_id, bool) else None
     if dart_set is None or dart_set.player_id != seat_row.player_id or dart_set.archived_at is not None:
         _fail("bad_set", "Wybierz aktywny zestaw tego gracza.")
+    if not _claim_seq(db, match, client_seq):
+        return True
     selection = db.get(LegPlayerSet, (leg.id, seat))
     selection.set_id = dart_set.id
-    match.last_client_seq = client_seq
     db.flush()
     return False
 
@@ -419,9 +442,10 @@ def abandon_match(db: Session, match: Match, *, client_seq: int) -> bool:
         return True
     if match.status != "in_progress":
         _fail("match_closed", "Mecz jest zakończony lub przerwany.")
+    if not _claim_seq(db, match, client_seq):
+        return True
     match.status = "abandoned"
     match.finished_at = utcnow()
-    match.last_client_seq = client_seq
     db.flush()
     return False
 

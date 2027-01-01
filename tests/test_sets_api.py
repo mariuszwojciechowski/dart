@@ -338,3 +338,27 @@ def test_empty_slot_history_allows_past_time(client):
                                  "at": (now - timedelta(hours=5)).isoformat()})
     assert response.status_code == 200
 
+
+
+def test_app_start_commits_default_set_for_old_player(client, monkeypatch):
+    """T14.3: gracz sprzed T11.1c dostaje zestaw „Domyślny" trwale, także po drugim starcie."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    register(client)
+    db = client.session_factory()
+    old = Player(nick="Stary", nick_norm="stary", user_id=None, created_by_user_id=1)
+    db.add(old); db.commit()
+    old_id = old.id
+    db.close()
+    monkeypatch.setattr("app.main.get_session", client.session_factory)
+    for _start in range(2):
+        with TestClient(app):
+            pass
+        fresh = client.session_factory()
+        rows = list(fresh.scalars(select(DartSet).where(DartSet.player_id == old_id)))
+        assert len(rows) == 1 and rows[0].name == "Domyślny" and rows[0].archived_at is None
+        slots = list(fresh.scalars(select(SetSlot).where(SetSlot.set_id == rows[0].id)))
+        assert len(slots) == 4
+        fresh.close()

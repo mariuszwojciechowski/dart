@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T14.3 — poprawki po review T11.1c–T15.2 (16.1.2)
+
+- Start aplikacji commituje `ensure_default_sets`: gracze sprzed T11.1c dostają zestaw „Domyślny" (trwale, bez duplikatu po kolejnym starcie).
+- Numer polecenia zajmuje warunkowy UPDATE (`_claim_seq`) jako pierwszy zapis lotki, cofnięcia, poprawki, zmiany zestawu i przerwania; przegrany wyścig dostaje odpowiedź jak na powtórkę.
+- Testy: `tests/test_match_race.py` (5 przypadków, dwie sesje na jednej bazie) i test startu w `tests/test_sets_api.py`. Zakres karty: 66 passed; pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T17.2c — silniki treningu: liczba w checkoucie i preferencje trasy (16.1.0)
 
 - `checkout.summary` ma pola `current_number` i `remaining` (`match.scores[0]`).
