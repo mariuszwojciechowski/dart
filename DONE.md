@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T12 — silnik X01 (8.0.0)
+
+- Czysty silnik X01 z double/master in/out, bustem całej wizyty i Bull 50.
+- Odtwarzanie stanu lotka po lotce, rotacja startera, sety oraz miejsca dla 3–4 graczy.
+- Wspólny `tests/x01_cases.json` z 23 przypadkami akceptacyjnymi.
+- Pełna suita: 165 passed.
+
 ## 2027-01-01 — T11.1 — magazyn elementów i zestawy lotek (7.0.0)
 
 - Dodano API magazynu elementów i zestawów z walidacją atrybutów zależną od rodzaju.

@@ -1,0 +1,154 @@
+[
+  {
+    "name": "dziewieciodarter",
+    "players": 1,
+    "rules": {"start_score": 501, "out_mode": "double"},
+    "darts": [
+      {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"},
+      {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"},
+      {"seg": 20, "ring": "T"}, {"seg": 19, "ring": "T"}, {"seg": 12, "ring": "D"}
+    ],
+    "expected": {"finished": true, "winner_seat": 0, "darts_thrown": 9, "scores": [0], "last_checkout": true}
+  },
+  {
+    "name": "wizyta-180-i-zmiana-gracza",
+    "players": 2,
+    "rules": {"start_score": 501, "out_mode": "double"},
+    "darts": [{"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"}],
+    "expected": {"scores": [321, 501], "active_seat": 1, "visit_darts": 0}
+  },
+  {
+    "name": "double-in-i-straight-out",
+    "players": 1,
+    "rules": {"start_score": 101, "in_mode": "double", "out_mode": "straight"},
+    "darts": [{"seg": 20, "ring": "S"}, {"seg": 20, "ring": "D"}, {"seg": 20, "ring": "T"}, {"seg": 1, "ring": "S"}],
+    "expected": {"finished": true, "winner_seat": 0, "scores": [0], "opened": [true], "last_checkout": true}
+  },
+  {
+    "name": "master-in-otwiera-triple",
+    "players": 1,
+    "rules": {"start_score": 501, "in_mode": "master", "out_mode": "straight"},
+    "darts": [{"seg": 20, "ring": "S"}, {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "D"}],
+    "expected": {"scores": [401], "opened": [true], "active_seat": 0}
+  },
+  {
+    "name": "master-out-zamkniecie-triple",
+    "players": 1,
+    "rules": {"start_score": 57, "out_mode": "master"},
+    "darts": [{"seg": 19, "ring": "T"}],
+    "expected": {"finished": true, "scores": [0], "winner_seat": 0, "last_checkout": true}
+  },
+  {
+    "name": "bull-50-jest-doublem",
+    "players": 1,
+    "rules": {"start_score": 50, "out_mode": "double"},
+    "darts": [{"seg": 25, "ring": "D"}],
+    "expected": {"finished": true, "scores": [0], "winner_seat": 0, "last_checkout": true}
+  },
+  {
+    "name": "straight-out-uznaje-bull-25",
+    "players": 1,
+    "rules": {"start_score": 25, "out_mode": "straight"},
+    "darts": [{"seg": 25, "ring": "S"}],
+    "expected": {"finished": true, "scores": [0], "winner_seat": 0}
+  },
+  {
+    "name": "double-out-bust-na-1",
+    "players": 2,
+    "rules": {"start_score": 2, "out_mode": "double"},
+    "darts": [{"seg": 1, "ring": "S"}],
+    "expected": {"scores": [2, 2], "active_seat": 1, "last_bust": true, "last_checkout": false}
+  },
+  {
+    "name": "przed-otwarciem-pudlo-nie-bustuje",
+    "players": 2,
+    "rules": {"start_score": 1, "in_mode": "double", "out_mode": "double"},
+    "darts": [{"seg": 0, "ring": "MISS"}],
+    "expected": {"scores": [1, 1], "active_seat": 0, "visit_darts": 1, "last_bust": false, "opened": [false, false]}
+  },
+  {
+    "name": "double-out-bust-na-niedozwolonym-zerze",
+    "players": 2,
+    "rules": {"start_score": 10, "out_mode": "double"},
+    "darts": [{"seg": 10, "ring": "S"}],
+    "expected": {"scores": [10, 10], "active_seat": 1, "last_bust": true}
+  },
+  {
+    "name": "bust-ujemny",
+    "players": 2,
+    "rules": {"start_score": 40, "out_mode": "double"},
+    "darts": [{"seg": 20, "ring": "T"}],
+    "expected": {"scores": [40, 40], "active_seat": 1, "last_bust": true}
+  },
+  {
+    "name": "bust-cofa-cala-wizyte",
+    "players": 2,
+    "rules": {"start_score": 50, "out_mode": "double"},
+    "darts": [{"seg": 10, "ring": "S"}, {"seg": 20, "ring": "T"}],
+    "expected": {"scores": [50, 50], "active_seat": 1, "visit_darts": 0, "last_bust": true}
+  },
+  {
+    "name": "bust-cofa-takze-double-in",
+    "players": 2,
+    "rules": {"start_score": 100, "in_mode": "double", "out_mode": "double"},
+    "darts": [{"seg": 20, "ring": "D"}, {"seg": 20, "ring": "T"}],
+    "expected": {"scores": [100, 100], "opened": [false, false], "active_seat": 1, "last_bust": true}
+  },
+  {
+    "name": "starter-rotuje-po-legu",
+    "players": 3,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2},
+    "darts": [{"seg": 1, "ring": "D"}],
+    "expected": {"scores": [2, 2, 2], "starter_seat": 1, "active_seat": 1, "legs_won": [1, 0, 0], "leg_no": 2, "last_leg_winner": 0}
+  },
+  {
+    "name": "kolejnosc-starterow-jest-ustalana-na-starcie",
+    "players": 3,
+    "start_order": [2, 0, 1],
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2},
+    "darts": [{"seg": 1, "ring": "D"}],
+    "expected": {"starter_seat": 0, "active_seat": 0, "legs_won": [0, 0, 1]}
+  },
+  {
+    "name": "cofniecie-to-replay-krotszej-listy",
+    "players": 1,
+    "rules": {"start_score": 501, "out_mode": "straight"},
+    "darts": [{"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"}, {"seg": 20, "ring": "T"}],
+    "expected": {"scores": [321], "darts_thrown": 3}
+  },
+  {
+    "name": "sety-zmieniaja-startera-i-licza-wyniki",
+    "players": 2,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 1, "sets_to_win": 2},
+    "darts": [{"seg": 1, "ring": "D"}, {"seg": 1, "ring": "D"}, {"seg": 1, "ring": "D"}],
+    "expected": {"finished": true, "winner_seat": 0, "sets_won": [2, 1], "starter_seat": 0, "set_no": 3}
+  },
+  {
+    "name": "placements-dla-trzech-graczy",
+    "players": 3,
+    "rules": {"start_score": 2, "out_mode": "double", "leg_end": "placements"},
+    "darts": [{"seg": 1, "ring": "D"}, {"seg": 1, "ring": "D"}],
+    "expected": {"finished": true, "winner_seat": 0, "last_placements": [[0, 1], [1, 2], [2, 3]]}
+  },
+  {
+    "name": "placements-dla-czterech-graczy",
+    "players": 4,
+    "rules": {"start_score": 2, "out_mode": "double", "leg_end": "placements"},
+    "darts": [{"seg": 1, "ring": "D"}, {"seg": 1, "ring": "D"}, {"seg": 1, "ring": "D"}],
+    "expected": {"finished": true, "winner_seat": 0, "last_placements": [[0, 1], [1, 2], [2, 3], [3, 4]]}
+  },
+  {
+    "name": "first-checkout-kontra-placements",
+    "players": 3,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2, "leg_end": "first_checkout"},
+    "darts": [{"seg": 1, "ring": "D"}],
+    "expected": {"finished": false, "starter_seat": 1, "active_seat": 1, "legs_won": [1, 0, 0], "last_placements": []}
+  },
+  {
+    "name": "first-checkout-dla-czterech-graczy",
+    "players": 4,
+    "rules": {"start_score": 2, "out_mode": "double", "legs_to_win": 2, "leg_end": "first_checkout"},
+    "darts": [{"seg": 1, "ring": "D"}],
+    "expected": {"finished": false, "starter_seat": 1, "active_seat": 1, "legs_won": [1, 0, 0, 0]}
+  }
+]
