@@ -19,8 +19,22 @@ Porównaj ją ze sobą:
   i pytanie do właściciela: „Karta Txx rekomenduje <model, wysiłek>, pracuję
   jako <model, wysiłek>. Zmieniasz model czy mam kontynuować?" — i czekaj
   na odpowiedź;
-- nie znasz swojego wysiłku albo twojego modelu nie ma w skali (np. Gemini)
-  → to też rozbieżność: zapytaj;
+- **odpowiedniki OpenAI** (decyzja właściciela 2027-01-01) — sesja na GPT-6
+  porównuje kartę ze sobą według tej tabeli; skala poziomów GPT-6: lekki <
+  średni < wysoki < bardzo wysoki:
+
+  | Karta mówi | Odpowiednik GPT-6 |
+  |---|---|
+  | Haiku 5.5 low | GPT-6 lekki |
+  | Haiku 5.5 medium albo high | GPT-6 średni |
+  | Sonnet 5.5 medium | GPT-6 wysoki |
+  | Sonnet 5.5 high | GPT-6 bardzo wysoki |
+
+  Pracujesz na odpowiedniku z tabeli albo wyższym poziomie → pracuj bez
+  pytania. Karta rekomenduje coś, czego w tabeli nie ma (Sonnet 5.6, Opus,
+  inny wysiłek) → stop i pytanie jak niżej;
+- nie znasz swojego wysiłku albo twojego modelu nie ma w skali ani
+  w tabeli odpowiedników (np. Gemini) → to też rozbieżność: zapytaj;
 - ten sam albo mocniejszy niż w karcie → pracuj bez pytania;
 - zgoda właściciela dotyczy tej jednej karty, nie następnych.
 
@@ -46,11 +60,32 @@ Porównaj ją ze sobą:
 - **Testy akceptacyjne z karty są gotowe — nie zmieniaj ich, żeby
   przeszły.** Test wygląda na błędny → stop i pytanie. W silnikach (X01,
   trasa, treningi, statystyki, ELO) testy najpierw, kod do zielonego.
-- **Praca na `main`, bez gałęzi** (decyzja właściciela 2027-01-01).
-  Commit po każdej istotnej zmianie. **Push na `main` bez pytania**, ale
-  dopiero gdy **pełny `pytest` jest zielony lokalnie**. Od T02 push =
-  wdrożenie na produkcję (CI: testy → deploy; czerwony pytest w CI
-  blokuje deploy). Nie ma stagingu.
+- **Praca na `main`, bez gałęzi** (decyzja właściciela 2027-01-01) —
+  z jednym wyjątkiem: tor silników niżej. Commit po każdej istotnej
+  zmianie. **Push na `main` bez pytania**, ale dopiero gdy **pełny `pytest`
+  jest zielony lokalnie**. Przed pushem `git pull --rebase` — tor silników
+  też pushuje na `main`. Od T02 push = wdrożenie na produkcję (CI: testy →
+  deploy; czerwony pytest w CI blokuje deploy). Nie ma stagingu.
+- **Tor silników — gałąź `silniki`** (decyzja właściciela G8,
+  2027-01-01). Karty z torem B w [TODO.md](TODO.md) (T12, T13, T15b.1,
+  T17.1, T17.2, T16.1) robi się na gałęzi `silniki` w osobnym worktree
+  `/Users/admin/git/dart-silniki`, równolegle z kartami na `main`:
+  - karta toru B zmienia tylko swoje pliki (`app/games/`, `app/services/`,
+    `static/x01-offline.js`, `tests/`, workflow tylko w T15b.1) — **nigdy**
+    `main.py`, `app.html`, `models.py`, `db.py` ani `usage.EVENTS`. Karta
+    tego wymaga → stop i pytanie;
+  - worktree ma **własne `.venv`** (instalacja jak w TODO.md, krok 0).
+    `.venv` z `/Users/admin/git/dart` wskazuje pakiet `app` w głównym
+    katalogu, więc testy sprawdzałyby kod z `main`, nie z gałęzi;
+  - na start karty `git fetch && git rebase origin/main`; push gałęzi nie
+    uruchamia CI, więc pełny `pytest` tylko lokalnie w worktree;
+  - zrobiona karta idzie na `main` tak: `git fetch && git rebase
+    origin/main` → `VERSION` policzony od nowa względem `main` (oba tory go
+    podbijają) → w DONE.md oba wpisy, nowszy na górze → pełny `pytest`
+    zielony → `git push origin silniki:main` (tylko fast-forward; odrzucony
+    → rebase i od nowa). To push na `main`, czyli deploy — te same warunki
+    co wyżej;
+  - na gałęzi `silniki` pracuje jedna sesja naraz.
 - **Każda zmiana w kodzie podnosi `VERSION`** wg `VERSIONING.md` — część
   „zrobione", nie osobny krok.
 - Zrobiona karta: usuń jej wiersz z [TODO.md](TODO.md) i plik
@@ -95,4 +130,4 @@ Krok „Statystyki" w każdej karcie: nowe zdarzenia do usage.EVENTS i usage.bum
 
 ## Stan bieżący
 
-Fazy 0a i 0b zakończone (2027-01-01, 5.0.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07) i `/usage` (T08). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Następne: poprawki po review T08b i T08c (TODO.md, krok 0), potem karty partii K1 (T09.1, T11.1, T12).
+Fazy 0a i 0b zakończone (2027-01-01, 5.0.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07) i `/usage` (T08). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Prace idą dwoma torami (G8): A na `main` — T08c (poprawki po review, T08b zrobiona), potem T09.1, T11.1; B na gałęzi `silniki` — T12, T13. Pierwsze do napisania są karty T12 (partia K1) i T13 (K2); tory, etapy i partie w [TODO.md](TODO.md).

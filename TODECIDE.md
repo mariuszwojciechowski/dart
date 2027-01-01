@@ -29,7 +29,11 @@ T11, T14, T15, T15b i T16 na 2, T17 na 3, nowe karty T13b i T17.3 (G6,
 §14); nota: znacznik „(wkrótce)" z nagłówka „Goście" przechodzi w T09.1 na
 zdanie o scalaniu i usuwaniu gości, bez nowej `PRIVACY_VERSION` (B7, §12);
 scalenie dwóch graczy z tego samego meczu dozwolone, tabele meczu kluczowane
-po `seat` (B8, §3, §10).
+po `seat` (B8, §3, §10); **tor silników** — T12, T13, T15b.1, T17.1,
+T17.2 i T16.1 na gałęzi `silniki` w osobnym worktree, równolegle z `main`
+(G8, CLAUDE.md, TODO.md); **odpowiedniki OpenAI** w skali modeli — Sonnet
+5.5 medium/high = GPT-6 wysoki/bardzo wysoki, Haiku 5.5 medium/high = GPT-6
+średni, Haiku 5.5 low = GPT-6 lekki (CLAUDE.md).
 
 ---
 

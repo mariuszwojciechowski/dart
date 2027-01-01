@@ -908,7 +908,14 @@ nie jest zrobiona.
   i push bez pytania, gdy pełny pytest jest zielony lokalnie** (decyzja
   właściciela 2027-01-01; suita darta jest mała, a push od T02 = deploy),
   `VERSION` w górę przy każdej zmianie kodu, zrobione zadanie → wpis
-  w DONE.md.
+  w DONE.md. **Wyjątek — tor silników** (decyzja G8, 2027-01-01): T12,
+  T13, T15b.1, T17.1, T17.2 i T16.1 idą na gałęzi `silniki` w osobnym
+  worktree, równolegle z resztą, i trafiają na `main` fast-forwardem po
+  rebase; zasady w CLAUDE.md, etapy w TODO.md.
+- **Odpowiedniki OpenAI** (decyzja właściciela 2027-01-01): Sonnet 5.5
+  medium = GPT-6 wysoki, Sonnet 5.5 high = GPT-6 bardzo wysoki, Haiku 5.5
+  medium/high = GPT-6 średni, Haiku 5.5 low = GPT-6 lekki — tabela
+  w CLAUDE.md.
 - **Tylko język polski** (decyzja G3): teksty wprost w szablonach, jak
   w fit — bez słownika tłumaczeń (i18n). Nazwy w kodzie po angielsku.
 - Zadanie ma być małe: do ~400 linii zmian. Większe dzielimy na karty.
@@ -928,7 +935,9 @@ dochodzą nowe karty **T13b** (preferencje trasy — nikt nie robił panelu
 `player.prefs`) i **T17.3** (API treningów — T17 to silnik, T18 to UI).
 Wiersze od T09.1 idą **w kolejności realizacji**: najpierw najkrótsza droga
 do pierwszego meczu na produkcji, potem reszta. Twarde są tylko zależności
-z kolumny „Zależy od". Stare odwołania „T09" i „T15b" w komentarzach kodu
+z kolumny „Zależy od". Czyste silniki (T12, T13, T15b.1, T17.1, T17.2,
+T16.1) idą osobnym torem na gałęzi `silniki`, równolegle z resztą (G8) —
+etapy obu torów w TODO.md. Stare odwołania „T09" i „T15b" w komentarzach kodu
 oznaczają odpowiednią część (np. `deleted_at` → T09.2, scalenie → T09.3,
 usunięcie konta → T09.4, cache w `sw.js` → T15b.2).
 
