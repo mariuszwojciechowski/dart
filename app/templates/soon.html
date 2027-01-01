@@ -41,6 +41,8 @@ h1 { font-size: 30px; margin: 16px 0 12px; }
 }
 p { margin: 0 0 32px; font-size: 17px; line-height: 1.5; }
 strong { color: var(--green-text); }
+.who { margin: 0 0 12px; font-size: 15px; }
+form button { font: inherit; margin: 0 0 28px; padding: 8px 18px; border-radius: 6px; border: 1px solid var(--cream); background: none; color: var(--cream); cursor: pointer; }
 footer { font-size: 13px; opacity: .7; }
 footer a { color: var(--green-text); }
 </style>
@@ -51,6 +53,9 @@ footer a { color: var(--green-text); }
   <h1>Dart Krasnal</h1>
   <div class="ring" aria-hidden="true"></div>
   <p>Mecze X01, treningi i statystyki darta — <strong>wkrótce</strong>.</p>
+  {% if nick %}<p class="who">Zalogowano jako <strong>{{ nick }}</strong>.</p>
+  <form method="post" action="/logout"><button type="submit">Wyloguj</button></form>
+  {% endif %}
   <footer><a href="https://krasnal.cc">krasnal.cc</a> · <a href="/prywatnosc">Prywatność</a> · v{{ app_version }}</footer>
 </main>
 </body>

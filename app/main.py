@@ -1,10 +1,17 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .config import ALLOWED_HOSTS, DEBUG, MAX_AVATAR_BYTES
+from .config import (ALLOWED_HOSTS, DEBUG, DEV_SECRET_KEY, MAX_AVATAR_BYTES, SECRET_KEY,
+                     SESSION_MAX_AGE_S, ensure_dirs)
+from .db import init_db
 from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
+from .routers import auth as auth_router
 from .routers import home, privacy
 
 
@@ -20,9 +27,47 @@ def install_hardening(app: FastAPI, *, debug: bool, allowed_hosts: list[str],
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 
+def check_secrets(*, debug: bool, secret_key: str) -> None:
+    """Lepiej, żeby proces nie wstał, niż żeby na produkcji podpisywał sesję
+    domyślnym sekretem z publicznego repo."""
+    if not debug and secret_key == DEV_SECRET_KEY:
+        raise RuntimeError("Produkcja wymaga DART_SECRET_KEY (nie domyślnego) "
+                           "w /etc/dart/env.")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    check_secrets(debug=DEBUG, secret_key=SECRET_KEY)
+    ensure_dirs()
+    init_db()
+    yield
+
+
 # Bez /docs, /redoc i /openapi.json: dokumentacja API nie jest publiczna.
-app = FastAPI(title="Dart Krasnal", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Dart Krasnal", docs_url=None, redoc_url=None, openapi_url=None,
+              lifespan=lifespan)
+# Sesja PRZED utwardzeniem: middleware dodany później działa wcześniej, więc
+# filtr Host i CSRF odrzucają żądanie, zanim w ogóle dotknie ciasteczka.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=SECRET_KEY,
+    https_only=not DEBUG,   # lokalny dev po http potrzebuje https_only=False
+    same_site="lax",
+    max_age=SESSION_MAX_AGE_S,
+)
 install_hardening(app, debug=DEBUG, allowed_hosts=ALLOWED_HOSTS)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.include_router(home.router)
 app.include_router(privacy.router)
+app.include_router(auth_router.router)
+
+
+# 401 z current_user na stronie HTML → redirect na /login (przeglądarka).
+# Pierwszy użytkownik: /nick (T06b); od T07 kolejne strony i /api/*.
+# Endpointy JSON /api/* zostają przy 401 (fetch w aplikacji sam to obsłuży).
+@app.exception_handler(HTTPException)
+async def _redirect_html_on_401(request: Request, exc: HTTPException):
+    from fastapi.exception_handlers import http_exception_handler
+    if exc.status_code == 401 and "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/login", status_code=303)
+    return await http_exception_handler(request, exc)

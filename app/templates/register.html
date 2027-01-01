@@ -1,0 +1,27 @@
+{% extends "auth_base.html" %}
+{% block title %}rejestracja{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Nowe konto</h2>
+  <form method="post" action="/register">
+    <label for="nick">Nick (widzą go wszyscy gracze)</label>
+    <input id="nick" name="nick" required minlength="{{ nick_min }}" maxlength="{{ nick_max }}"
+           autocomplete="nickname" autofocus>
+    <label for="email">E-mail (widzi go tylko administrator)</label>
+    <input type="email" id="email" name="email" required autocomplete="username">
+    <label for="password">Hasło (min. 8 znaków)</label>
+    <input type="password" id="password" name="password" required minlength="8"
+           autocomplete="new-password">
+    <label for="password2">Powtórz hasło</label>
+    <input type="password" id="password2" name="password2" required minlength="8"
+           autocomplete="new-password">
+    <label for="invite_code">Kod zaproszenia</label>
+    <input id="invite_code" name="invite_code" required autocomplete="off">
+    <label class="check"><input type="checkbox" name="privacy" value="true" required>
+      <span>Przeczytałem <a href="/prywatnosc" target="_blank">informację o prywatności</a>
+      i ją akceptuję.</span></label>
+    <button class="primary" type="submit">Załóż konto</button>
+  </form>
+  <p class="muted" style="margin-bottom:0">Masz już konto? <a href="/login">Zaloguj się</a>.</p>
+</section>
+{% endblock %}

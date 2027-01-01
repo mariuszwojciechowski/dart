@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T06 — konta z hasłem i gracze (2.0.0)
+
+- Konto User i publiczny Player z nickiem; rejestracja tworzy oba w jednej transakcji.
+- Logowanie, rejestracja z kodem, sesje i wylogowanie.
+- Strona główna za logowaniem; baza SQLite z ograniczonymi prawami.
+- Testów nie uruchomiono na prośbę właściciela.
+
 ## 2027-01-01 — T05 — nota prywatności (1.0.0)
 
 - Publiczna strona `/prywatnosc` z wersją noty i pełnym opisem danych, widoczności, retencji i praw.

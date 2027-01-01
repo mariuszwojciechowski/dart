@@ -1,0 +1,19 @@
+{% extends "auth_base.html" %}
+{% block title %}logowanie{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Logowanie</h2>
+  {% if auth_mode != "oidc" %}
+  <form method="post" action="/login">
+    <label for="email">E-mail</label>
+    <input type="email" id="email" name="email" required autocomplete="username" autofocus>
+    <label for="password">Hasło</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+    <button class="primary" type="submit">Zaloguj</button>
+  </form>
+  <p class="muted" style="margin-bottom:0">
+    Nie masz konta? <a href="/register">Zarejestruj się</a> (potrzebny kod zaproszenia).
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

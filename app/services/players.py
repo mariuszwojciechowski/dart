@@ -1,0 +1,65 @@
+"""Gracze i nicki. Warstwa wolna od FastAPI: błędy zgłasza wyjątkami
+domenowymi, nigdy HTTPException."""
+import re
+import unicodedata
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..models import Player
+
+NICK_MIN = 2
+NICK_MAX = 20
+# Litery (także polskie i inne), cyfry, spacja, podkreślnik, kropka, myślnik.
+_NICK_CHARS = re.compile(r"[\w .\-]+")
+
+
+class NickTaken(Exception):
+    """Nick (po normalizacji) ma już inny gracz — także gość albo usunięty gość."""
+
+
+def clean_nick(nick: str) -> str:
+    """Nick tak, jak go zapisujemy: bez spacji na brzegach i podwójnych w środku."""
+    return " ".join(nick.split())
+
+
+def nick_norm(nick: str) -> str:
+    """Klucz unikalności: małe litery, bez znaków diakrytycznych, pojedyncze
+    spacje. „Łukasz", „ŁUKASZ" i „lukasz" dają to samo."""
+    s = clean_nick(nick).casefold().replace("ł", "l")
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def nick_problem(nick: str) -> str | None:
+    """Kod błędu do ?error=... albo None, gdy nick jest poprawny."""
+    cleaned = clean_nick(nick)
+    if not NICK_MIN <= len(cleaned) <= NICK_MAX:
+        return "nick_length"
+    if not _NICK_CHARS.fullmatch(cleaned):
+        return "nick_chars"
+    return None
+
+
+def player_of_user(db: Session, user_id: int) -> Player | None:
+    return db.scalar(select(Player).where(Player.user_id == user_id))
+
+
+def create_player(db: Session, nick: str, *, user_id: int | None,
+                  created_by_user_id: int | None) -> Player:
+    """Dodaje gracza do sesji i robi `flush` (commit zostaje wywołującemu —
+    rejestracja zapisuje konto i gracza w jednej transakcji). Nick musi być
+    już sprawdzony przez `nick_problem`."""
+    norm = nick_norm(nick)
+    if db.scalar(select(Player.id).where(Player.nick_norm == norm)) is not None:
+        raise NickTaken(nick)
+    player = Player(nick=clean_nick(nick), nick_norm=norm, user_id=user_id,
+                    created_by_user_id=created_by_user_id)
+    db.add(player)
+    try:
+        db.flush()
+    except IntegrityError as exc:       # wyścig: ktoś zajął nick w tej samej chwili
+        db.rollback()
+        raise NickTaken(nick) from exc
+    return player

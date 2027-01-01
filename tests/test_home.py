@@ -1,0 +1,109 @@
+"""T06 — strona główna za logowaniem. Zastępuje tests/test_soon.py z T01:
+te same sprawdzenia strony, teraz po zalogowaniu.
+Testy akceptacyjne z karty T06: nie zmieniaj ich, żeby przeszły (CLAUDE.md)."""
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import auth
+from app.config import APP_VERSION, BASE_DIR
+from app.main import app
+from app.models import User
+from conftest import PASSWORD, login, register
+
+PALETTE = ("#141414", "#262322", "#F1E4C3", "#B3202A", "#17703C", "#E5484D", "#4CB276")
+
+
+@pytest.fixture
+def page(client):
+    register(client)
+    r = client.get("/")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    return r.text
+
+
+def test_version_file_is_x_y_z():
+    assert re.fullmatch(r"\d+\.\d+\.\d+", APP_VERSION)
+    assert (BASE_DIR / "VERSION").read_text() == APP_VERSION + "\n"
+
+
+@pytest.mark.parametrize("accept", ["*/*", "text/html", "application/json"])
+def test_home_without_session_redirects_to_login(accept):
+    # deploy.sh sprawdza `/` przez `curl -f` (Accept: */*) — musi dostać 303, nie 401
+    with TestClient(app, follow_redirects=False) as c:
+        r = c.get("/", headers={"accept": accept})
+    assert r.status_code == 303
+    assert r.headers["location"] == "/login"
+
+
+def test_home_with_session_of_deleted_account_redirects_to_login(client):
+    register(client)
+    db = client.session_factory()
+    for row in db.query(User).all():
+        db.delete(row)
+    db.commit()
+    db.close()
+    assert client.get("/").headers["location"] == "/login"
+
+
+def test_account_without_player_goes_to_nick_screen(client):
+    # takie konto zakłada logowanie Google (T06b) — nick wybiera na /nick
+    db = client.session_factory()
+    db.add(User(email="bez@example.com", password_hash=auth.hash_password(PASSWORD)))
+    db.commit()
+    db.close()
+    login(client, email="bez@example.com")
+    r = client.get("/")
+    assert r.status_code == 303 and r.headers["location"] == "/nick"
+
+
+def test_home_shows_nick_and_logout(page):
+    assert "Zalogowano jako <strong>Ala</strong>" in page
+    assert '<form method="post" action="/logout">' in page
+
+
+def test_home_says_what_it_is(page):
+    assert "<title>Dart Krasnal</title>" in page
+    assert "<h1>Dart Krasnal</h1>" in page
+    assert 'lang="pl"' in page
+
+
+def test_home_shows_version(page):
+    assert f"v{APP_VERSION}" in page
+
+
+def test_home_uses_dartboard_palette(page):
+    t = page.lower()
+    for color in PALETTE:
+        assert color.lower() in t, color
+    assert '<meta name="theme-color" content="#141414">' in t
+
+
+def test_home_shows_logo_and_links_to_privacy(page):
+    assert 'src="/static/logo.svg"' in page
+    assert re.search(r'<img [^>]*alt="[^"]+"', page), "logo musi mieć tekst alternatywny"
+    assert 'href="/prywatnosc"' in page
+
+
+def test_home_has_no_external_resources_and_no_js(page):
+    assert "<script" not in page.lower()
+    assert "http://" not in page
+    assert re.findall(r'(?:src|href)="(https://[^"]*)"', page) == ["https://krasnal.cc"]
+
+
+def test_logo_is_public_svg():
+    r = TestClient(app).get("/static/logo.svg")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("image/svg+xml")
+
+
+def test_api_docs_are_not_public():
+    c = TestClient(app)
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert c.get(path).status_code == 404, path
+
+
+def test_unknown_path_is_404():
+    assert TestClient(app).get("/nie-ma-takiej-strony").status_code == 404

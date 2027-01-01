@@ -1,0 +1,50 @@
+"""Model danych. Kluczowa decyzja (PLAN §3): `User` ≠ `Player`.
+
+`User` to konto (prywatne: e-mail, hasło). `Player` to gracz widoczny dla
+wszystkich (nick). Wszystkie dane gry wskazują `player_id`, nigdy `user_id`.
+Gość = `Player` bez `User` (`user_id` NULL)."""
+from datetime import UTC, datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from .db import Base
+
+
+def utcnow() -> datetime:
+    """Czas UTC bez strefy (SQLite nie trzyma stref) — zamiast przestarzałego
+    `datetime.utcnow()`."""
+    return datetime.now(UTC).replace(tzinfo=None)
+
+
+class User(Base):
+    __tablename__ = "user"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String, unique=True)
+    # None = konto założone przez Google — nigdy nie loguje się hasłem.
+    password_hash: Mapped[str | None] = mapped_column(String)
+    # Identyfikator konta Google (claim `sub`) — stały, w przeciwieństwie do e-maila.
+    google_sub: Mapped[str | None] = mapped_column(String, unique=True)
+    # Wersja noty /prywatnosc zaakceptowana przy rejestracji albo wyborze nicku.
+    privacy_version: Mapped[str | None] = mapped_column(String)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Player(Base):
+    __tablename__ = "player"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    nick: Mapped[str] = mapped_column(String)
+    # Nick do porównań: małe litery, bez polskich znaków i podwójnych spacji
+    # („Łukasz" i „lukasz" to ten sam nick) — services/players.nick_norm.
+    nick_norm: Mapped[str] = mapped_column(String, unique=True, index=True)
+    # NULL = gość (bez konta, nie może się zalogować).
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"), unique=True)
+    created_by_user_id: Mapped[int | None] = mapped_column(ForeignKey("user.id"))
+    # Kolumny na przyszłe karty — są od początku, żeby nie migrować:
+    avatar_version: Mapped[int | None] = mapped_column(Integer)                   # T10
+    prefs: Mapped[str | None] = mapped_column(Text)                               # T13, JSON
+    merged_into_player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))  # T09
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime)                 # T09

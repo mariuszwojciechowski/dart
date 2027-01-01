@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141414">
+<title>Dart Krasnal — {% block title %}{% endblock %}</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<style>
+:root {
+  --black: #141414;
+  --black-2: #262322;
+  --cream: #F1E4C3;
+  --red: #B3202A;
+  --green: #17703C;
+  --red-text: #E5484D;
+  --green-text: #4CB276;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--black); color: var(--cream);
+       font-family: -apple-system, "Segoe UI", Inter, sans-serif; }
+main { max-width: 420px; margin: 6vh auto; padding: 0 16px; display: grid; gap: 16px; }
+.brand { text-align: center; }
+.brand img { width: 96px; height: 96px; }
+.brand h1 { font-size: 24px; margin: 8px 0 0; }
+.card { background: var(--black-2); border-radius: 10px; padding: 18px 20px; }
+h2 { font-size: 14px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em;
+     color: var(--green-text); }
+label { display: block; margin: 12px 0 4px; font-size: 14px; }
+label.check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+label.check input { width: auto; margin-top: 3px; }
+input, button { font: inherit; padding: 9px 10px; border-radius: 6px; }
+input { width: 100%; border: 1px solid #5a5450; background: var(--black); color: var(--cream); }
+button.primary { width: 100%; margin-top: 16px; border: none; cursor: pointer;
+                 background: var(--red); color: var(--cream); font-weight: 600; }
+a { color: var(--green-text); }
+a.google { display: block; text-align: center; text-decoration: none; padding: 9px 10px;
+           border-radius: 6px; border: 1px solid var(--cream); color: var(--cream);
+           font-weight: 600; margin-top: 10px; }
+.muted { opacity: .75; font-size: 13px; }
+.or { text-align: center; margin: 12px 0 0; }
+.banner { padding: 10px 14px; border-radius: 8px; font-size: 14px;
+          background: rgba(229, 72, 77, .15); color: var(--red-text); }
+footer { text-align: center; font-size: 12px; opacity: .75; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <img src="/static/logo.svg" alt="Dart Krasnal — krasnal z lotką">
+    <h1>Dart Krasnal</h1>
+  </div>
+  {% if error %}<div class="banner" role="alert">{{ error }}</div>{% endif %}
+  {% block content %}{% endblock %}
+  <footer>
+    <a href="/prywatnosc">Prywatność</a> · Kontakt:
+    <a href="mailto:krasnal@krasnal.cc">krasnal@krasnal.cc</a>
+  </footer>
+</main>
+</body>
+</html>

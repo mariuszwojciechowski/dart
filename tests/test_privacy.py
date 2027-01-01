@@ -59,5 +59,5 @@ def test_privacy_page_has_no_scripts_and_uses_palette():
     assert "#141414" in t and "#F1E4C3" in t
 
 
-def test_home_links_to_privacy():
-    assert 'href="/prywatnosc"' in client.get("/").text
+def test_privacy_is_linked_from_login_page():
+    assert 'href="/prywatnosc"' in client.get("/login").text

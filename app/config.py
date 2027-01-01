@@ -47,3 +47,32 @@ MAX_AVATAR_BYTES = 2 * 1024 * 1024
 # tylko przy istotnej zmianie: nowe dane, nowy odbiorca, nowy cel. Zdjęcie
 # znacznika „(wkrótce)" z funkcji, która właśnie weszła, nie zmienia wersji.
 PRIVACY_VERSION = os.getenv("DART_PRIVACY_VERSION", "2027-01-01")
+
+# ── Konta (T06) ──────────────────────────────────────────────────────────────
+DB_PATH = DATA_DIR / "dart.db"
+
+# Sesja logowania (podpisane ciasteczko). W produkcji MUSI być własny
+# DART_SECRET_KEY — start aplikacji odmawia pracy z domyślnym (main.py).
+DEV_SECRET_KEY = "dev-insecure-secret-change-me"
+SECRET_KEY = os.getenv("DART_SECRET_KEY") or DEV_SECRET_KEY
+# Ciasteczko sesji: 14 dni, potem ponowne logowanie.
+SESSION_MAX_AGE_S = 14 * 24 * 3600
+# Wspólny kod zaproszenia do rejestracji hasłem. Pusty = rejestracja hasłem wyłączona.
+INVITE_CODE = os.getenv("DART_INVITE_CODE", "").strip()
+# Publiczny adres aplikacji (bez końcowego „/") — adres zwrotny logowania Google.
+PUBLIC_URL = (os.getenv("DART_PUBLIC_URL") or "https://dart.krasnal.cc").rstrip("/")
+
+# Logowanie: password (e-mail + hasło) | oidc (tylko Google) | both.
+# Allowlista e-maili Google (małe litery, po przecinku); * = otwarta rejestracja.
+AUTH_MODE = os.getenv("DART_AUTH", "password").strip().lower() or "password"
+GOOGLE_CLIENT_ID = os.getenv("DART_GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("DART_GOOGLE_CLIENT_SECRET")
+ALLOWED_EMAILS = frozenset(e.strip().lower() for e in os.getenv("DART_ALLOWED_EMAILS", "").split(",") if e.strip())
+ALLOW_ANY_EMAIL = "*" in ALLOWED_EMAILS
+MAX_USERS = int(os.getenv("DART_MAX_USERS") or "20")
+
+
+def ensure_dirs() -> None:
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        DATA_DIR.chmod(0o700)
