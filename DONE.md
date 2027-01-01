@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T16b.1 — ELO, silnik (19.1.0)
+
+- `app/services/elo.py`: `replay(matches)` liczy ELO od nowa z meczów `finished` (K 32 do 10 meczów, potem 20; miejsca wg zwycięzcy, setów i legów; remisy).
+- Mecze pomijane: niezakończone, 1 gracz, wszyscy to ten sam gracz po scaleniu.
+- Q1 (ten sam gracz na dwóch miejscach w meczu 3–4 graczy) bez odpowiedzi: pominięta tylko ich wzajemna para (decyzja 6), bez testu.
+- Testy zakresu: 10 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T13c — preferencje trasy w treningach (19.0.1)
 
 - `services/trainings.py`: oba wywołania `next_target` dostają preferencje gracza sesji (`players.route_preferences`, ta sama funkcja co mecz), czytane przy każdym wywołaniu.
