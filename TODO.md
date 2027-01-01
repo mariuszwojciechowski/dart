@@ -62,12 +62,12 @@ w której powstaje karta (niżej).
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
 | [T11.1b](tasks/T11.1b.md) | poprawki po review: błędy w UI, historia slotu, `usage.bump` | Sonnet 5.5 medium | A | review |
-| T14.1 | mecz API — rdzeń | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
-| T14.2 | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
-| T15.1 | UI: start meczu | Sonnet 5.5 medium | A | K6 |
-| T15.2 | UI: ekran gry | Sonnet 5.5 medium | A | K6 |
+| [T14.1](tasks/T14.1.md) | mecz API — rdzeń | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
+| [T14.2](tasks/T14.2.md) | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
+| [T15.1](tasks/T15.1.md) | UI: start meczu | Sonnet 5.5 medium | A | K6 |
+| [T15.2](tasks/T15.2.md) | UI: ekran gry | Sonnet 5.5 medium | A | K6 |
 | T13b | preferencje trasy | Sonnet 5.5 medium | A | K6 |
-| T15b.1 | licznik offline + test `node` w CI | Sonnet 5.5 **high** (lepiej 5.6) | B | K4 |
+| [T15b.1](tasks/T15b.1.md) | licznik offline + test `node` w CI | Sonnet 5.5 **high** (lepiej 5.6) | B | K4 |
 | T15b.2 | gra bez sieci | Sonnet 5.5 **high** (lepiej 5.6) | A | K8 |
 | T09.2 | usuwanie gości, admin graczy | Sonnet 5.5 medium | A | K9 |
 | T09.3 | scalanie gości | Sonnet 5.5 **high** (lepiej 5.6) | A | K9 |
@@ -77,8 +77,8 @@ w której powstaje karta (niżej).
 | T16.1 | statystyki meczowe — silnik | Sonnet 5.5 medium | B | K7 |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A | K10b |
 | T16b | ELO | Sonnet 5.5 medium | A | K10 |
-| T17.1 | treningi — silnik 1 | Sonnet 5.5 medium | B | K4 |
-| T17.2 | treningi — silnik 2 | Sonnet 5.5 medium | B | K4 |
+| [T17.1](tasks/T17.1.md) | treningi — silnik 1 | Sonnet 5.5 medium | B | K4 |
+| [T17.2](tasks/T17.2.md) | treningi — silnik 2 | Sonnet 5.5 medium | B | K4 |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
 | T18 | UI treningów | Sonnet 5.5 medium | A | K11b |
 | T19 | statystyki treningowe + mapa pól | Sonnet 5.5 medium | A | K11b |
@@ -98,9 +98,9 @@ po przeczytaniu kodu, na którym stoją.
 | K1 | wykonana | T12 | Opus high | B |
 | K2 | wykonana | T13 | Opus **xhigh** | B |
 | K3 | zakończona 2027-01-01 | T09.1, T11.1 | Opus high | A |
-| K4 | po wdrożeniu T12 | T15b.1, T17.1, T17.2 | Opus high | B |
-| K5 | po wdrożeniu T11.1b, T12b, T13 | T14.1, T14.2 | Opus high | A |
-| K6 | po T14.2 | T15.1, T15.2, T13b | Sonnet 5.5 high | A |
+| K4 | wykonana 2027-01-01 | T15b.1, T17.1, T17.2 | Opus high | B |
+| K5 | wykonana 2027-01-01 | T14.1, T14.2 | Opus high | A |
+| K6 | T15.1, T15.2 napisane 2027-01-01 (Opus high); T13b po T14.2 | T15.1, T15.2, T13b | Sonnet 5.5 high | A |
 | K7 | po T14.2 | T16.1 | Opus high | B |
 | K8 | po T15b.1 i pierwszym meczu | T15b.2 | Opus high | A |
 | K9 | po T15b.2 | T09.2, T09.3, T09.4 | Opus high | A |
