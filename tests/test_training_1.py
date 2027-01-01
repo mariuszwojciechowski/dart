@@ -275,3 +275,18 @@ def test_bobs27_rejects_nonempty_config_and_apply_after_finish():
     state = replay("bobs27", {}, 1, [*throws, *[dart(25, "D") for _ in range(3)]])
     with pytest.raises(ValueError):
         GAMES["bobs27"].apply(state, dart(25, "D"))
+
+
+@pytest.mark.parametrize("bull_throws, delta", [
+    ([(25, "S"), (20, "S"), (1, "D")], 25),
+    ([(25, "D"), (5, "D"), (25, "S")], 75),
+    ([(20, "S"), (20, "D"), (20, "T")], -50),
+    ([(25, "D"), (25, "D"), (25, "D")], 150),
+    ([(0, "MISS"), (0, "MISS"), (25, "S")], 25),
+])
+def test_bobs27_bull_round_scores_only_for_bull(bull_throws, delta):
+    prefix = [dart(seg, "D") for seg in range(1, 21) for _ in range(3)]
+    before = GAMES["bobs27"].summary(replay("bobs27", {}, 1, prefix))["score"]
+    state = replay("bobs27", {}, 1, [*prefix, *[dart(s, r) for s, r in bull_throws]])
+    assert GAMES["bobs27"].finished(state)
+    assert GAMES["bobs27"].summary(state)["score"] == before + delta

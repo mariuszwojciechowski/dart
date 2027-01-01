@@ -64,7 +64,7 @@ Gotowe (decyzje właściciela wpisane 2027-01-01): tor A —
 [T14.3](tasks/T14.3.md), [T15.3](tasks/T15.3.md), [T14.4](tasks/T14.4.md),
 [T15b.2a](tasks/T15b.2a.md), [T17.3](tasks/T17.3.md), [T18](tasks/T18.md),
 [T13b](tasks/T13b.md), [T13c](tasks/T13c.md); tor B —
-[T17.2b](tasks/T17.2b.md), [T17.2c](tasks/T17.2c.md), [T16.1](tasks/T16.1.md).
+[T17.2c](tasks/T17.2c.md), [T16.1](tasks/T16.1.md).
 
 Każda karta w osobnej sesji. Po każdej — review Opusem (`/code-review`,
 poziom w PLAN.md §14) i poprawki tym samym modelem. „Partia" = sesja,
@@ -76,7 +76,6 @@ w której powstaje karta (niżej).
 | T15.3 | wygląd ekranu meczu (tablica na górze, trasa do końca wizyty, PUDŁO obok ↶, zestawy na dole) | Sonnet 5.5 medium | A | uwagi właściciela |
 | T14.4 | szybszy zapis lotki: jedno przeliczenie meczu, pole `darts` | Sonnet 5.5 **high** | A | uwagi właściciela |
 | T15b.2a | wpis lotki bez czekania: licznik JS na ekranie, kolejka w pamięci | Sonnet 5.5 **high** | A | uwagi właściciela |
-| T17.2b | Bob's 27: runda bull tylko za bull | Haiku 5.5 medium | B | review |
 | T17.2c | checkout: liczba i reszta w `summary`; `next_target(state, prefs)` | Haiku 5.5 high | B | K11 |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
 | T18 | UI treningów | Sonnet 5.5 medium | A | K11b |

@@ -44,7 +44,7 @@ def apply(state: State, dart: Dart) -> State:
     bull_round = state.round_no == 21
     if bull_round:
         hit = dart.seg == 25 and dart.ring in ("S", "D")
-        points = 25 if dart.ring == "S" else (50 if dart.ring == "D" else 0)
+        points = (25 if dart.ring == "S" else 50) if hit else 0
     else:
         hit = dart.seg == state.round_no and dart.ring == "D"
         points = 2 * state.round_no if hit else 0

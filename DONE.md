@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.2b — Bob's 27: runda bull tylko za bull (16.0.2)
+
+- Runda 21: punkty tylko za trafienie w bull (S25 = +25, D25 = +50); lotki poza bullem dają 0, zero trafień = −50.
+- 5 przypadków akceptacyjnych w `tests/test_training_1.py` (`test_bobs27_bull_round_scores_only_for_bull`).
+- Testy zakresu: 38 passed. Pełnej suity nie uruchamiano na prośbę właściciela.
+
 ## 2027-01-01 — poprawka T14.1: powtórka lotki kończącej mecz (16.0.1)
 
 - `add_dart` sprawdza `client_seq` przed statusem meczu: powtórka lotki, która zamknęła mecz, dostaje 200 `duplicate` zamiast 409 `match_closed`.
