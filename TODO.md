@@ -63,8 +63,7 @@ drogi do meczu — można je wpleść wcześniej. Twarde zależności: PLAN.md
 Gotowe (decyzje właściciela wpisane 2027-01-01): tor A —
 [T14.4](tasks/T14.4.md),
 [T15b.2a](tasks/T15b.2a.md), [T17.3](tasks/T17.3.md), [T18](tasks/T18.md),
-[T13b](tasks/T13b.md), [T13c](tasks/T13c.md); tor B —
-[T16.1](tasks/T16.1.md).
+[T13b](tasks/T13b.md), [T13c](tasks/T13c.md); tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej — review Opusem (`/code-review`,
 poziom w PLAN.md §14) i poprawki tym samym modelem. „Partia" = sesja,
@@ -84,7 +83,6 @@ w której powstaje karta (niżej).
 | T10 | awatar | Sonnet 5.5 medium | A | K9b |
 | T09.4 | usunięcie konta → gość | Sonnet 5.5 **high** (lepiej 5.6) | A | K9 |
 | T11.2 | UI zestawów i magazynu | Sonnet 5.5 medium | A | K9b |
-| T16.1 | statystyki meczowe — silnik | Sonnet 5.5 medium | B | K7 |
 | T16.2 | statystyki meczowe — API i UI | Sonnet 5.5 medium | A | K10b |
 | T16b | ELO | Sonnet 5.5 medium | A | K10 |
 | T19 | statystyki treningowe + mapa pól | Sonnet 5.5 medium | A | K11b |

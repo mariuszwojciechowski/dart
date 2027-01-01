@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T16.1 — statystyki meczowe, silnik (16.2.0)
+
+- `app/services/stats.py`: `player_stats` i `set_stats` na zwykłych rekordach (`MatchRec`, `LegRec`, `DartRec`), bez FastAPI i SQLAlchemy.
+- Średnie, first9, double'e i checkout %, checkout na wizytę, legi, wizyty i przedziały, trafienia, bilans, h2h 1 na 1, mecze mieszane per zestaw.
+- Za zgodą właściciela poprawiono oczekiwane wartości S2, S5 i S10: S20 przy 40 to próba na D20 (D20 1/2, checkout 25 %; B 50 %).
+- Testy zakresu: 84 passed. Pełnej suity nie uruchamiano na prośbę właściciela.
+
 ## 2027-01-01 — T15.3 — wygląd ekranu meczu (16.1.3)
 
 - Ekran meczu od góry: tablica, baner lega, wizyta i trasa, „Ponów", komunikat, szybki rząd, klawiatura, zestawy, „Przerwij mecz"; bez nagłówka „Mecz", „← Mecze" i „⋯".
