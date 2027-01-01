@@ -14,6 +14,12 @@
 - Za zgodą właściciela dane M1 poprawione: ostatnia wizyta B w legu 3 to T20 S1 D20 (zamyka leg); `checkout_pct` A 25.0, `best_checkout` B 101, `avg3` B 61.85.
 - Testy zakresu: 10 testów karty; z testami T16.1: 27 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
 
+## 2027-01-02 — T18.1 — szybki wpis lotek w treningu: kolejka jak w meczu (19.13.1)
+
+- `tr.queue` zamiast `tr.pending`/`tr.busy`: tap od razu dopisuje lotkę (przygaszoną, klasa `pending`) do `tr-last`, polecenia idą po kolei w tle (`trPump`, `client_seq` nadawany na czele kolejki, ten sam przy ponowieniu). Klawisze nie czekają na serwer; przy niepustej kolejce za celem „…".
+- Błędy jak w `mgPump`: sieć/5xx/408/429 → pasek „Ponów", 401 → komunikat o sesji, `seq_gap`/`seq_conflict`/`closed` → odświeżenie, inny 4xx → polecenie odpada; odpowiedź innego treningu ignorowana; dosyłanie na `online` i co 10 s. „↶" zdejmuje niewysłaną lotkę z kolejki albo dokłada `undo`; koniec gry z lotkami w kolejce → „Trening zakończony — niezapisane lotki: N"; zmiana treningu przy niepustej kolejce → „Poczekaj, aż zapiszą się lotki (N)". Bez IndexedDB.
+- Testy: 5 nowych w `tests/test_training_ui.py` (10 passed w pliku). Ręcznie (375 px, powolna sieć i brak sieci symulowane podmianą `fetch`): 6 szybkich tapnięć → 6 lotek od razu i zapis po kolei; brak sieci → „Ponów", po powrocie zapis bez tapnięcia; 2 lotki + „↶" → na serwerze 1 (także cofnięcie lotki będącej w locie); X01 solo 101 z lotką po końcu → podsumowanie i „… niezapisane lotki: 1". Prawdziwego Slow 3G z DevTools nie użyłem.
+
 ## 2027-01-02 — T09.6 — usunięcie konta czyści cache powłoki (19.11.1)
 
 - `clearShellCache()` (`caches.delete("dart-shell")`, błąd ignorowany) wydzielone z obsługi „Wyloguj" i wywoływane też po udanym `POST /api/account/delete`, przed przejściem na `result.redirect` — następna osoba na telefonie bez sieci nie zobaczy powłoki z nickiem usuniętego konta. Kolejka w IndexedDB zostaje.

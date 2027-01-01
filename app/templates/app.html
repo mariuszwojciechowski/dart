@@ -141,6 +141,7 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .tr-last { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; margin: 8px 0; }
 .tr-dart { padding: 4px 8px; border-radius: 8px; border: 1px solid #554f4b; font-weight: 700; }
 .tr-dart.hit { background: var(--green); border-color: var(--green); }
+.tr-dart.pending { opacity: .5; }
 #tr-summary { background: var(--black-2); border-radius: 10px; padding: 14px; }
 #tr-summary p { margin: 4px 0; }
 #tr-summary button { margin: 8px 8px 0 0; }
@@ -1261,7 +1262,7 @@ ms.form.onsubmit = async event => {
 // w tle, po kolei (mg.queue). Serwer nadal liczy wszystko od nowa.
 const byId = id => document.getElementById(id);
 const BLACK_SEGS = new Set([20, 18, 13, 10, 2, 3, 7, 8, 14, 12]);   // czarne pola tarczy (§2)
-const tr = {id: null, active: false, data: null, pending: null, busy: false, mod: null, menu: false};
+const tr = {id: null, active: false, data: null, queue: [], busy: false, stalled: false, mod: null, menu: false};
 const mg = {id: null, active: false, data: null, queue: [], busy: false, stalled: false, mod: null,
             lock: null, toastTimer: null, pickSeat: null, summaryFor: null};
 const MG_REFRESHED = "Stan meczu odświeżony — sprawdź ostatnie lotki";
@@ -1790,8 +1791,9 @@ byId("tr-guest-add").onclick = async () => {
   } catch (e) { byId("tr-guest-error").textContent = e.message; }
 };
 
-// Ekran treningu. Polecenia po kolei (jak w meczu, bez kolejki offline): client_seq = last + 1,
-// jedno naraz; błąd sieci zostawia to samo ciało i ten sam client_seq — „Ponów" nie zdubluje lotki.
+// Ekran treningu (T18.1). Lotka widać od razu, polecenia czekają w kolejce w pamięci (tr.queue)
+// i idą do serwera po kolei w tle, jak w meczu. client_seq nadawany na czele kolejki
+// (last + 1), ten sam przy ponowieniu — „Ponów" nie zdubluje lotki. Cel następnej lotki zna tylko serwer.
 const trMsg = text => { byId("tr-msg").textContent = text || ""; };
 function trTargetLabel(t) {
   if (!t) return "—";
@@ -1799,13 +1801,20 @@ function trTargetLabel(t) {
   return t.ring === "ANY" ? `${name} (dowolne pole)` : name;
 }
 function trReset() {
-  Object.assign(tr, {data: null, pending: null, busy: false, mod: null, menu: false});
+  Object.assign(tr, {data: null, queue: [], busy: false, stalled: false, mod: null, menu: false});
   byId("tr-retry").hidden = true; byId("tr-menu").hidden = true; mgHideToast(); trMsg("");
 }
 function trLeave() { if (!tr.active) return; tr.active = false; mgSleep(); mgHideToast(); }
 async function trOpen(id) {
+  if (tr.id !== null && tr.id !== id && (tr.queue.length || tr.busy)) {
+    // Kolejka innego treningu jeszcze się zapisuje: zostajemy w nim, wysyła się dalej w tle.
+    location.hash = "#trening/" + tr.id;
+    trMsg(`Poczekaj, aż zapiszą się lotki (${tr.queue.length})`);
+    return;
+  }
   if (tr.id !== id) { trReset(); tr.id = id; }
   tr.active = true; mgWake();
+  if (tr.data && (tr.queue.length || tr.busy)) { trRenderGame(); return; }      // kolejka jeszcze nie zapisana
   try { tr.data = await api(`/api/trainings/${id}`); }
   catch (e) {
     byId("tr-game-view").hidden = true; byId("tr-summary").hidden = false;
@@ -1814,51 +1823,89 @@ async function trOpen(id) {
     byId("tr-summary").replaceChildren(msEl("p", {textContent: e.message}), back);
     return;
   }
-  byId("tr-retry").hidden = !tr.pending;
   trRenderGame();
 }
 async function trRefresh(message) {
+  tr.queue.length = 0; tr.busy = false; tr.stalled = false;
   try { tr.data = await api(`/api/trainings/${tr.id}`); trMsg(message); } catch (e) { trMsg(e.message); }
   trRenderGame();
 }
-async function trSend(spec) {
-  if (tr.busy || tr.pending || !tr.data) return false;
-  tr.pending = {...spec, client_seq: tr.data.last_client_seq + 1};
-  return trFlush();
+function trEnqueue(spec) {
+  if (!tr.data) return false;
+  spec.trainingId = tr.id;
+  tr.queue.push(spec);
+  trPump();
+  return true;
 }
-async function trFlush() {
-  const cmd = tr.pending;
-  if (!cmd || tr.busy) return false;
-  tr.busy = true; byId("tr-retry").hidden = true; trMsg(""); trRenderKeys();
+async function trPump() {
+  if (tr.busy || !tr.queue.length || !tr.data) return;
+  const cmd = tr.queue[0];
+  if (cmd.client_seq == null) cmd.client_seq = tr.data.last_client_seq + 1;
+  tr.busy = true; tr.stalled = false; trRenderRetry();
+  let data;
   try {
-    const data = await api(cmd.url, {method: "POST", body: JSON.stringify({...cmd.body, client_seq: cmd.client_seq})});
-    tr.pending = null; tr.busy = false; tr.data = data;
-    trRenderGame();
-    if (cmd.kind === "dart" && !data.duplicate) {
-      if (navigator.vibrate) navigator.vibrate(20);
-      if (data.status === "in_progress") mgToast(mgLabel(cmd.body.seg, cmd.body.ring), () => trUndo(), "tr-toast");
-    }
-    return true;
+    data = await api(cmd.url, {method: "POST", body: JSON.stringify({...cmd.body, client_seq: cmd.client_seq})});
   } catch (e) {
+    if (cmd.trainingId !== tr.id) return;              // odpowiedź starego treningu — ignoruj
     tr.busy = false;
-    if (e instanceof TypeError) byId("tr-retry").hidden = false;         // sieć: pending zostaje
-    else {
-      tr.pending = null;
-      if (["seq_gap", "seq_conflict", "closed"].includes(e.code)) { await trRefresh("Stan treningu odświeżony"); return false; }
-      trMsg(e.message);
+    // sieć, 5xx (np. wdrożenie), 408, 429: kolejka zostaje, „Ponów"
+    if (e instanceof TypeError || e.status >= 500 || e.status === 408 || e.status === 429) {
+      tr.stalled = true; trRenderGame(); return;
     }
-    trRenderGame();
-    return false;
+    if (e.status === 401) {                             // sesja wygasła: lotki czekają na ponowne zalogowanie
+      tr.stalled = true; trRenderGame();
+      trMsg("Sesja wygasła — zaloguj się w nowej karcie, lotki czekają");
+      return;
+    }
+    // seq_gap, seq_conflict, closed: ktoś inny zmienił trening — stan z serwera.
+    if (["seq_gap", "seq_conflict", "closed"].includes(e.code)) { await trRefresh("Stan treningu odświeżony"); return; }
+    // inny 4xx: to polecenie odpada, reszta kolejki idzie dalej
+    tr.queue.shift(); trMsg(e.message); trRenderGame();
+    if (tr.queue.length) trPump();
+    return;
   }
+  if (cmd.trainingId !== tr.id) return;                 // odpowiedź starego treningu — ignoruj
+  tr.busy = false; tr.queue.shift(); tr.data = data;
+  let notice = "";
+  if (data.status !== "in_progress" && tr.queue.length) {       // koniec gry, a w kolejce jeszcze lotki
+    notice = `Trening zakończony — niezapisane lotki: ${tr.queue.length}`;
+    tr.queue.length = 0; trMsg(notice);
+  }
+  trRenderGame();
+  if (notice) byId("tr-summary").append(msEl("p", {className: "player-error", textContent: notice}));
+  if (tr.queue.length) trPump();
 }
-byId("tr-retry-btn").onclick = () => trFlush();
+byId("tr-retry-btn").onclick = () => trPump();
+window.addEventListener("online", () => { if (tr.active && tr.queue.length) trPump(); });
+setInterval(() => { if (tr.active && tr.stalled && tr.queue.length && !tr.busy) trPump(); }, 10000);
+function trRenderRetry() { byId("tr-retry").hidden = !(tr.stalled && tr.queue.length > 0); }
 function trThrow(seg, ring) {
   mgHideToast(); tr.mod = null;
-  return trSend({kind: "dart", url: `/api/trainings/${tr.id}/darts`, body: {seg, ring, input_mode: "keys"}});
+  if (!tr.data || tr.data.status !== "in_progress") return;
+  trEnqueue({kind: "dart", url: `/api/trainings/${tr.id}/darts`, body: {seg, ring, input_mode: "keys"}});
+  if (navigator.vibrate) navigator.vibrate(20);
+  mgToast(mgLabel(seg, ring), () => trUndo(), "tr-toast");
+  trRenderGame();
 }
 function trUndo() {
   mgHideToast();
-  return trSend({kind: "undo", url: `/api/trainings/${tr.id}/undo`, body: {}});
+  if (!tr.data) return;
+  const last = tr.queue[tr.queue.length - 1];
+  if (last && last.kind === "dart" && last.client_seq == null) {      // niewysłana lotka — znika z kolejki
+    tr.queue.pop(); trRenderGame(); return;
+  }
+  trEnqueue({kind: "undo", url: `/api/trainings/${tr.id}/undo`, body: {}});
+  trRenderGame();
+}
+// Lotki na ekranie: z serwera, potem kolejka (lotka dopisuje, cofnięcie zdejmuje ostatnią).
+function trShownDarts() {
+  const shown = tr.data.darts.map(d => ({seg: d.seg, ring: d.ring, hit: d.target_seg != null && d.seg === d.target_seg
+    && (d.target_ring === "ANY" || d.ring === d.target_ring), pending: false}));
+  for (const cmd of tr.queue) {
+    if (cmd.kind === "dart") shown.push({seg: cmd.body.seg, ring: cmd.body.ring, hit: false, pending: true});
+    else if (cmd.kind === "undo") shown.pop();
+  }
+  return shown;
 }
 function trProgressText(t) {
   const p = t.progress, c = t.config, f1 = n => Number(n).toFixed(1);
@@ -1876,25 +1923,24 @@ function trRenderGame() {
   byId("tr-game-view").hidden = over; byId("tr-summary").hidden = !over;
   if (over) { trRenderSummary(); return; }
   byId("tr-head").textContent = `${TR_GAMES[t.game]} · ${t.player.nick} · ${t.set.name}`;
-  byId("tr-target").textContent = trTargetLabel(t.target);
+  byId("tr-target").textContent = trTargetLabel(t.target) + (tr.queue.length ? " …" : "");
   byId("tr-progress").textContent = trProgressText(t);
-  byId("tr-last").replaceChildren(...t.darts.slice(-12).map(d => {
-    const hit = d.target_seg != null && d.seg === d.target_seg && (d.target_ring === "ANY" || d.ring === d.target_ring);
-    return msEl("span", {className: "tr-dart" + (hit ? " hit" : ""), textContent: mgLabel(d.seg, d.ring)});
-  }));
+  byId("tr-last").replaceChildren(...trShownDarts().slice(-12).map(d =>
+    msEl("span", {className: "tr-dart" + (d.hit ? " hit" : "") + (d.pending ? " pending" : ""), textContent: mgLabel(d.seg, d.ring)})));
+  trRenderRetry();
   trRenderKeys();
 }
 function trRenderKeys() {
   const t = tr.data;
   if (!t || t.status !== "in_progress") return;
-  const off = tr.busy || !!tr.pending, target = t.target, ring = tr.mod || "S";
+  const target = t.target, ring = tr.mod || "S";          // klawisze nie czekają na serwer
   const any = target && target.ring === "ANY";
-  const direct = (seg, r, extra = {}) => mgKey(mgLabel(seg, r), mgKeyClass(seg, r), () => trThrow(seg, r), {disabled: off, ...extra});
+  const direct = (seg, r, extra = {}) => mgKey(mgLabel(seg, r), mgKeyClass(seg, r), () => trThrow(seg, r), extra);
   byId("tr-mods").replaceChildren(
     ...["D", "T"].map(v => mgKey(v === "D" ? "DOUBLE" : "TRIPLE", "k-black", () => { tr.mod = tr.mod === v ? null : v; trRenderKeys(); },
-      {disabled: off, pressed: tr.mod === v, next: !tr.mod && !!target && target.ring === v})),
-    mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS"), {disabled: off}),
-    mgKey("↶", "k-black", () => trUndo(), {disabled: off || t.darts.length === 0}));
+      {pressed: tr.mod === v, next: !tr.mod && !!target && target.ring === v})),
+    mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),
+    mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}));
   const numbers = [];
   for (let n = 1; n <= 20; n++) numbers.push(direct(n, ring, {next: !!target && target.seg === n}));
   byId("tr-keys").replaceChildren(...numbers);
@@ -1937,7 +1983,7 @@ byId("tr-menu-btn").onclick = () => {
 byId("tr-end").onclick = () => {
   if (!confirm("Zakończyć trening? Oddane lotki zostaną zapisane.")) return;
   byId("tr-menu").hidden = true;
-  trSend({kind: "end", url: `/api/trainings/${tr.id}/end`, body: {}});
+  trEnqueue({kind: "end", url: `/api/trainings/${tr.id}/end`, body: {}});
 };
 function showTrainingTab(sub) {
   const id = /^\d+$/.test(sub || "") ? Number(sub) : null;
