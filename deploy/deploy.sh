@@ -21,7 +21,7 @@ sudo /bin/systemctl restart dart
 echo "== health check =="
 # `/` (nie `/login`): strona odpowiada od pierwszego dnia; po T06 da 303 na
 # /login, które `curl -f` też uznaje za sukces.
-for i in $(seq 1 20); do
+for i in $(seq 1 60); do
   if curl -fsS -o /dev/null http://127.0.0.1:8323/; then
     echo "   OK — aplikacja odpowiada"
     exit 0
@@ -29,6 +29,6 @@ for i in $(seq 1 20); do
   sleep 1
 done
 
-echo "BŁĄD: aplikacja nie odpowiedziała w 20 s" >&2
+echo "BŁĄD: aplikacja nie odpowiedziała w 60 s" >&2
 systemctl status dart --no-pager | tail -20 >&2
 exit 1

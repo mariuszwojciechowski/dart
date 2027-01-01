@@ -186,12 +186,12 @@ install -m 440 "$SUDOERS_TMP" /etc/sudoers.d/dart-deploy
 
 echo "== health check =="
 ok=0
-for i in $(seq 1 20); do
+for i in $(seq 1 60); do
   if curl -fsS -o /dev/null "http://127.0.0.1:$APP_PORT/"; then ok=1; break; fi
   sleep 1
 done
 if [ "$ok" = 1 ]; then echo "   OK — aplikacja odpowiada na porcie $APP_PORT"
-else echo "   UWAGA: brak odpowiedzi w 20 s — sudo journalctl -u dart -n 50" >&2; fi
+else echo "   UWAGA: brak odpowiedzi w 60 s — sudo journalctl -u dart -n 50" >&2; fi
 
 echo
 echo "GOTOWE. Pozostało ręcznie:"
