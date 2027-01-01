@@ -3,7 +3,7 @@ import json
 import math
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models import Component, DartSet, SetSlot, utcnow

@@ -14,7 +14,6 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
-from ..db import get_session
 from ..config import DEBUG, SECRET_KEY, USAGE_SALT
 from ..models import UsageDaily
 
@@ -64,7 +63,7 @@ def bump(db: Session, user_id: int, event: str) -> None:
         stmt = stmt.on_conflict_do_update(
             index_elements=["user_ref", "date", "event"],
             set_={"count": table.c.count + 1})
-        own_db = get_session()
+        own_db = Session(bind=db.get_bind())
         try:
             own_db.execute(stmt)
             own_db.commit()
