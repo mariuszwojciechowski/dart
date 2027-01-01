@@ -40,8 +40,8 @@ python3.12 -m venv .venv
 
 | Etap | Tor A — `main` | Tor B — `silniki` |
 |---|---|---|
-| 1 | T09.1 → T11.1 | T12 ✓ → T13 ✓ |
-| | **czeka:** T14.1 rusza, gdy T12 i T13 są na `main` | |
+| 1 | T09.1 ✓ → T11.1 ✓ → T11.1b → T12b | T12 ✓ → T13 ✓ |
+| | **czeka:** T14.1 rusza po T11.1b i T12b | |
 | 2 | T14.1 → T14.2 → T15.1 → T15.2 → **pierwszy mecz na produkcji** — smoke z testerami | T15b.1 → T17.1 → T17.2 |
 | | | **czeka:** T16.1 rusza, gdy T14.2 jest na `main` |
 | 3 | T13b → T15b.2 → T09.2 → T09.3 → T10 → T09.4 → T11.2 | T16.1 |
@@ -61,6 +61,8 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
+| [T11.1b](tasks/T11.1b.md) | poprawki po review: błędy w UI, historia slotu, `usage.bump` | Sonnet 5.5 medium | A | review |
+| [T12b](tasks/T12b.md) | X01: zaczynający rotuje co set | Haiku 5.5 high | A | review |
 | T14.1 | mecz API — rdzeń | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | T14.2 | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | T15.1 | UI: start meczu | Sonnet 5.5 medium | A | K6 |
@@ -98,7 +100,7 @@ po przeczytaniu kodu, na którym stoją.
 | K2 | wykonana | T13 | Opus **xhigh** | B |
 | K3 | zakończona 2027-01-01 | T09.1, T11.1 | Opus high | A |
 | K4 | po wdrożeniu T12 | T15b.1, T17.1, T17.2 | Opus high | B |
-| K5 | po wdrożeniu T11.1, T12, T13 | T14.1, T14.2 | Opus high | A |
+| K5 | po wdrożeniu T11.1b, T12b, T13 | T14.1, T14.2 | Opus high | A |
 | K6 | po T14.2 | T15.1, T15.2, T13b | Sonnet 5.5 high | A |
 | K7 | po T14.2 | T16.1 | Opus high | B |
 | K8 | po T15b.1 i pierwszym meczu | T15b.2 | Opus high | A |
