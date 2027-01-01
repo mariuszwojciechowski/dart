@@ -69,6 +69,8 @@ EVENTS = {
     "dart_board": "Lotka wpisana tarczą",
     "stats_training_viewed": "Podgląd statystyk treningu",
     "field_map_viewed": "Podgląd mapy pól",
+    "board_stats_viewed": "Podgląd analizy tarczy",
+    "sets_compared": "Porównanie zestawów",
 }
 
 

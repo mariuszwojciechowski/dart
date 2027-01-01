@@ -67,6 +67,11 @@ details.player-card { display: block; }
 .st-wide { grid-column: 1 / -1; }
 #st-filters label { display: block; margin: 6px 0; }
 #st-filters select { font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b; border-radius: 8px; padding: 8px; }
+.bd-heat { fill: #ff5a1f; pointer-events: none; }
+.st-compare-sets { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+.st-compare-sets button { flex: 1; text-align: left; }
+.st-cmp { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 8px; }
+.st-cmp th, .st-cmp td { border-bottom: 1px solid #ccc; padding: 4px; text-align: left; }
 .dartboard { position: relative; margin: 8px auto; max-width: 420px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dartboard .board-svg { width: 100%; height: auto; display: block; }
 .bd-black { fill: #1c1a19; } .bd-cream { fill: var(--cream); } .bd-red { fill: var(--red); } .bd-green { fill: var(--green); }
@@ -476,6 +481,10 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
       <div id="st-records"></div>
       <h3>Zestawy</h3>
       <div id="st-sets"></div>
+      <div id="st-compare">
+        <button type="button" class="ms-btn" id="st-compare-btn" disabled>Porównaj zestawy</button>
+        <div id="st-compare-out"></div>
+      </div>
     </div>
     <div id="stats-trainings">
       <h3>Treningi</h3>
@@ -491,6 +500,8 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <label><input type="checkbox" id="fm-matches"> + mecze (cel z trasy)</label>
       </form>
       <div id="fm-list"></div>
+      <h3>Tarcza</h3>
+      <div id="st-board"></div>
     </div>
   </section>
   <section id="tab-gracze" data-tab="gracze">
@@ -1146,13 +1157,18 @@ async function stRender() {
     byId("st-records").replaceChildren(stRecordCards(report.records));
     const sets = await api(`/api/players/${id}/sets?archived=1`);
     if (seq !== st.seq) return;
+    st.setNames = Object.fromEntries(sets.map(x => [x.id, x.name]));
+    byId("st-compare-out").replaceChildren();
     byId("st-sets").replaceChildren(...sets.map(x => {
       const b = msEl("button", {type: "button", className: "player-card", textContent: x.name + (x.is_default ? " · domyślny" : "") + (x.archived ? " · zarchiwizowany" : "")});
       b.onclick = () => stSetView(id, x.id, q);
-      return b;
+      const pick = msEl("input", {type: "checkbox", value: String(x.id), ariaLabel: `Porównaj: ${x.name}`});
+      pick.className = "st-pick";
+      return msEl("div", {className: "st-compare-sets"}, pick, b);
     }));
+    stCompareState();
   } catch (e) { if (seq !== st.seq) return; byId("st-msg").textContent = e.message; }
-  sttRender(true); fmLoad();
+  sttRender(true); fmLoad(); bdLoad();
 }
 async function stSetView(playerId, setId, q) {
   const seq = ++st.seq;
@@ -1261,6 +1277,67 @@ fmForm.addEventListener("submit", event => event.preventDefault());
 document.getElementById("stt-game").addEventListener("change", () => sttRender(true));
 document.getElementById("stt-variant").addEventListener("change", () => sttRender(false));
 fmForm.addEventListener("change", fmRender);
+
+// --- Analiza tarczy i porównanie zestawów (T21): /api/stats/players/{id}/board|compare ---
+const bd = {seq: 0}, cmp = {seq: 0};
+function bdHeat(box, report) {
+  const svg = boardBuild(), NS = svg.namespaceURI, cells = Object.entries(report.heatmap.cells);
+  const top = Math.max(1, ...cells.map(([, n]) => n)), size = report.heatmap.cell_mm;
+  for (const [key, n] of cells) {
+    const [i, j] = key.split(",").map(Number), rect = document.createElementNS(NS, "rect");
+    rect.setAttribute("x", i * size); rect.setAttribute("y", -(j + 1) * size);
+    rect.setAttribute("width", size); rect.setAttribute("height", size);
+    rect.setAttribute("class", "bd-heat"); rect.setAttribute("fill-opacity", (0.15 + 0.7 * n / top).toFixed(2));
+    svg.append(rect);
+  }
+  svg.setAttribute("class", "board-svg");
+  return msEl("div", {className: "dartboard"}, svg);
+}
+function bdOffsetText(g) {
+  if (!g.offset) return "—";
+  const [x, y] = g.offset, f = v => Math.abs(v).toFixed(1);
+  return `${g.offset_mm.toFixed(1)} mm (${f(x)} mm ${x < 0 ? "w lewo" : "w prawo"}, ${f(y)} mm ${y < 0 ? "w dół" : "w górę"})`;
+}
+async function bdLoad() {
+  const id = sttEl("st-player").value, q = stDays() ? `?days=${stDays()}` : "", seq = ++bd.seq, box = sttEl("st-board");
+  try {
+    const r = await api(`/api/stats/players/${id}/board${q}`);
+    if (seq !== bd.seq) return;
+    if (!r.darts) {
+      box.replaceChildren(msEl("p", {textContent: "Brak lotek wpisanych tarczą — włącz tarczę w profilu (Trasa → Wpis lotek)"}));
+      return;
+    }
+    const g = r.group;
+    box.replaceChildren(bdHeat(box, r), msEl("div", {className: "st-grid"},
+      stCard("Lotki z tarczy", String(r.darts)),
+      stCard("Przesunięcie grupy", bdOffsetText(g), `z ${g.darts} lotek z celem`, true),
+      stCard("Rozrzut", g.spread_mm == null ? "—" : `${g.spread_mm.toFixed(1)} mm`, `z ${g.darts} lotek z celem`),
+      stCard("Single wewnętrzny / zewnętrzny", `${r.singles.inner} / ${r.singles.outer}`)));
+  } catch (e) { if (seq !== bd.seq) return; box.replaceChildren(msEl("p", {textContent: e.message})); }
+}
+const stPicked = () => [...document.querySelectorAll("#st-sets .st-pick:checked")].map(x => x.value);
+function stCompareState() { sttEl("st-compare-btn").disabled = ![2, 3].includes(stPicked().length); }
+document.getElementById("st-sets").addEventListener("change", stCompareState);
+async function stCompare() {
+  const id = sttEl("st-player").value, q = stQuery(), seq = ++cmp.seq, out = sttEl("st-compare-out");
+  try {
+    const r = await api(`/api/stats/players/${id}/compare?sets=${stPicked().join(",")}` + (q ? `&${q}` : ""));
+    if (seq !== cmp.seq) return;
+    const per = (v, n) => `${stFmt(v)} (${n} lotek)`;
+    const rows = [
+      ["Średnia 3 lotek", x => per(x.stats.avg3, x.stats.darts)],
+      ["% T20", x => per(x.t20_pct == null ? null : x.t20_pct + "%", x.stats.darts)],
+      ["Checkout", x => per(x.stats.checkout_pct == null ? null : x.stats.checkout_pct + "%", x.stats.darts)],
+      ["Lotki na lega", x => per(x.stats.avg_leg_darts, x.stats.darts)],
+      ["Rozrzut (mm)", x => per(x.board.spread_mm, x.board.darts)],
+    ];
+    const cell = (tag, text) => msEl(tag, {textContent: text});
+    out.replaceChildren(msEl("table", {className: "st-cmp"},
+      msEl("tr", {}, cell("th", ""), ...r.sets.map(x => cell("th", x.name + (x.archived ? " (zarchiwizowany)" : "")))),
+      ...rows.map(([label, f]) => msEl("tr", {}, cell("th", label), ...r.sets.map(x => cell("td", f(x)))))));
+  } catch (e) { if (seq !== cmp.seq) return; out.textContent = e.message; }
+}
+document.getElementById("st-compare-btn").addEventListener("click", stCompare);
 
 // --- ELO (T16b): ranking, profil, zmiana w podsumowaniu ---
 const eloSign = n => n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";

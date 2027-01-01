@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T21 — heatmapa, skupienie grupy, porównanie zestawów (19.18.0)
+
+- `services/board_stats_db.py`: `board_darts`, `board_report` (lotki z `x_mm`/`y_mm`, `singles` wewnętrzny < 99 mm / zewnętrzny), `compare_report` (`name`, `archived`, `t20_pct`); liczby z `board_stats`. Trasy `GET /api/stats/players/{id}/board` (filtry jak mapa pól, bez `variant`) i `.../compare?sets=A,B[,C]` (2–3 różne zestawy, inaczej 422; cudzy zestaw 404). Zdarzenia `board_stats_viewed`, `sets_compared`.
+- Statystyki: sekcja „Tarcza" (`#st-board`) — tarcza z heatmapą (`rect` 10×10 mm), karty „Lotki z tarczy", „Przesunięcie grupy" (mm i kierunek słownie), „Rozrzut", „Single wewnętrzny / zewnętrzny"; przy 0 lotek podpowiedź o włączeniu tarczy. „Porównaj zestawy" (`#st-compare`): pola wyboru przy zestawach, tabela 5 wierszy z liczbą lotek przy każdej wartości. Liczniki `seq` jak w T16.2b, bez `innerHTML`.
+- Odstępstwo: formularz Statystyk nie ma wyboru zestawu, więc tarcza bierze tylko okres (API przyjmuje `set_id`); porównanie bierze filtry meczowe.
+- Testy: `tests/test_board_stats_api.py` (10); `test_stats_api`, `test_usage` (dopisane dwa zdarzenia), `test_home`, `test_training_ui` — 66 passed. Ręcznie (dev): heatmapa 4 komórki, przesunięcie i rozrzut, tabela porównania dla 2 zestawów, brak błędów w konsoli. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T20.2 — środek pola single (19.17.2)
 
 - `board.field_centre(seg, "S")` zwraca środek wewnętrznego singla: promień `(OUTER_BULL_R + TRIPLE[0]) / 2` = 57,45 mm na osi pola; `(25, "S")` bez zmian.
