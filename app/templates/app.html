@@ -451,6 +451,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <button type="submit">Dodaj</button>
         <div class="player-error" id="guest-error" role="status"></div>
       </form>
+      <template id="rk-chart-tpl"><svg viewBox="0 0 300 100" class="rk-chart" role="img"><polyline fill="none" stroke="var(--red)" stroke-width="2"/></svg></template>
       <section id="ranking" class="player-profile">
         <h3>Ranking</h3>
         <label><input type="checkbox" id="rk-accounts"> Tylko z kontem</label>
@@ -1029,10 +1030,10 @@ function eloChart(history) {
   const values = history.map(h => h.rating_after);
   const lo = Math.min(...values) - 10, hi = Math.max(...values) + 10;
   const points = values.map((v, i) => `${(i / (values.length - 1) * W).toFixed(1)},${(H - (v - lo) / (hi - lo) * H).toFixed(1)}`).join(" ");
-  const label = `Wykres ELO: od ${Math.round(values[0])} do ${Math.round(values[values.length - 1])}`;
-  const holder = document.createElement("div");       // innerHTML daje <svg> z właściwą przestrzenią nazw; w środku same liczby
-  holder.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="rk-chart" role="img" aria-label="${label}"><polyline points="${points}" fill="none" stroke="var(--red)" stroke-width="2"/></svg>`;
-  return holder.firstChild;
+  const svg = document.getElementById("rk-chart-tpl").content.firstElementChild.cloneNode(true);   // <svg> z szablonu HTML
+  svg.setAttribute("aria-label", `Wykres ELO: od ${Math.round(values[0])} do ${Math.round(values[values.length - 1])}`);
+  svg.querySelector("polyline").setAttribute("points", points);
+  return svg;
 }
 function eloSection(player) {
   const box = document.createElement("div");
