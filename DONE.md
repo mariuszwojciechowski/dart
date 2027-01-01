@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — poprawka T14.1: powtórka lotki kończącej mecz (16.0.1)
+
+- `add_dart` sprawdza `client_seq` przed statusem meczu: powtórka lotki, która zamknęła mecz, dostaje 200 `duplicate` zamiast 409 `match_closed`.
+- Nowa lotka do zakończonego meczu nadal dostaje `match_closed`. Test: `test_retry_of_match_ending_dart_is_a_duplicate`.
+- Testy zakresu: 38 passed. Pełnej suity nie uruchamiano na prośbę właściciela.
+
 ## 2027-01-01 — T15.2 — UI: ekran gry (16.0.0)
 
 - Ekran `#mecz/<id>`: tablica, wizyta, trasa, szybki rząd, klawiatura pól w kolorach tarczy, klawiatura fizyczna, toast „Cofnij", BUST, baner końca lega, zmiana zestawu między legami.

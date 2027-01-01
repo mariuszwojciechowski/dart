@@ -151,16 +151,18 @@ def _make_next_leg(db: Session, match: Match, previous: Leg, state: x01.MatchSta
 
 def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
              input_mode: str, user_id: int) -> tuple[bool, bool]:
-    if match.status != "in_progress":
-        _fail("match_closed", "Mecz jest zakończony lub przerwany.")
     if not isinstance(client_seq, int) or isinstance(client_seq, bool) or client_seq < 1:
         _fail("bad_dart", "Nieprawidłowy numer polecenia.")
+    # Powtórka przed sprawdzeniem statusu: lotka kończąca mecz, której odpowiedź
+    # zgubiła sieć, ma dostać „duplicate", a nie „match_closed".
     if client_seq <= match.last_client_seq:
         existing = db.scalar(select(Dart).join(Leg, Dart.leg_id == Leg.id)
                              .where(Leg.match_id == match.id, Dart.client_seq == client_seq))
         if existing and (existing.seg != seg or existing.ring != ring):
             _fail("seq_conflict", "Ten numer polecenia ma już inne pole lotki.")
         return False, True
+    if match.status != "in_progress":
+        _fail("match_closed", "Mecz jest zakończony lub przerwany.")
     if client_seq > match.last_client_seq + 1:
         _fail("seq_gap", "Brakuje wcześniejszego polecenia.", match.last_client_seq + 1)
     if input_mode not in {"keys", "kbd"}:

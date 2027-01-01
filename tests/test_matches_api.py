@@ -458,3 +458,15 @@ def test_summary_ignores_bust_visits(client):
     ala = client.get(f"/api/matches/{mid}/summary").json()["players"][0]
     assert (ala["darts"], ala["avg3"], ala["best_visit"]) == (2, 0, None)
     assert client.get("/api/matches/999/summary").status_code == 404
+
+
+def test_retry_of_match_ending_dart_is_a_duplicate(client):
+    mid, _players, _sel = _match(client, R101)
+    _throw(client, mid, CHECKOUT_101)
+    again = _dart(client, mid, 20, ring="D", seq=3)
+    assert again.status_code == 200 and again.json()["duplicate"] is True
+    assert again.json()["status"] == "finished"
+    assert _dart(client, mid, 1, ring="S", seq=4).json()["error"] == "match_closed"
+    db = client.session_factory()
+    assert db.scalar(select(func.count()).select_from(Dart)) == 3
+    db.close()
