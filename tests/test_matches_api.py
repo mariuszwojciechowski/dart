@@ -470,3 +470,71 @@ def test_retry_of_match_ending_dart_is_a_duplicate(client):
     db = client.session_factory()
     assert db.scalar(select(func.count()).select_from(Dart)) == 3
     db.close()
+
+
+# --- T15b.2: lotki bez sieci i rozbieżność licznika (testy z karty, nie zmieniaj) ---
+
+def _usage_count(client, event):
+    db = client.session_factory()
+    try:
+        return db.scalar(select(UsageDaily.count).where(UsageDaily.event == event)) or 0
+    finally:
+        db.close()
+
+
+def _first_dart_row(client):
+    db = client.session_factory()
+    try:
+        return db.scalar(select(Dart).order_by(Dart.id))
+    finally:
+        db.close()
+
+
+def test_offline_dart_has_no_target(client):
+    mid, _players, _sel = _match(client, R101)
+    assert _dart(client, mid, 20, seq=1, offline=True).status_code == 200
+    row = _first_dart_row(client)
+    assert (row.target_seg, row.target_ring, row.target_inferred) == (None, None, False)
+    assert _usage_count(client, "dart_offline") == 1
+
+
+def test_online_dart_keeps_target_and_is_not_counted_offline(client):
+    mid, _players, _sel = _match(client, R101)
+    assert _dart(client, mid, 20, seq=1).status_code == 200
+    row = _first_dart_row(client)
+    assert (row.target_seg, row.target_ring, row.target_inferred) == (20, "T", True)
+    assert _usage_count(client, "dart_offline") == 0
+
+
+def _local(scores, **over):
+    return {"scores": scores, "active_seat": 0, "set_no": 1, "leg_no": 1, "finished": False, **over}
+
+
+def test_matching_local_state_is_not_a_mismatch(client):
+    mid, _players, _sel = _match(client, R101)
+    assert _dart(client, mid, 20, seq=1, local_state=_local([41, 101])).status_code == 200
+    assert _usage_count(client, "offline_mismatch") == 0
+
+
+def test_different_local_state_counts_mismatch_and_keeps_response(client):
+    mid, _players, _sel = _match(client, R101)
+    plain = _dart(client, mid, 20, seq=1)
+    mid2, _p2, _s2 = _match(client, R101)
+    body = _dart(client, mid2, 20, seq=1, local_state=_local([40, 101]))
+    assert body.status_code == 200
+    assert body.json()["state"] == plain.json()["state"]
+    assert _usage_count(client, "offline_mismatch") == 1
+
+
+def test_duplicate_ignores_offline_fields(client):
+    mid, _players, _sel = _match(client, R101)
+    assert _dart(client, mid, 20, seq=1).status_code == 200
+    again = _dart(client, mid, 20, seq=1, offline=True, local_state=_local([0, 0]))
+    assert again.status_code == 200 and again.json()["duplicate"] is True
+    assert _usage_count(client, "dart_offline") == 0
+    assert _usage_count(client, "offline_mismatch") == 0
+
+
+def test_local_state_with_bad_shape_is_rejected(client):
+    mid, _players, _sel = _match(client, R101)
+    assert _dart(client, mid, 20, seq=1, local_state=_local("x")).status_code == 422

@@ -28,12 +28,30 @@ class MatchStart(BaseModel):
     rules: dict = Field(default_factory=dict)
 
 
+class LocalState(BaseModel):
+    """Stan licznika w telefonie po lotce (T15b.2) — tylko do porównania z serwerem."""
+    model_config = ConfigDict(extra="forbid")
+    scores: list[int]
+    active_seat: int
+    set_no: int
+    leg_no: int
+    finished: bool
+
+
 class DartInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     seg: int
     ring: str
     client_seq: int
     input_mode: str = "keys"
+    offline: bool = False
+    local_state: LocalState | None = None
+
+
+def _local_differs(local: LocalState, state) -> bool:
+    return (local.scores != list(state.scores) or local.active_seat != state.active_seat
+            or local.set_no != state.set_no or local.leg_no != state.leg_no
+            or local.finished != state.finished)
 
 
 class UndoInput(BaseModel):
@@ -126,7 +144,7 @@ def enter_dart(match_id: int, payload: DartInput, user: User = Depends(auth.curr
     try:
         changed, duplicate, state = matches.add_dart(
             db, match, seg=payload.seg, ring=payload.ring, client_seq=payload.client_seq,
-            input_mode=payload.input_mode, user_id=user.id)
+            input_mode=payload.input_mode, user_id=user.id, offline=payload.offline)
         db.commit()
     except matches.MatchProblem as exc:
         db.rollback(); _handle(exc)
@@ -134,6 +152,10 @@ def enter_dart(match_id: int, payload: DartInput, user: User = Depends(auth.curr
         usage.bump(db, user.id, "dart_retry")
     else:
         usage.bump(db, user.id, "dart_entered")
+        if payload.offline:
+            usage.bump(db, user.id, "dart_offline")
+        if payload.local_state is not None and state is not None and _local_differs(payload.local_state, state):
+            usage.bump(db, user.id, "offline_mismatch")
         if match.status == "finished":
             usage.bump(db, user.id, "match_finished")
     return matches.match_json(db, match, state, duplicate=duplicate)

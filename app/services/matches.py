@@ -182,7 +182,7 @@ def _dart_retry(db: Session, match: Match, client_seq: int, seg: int,
 
 
 def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
-             input_mode: str, user_id: int) -> tuple[bool, bool, x01.MatchState | None]:
+             input_mode: str, user_id: int, offline: bool = False) -> tuple[bool, bool, x01.MatchState | None]:
     """Zapisuje lotkę. Zwraca (zmieniono, powtórka, stan po lotce); stan None przy powtórce.
 
     Mecz jest odtwarzany raz (stan przed lotką); stan po lotce to `throw_dart`, a opis
@@ -215,7 +215,7 @@ def add_dart(db: Session, match: Match, *, seg: int, ring: str, client_seq: int,
     route = suggest_route(state.scores[active_seat], rules_for(match),
                           state.opened[active_seat], state.visit_darts,
                           players_service.route_preferences(db.get(Player, player.player_id)))
-    if route and route.darts:
+    if route and route.darts and not offline:      # lotka bez podpowiedzi trasy: bez celu (T15b.2)
         target_seg, target_ring = route.darts[0].seg, route.darts[0].ring
         target_inferred = True
     if not _claim_seq(db, match, client_seq):

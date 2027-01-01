@@ -52,7 +52,7 @@ def test_service_worker():
     assert r.headers["content-type"].startswith("application/javascript")
     assert r.headers["service-worker-allowed"] == "/"
     assert 'method !== "GET"' in r.text      # duże POST-y idą poza workerem
-    assert "caches" not in r.text            # bez cache do T15b
+    assert "caches" in r.text and "/api/" in r.text     # T15b.2: powłoka w cache, API nigdy
 
 
 def test_icon_script_is_kept():

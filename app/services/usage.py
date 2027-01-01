@@ -43,6 +43,8 @@ EVENTS = {
     "dart_retry": "Powtórzona lotka (client_seq)",
     "dart_undone": "Cofnięta lotka",
     "dart_corrected": "Poprawiona lotka",
+    "dart_offline": "Lotka wpisana bez sieci",
+    "offline_mismatch": "Rozbieżność licznika offline",
     "leg_unlocked": "Odblokowany leg",
     "match_set_changed": "Zmiana zestawu w meczu",
     "match_abandoned": "Przerwany mecz",

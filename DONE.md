@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15b.2 — gra bez sieci: IndexedDB, powłoka w `sw.js`, rozbieżność do `/usage` (19.5.0)
+
+- Telefon: kolejka poleceń i ostatnia odpowiedź meczu w IndexedDB (`dart` / `matches`, klucz = id meczu); `mgOpen` pokazuje ekran z telefonu i wysyła kolejkę zwykłym `mgPump`; dosyłanie na `online` i co 10 s; `beforeunload` usunięty; lista trwających meczów ma „niewysłane lotki: N"; „Trasa wróci po połączeniu"; „Start meczu wymaga sieci".
+- `sw.js`: nawigacja i `/static/*` najpierw sieć, przy błędzie kopia z cache; `/api/*` nigdy; przekierowania nie trafiają do cache.
+- API: `DartInput.offline` i `local_state`; lotka `offline` bez celu; zdarzenia `dart_offline` i `offline_mismatch` (w `tests/test_usage.py` zmieniony tylko zbiór zdarzeń, w `test_pwa` asercja `caches` wg karty).
+- Odpowiedzi właściciela: nota `/prywatnosc` **bez zmian** (nie dopisujemy, `PRIVACY_VERSION` bez zmian — CLAUDE.md wymaga zgodności noty z kodem, do ponownej decyzji); kolejka po wylogowaniu zostaje w telefonie; lotka rzucona przy nieznanej trasie („Trasa: …") też bez celu — idzie tą samą flagą `offline`, więc zalicza się też do `dart_offline`.
+- Testy zakresu: 116 passed (matches_api, pwa, usage, match_setup, home, match_race, match_speed, route_prefs); pełnej suity nie uruchamiano. Ręcznie (375 px, symulowany brak sieci przez podmieniony `fetch` i `navigator.onLine`): kolejka po przeładowaniu dosłana, lotki offline bez celu, lista, Start offline, cache powłoki. Nie sprawdzone: prawdziwy tryb Offline w DevTools (kroki 2, 4), krok 5 (rozjechanie kolejki w IndexedDB).
+
 ## 2027-01-01 — T19.1 — statystyki treningowe i mapa pól, silnik (19.4.0)
 
 - `app/services/training_stats.py`: `training_stats(game, sessions, darts)` dla 6 gier, `field_map` (znane i wnioskowane cele), `variant_key`.

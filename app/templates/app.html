@@ -725,8 +725,10 @@ async function msLoadResume() {
   const box = document.getElementById("match-resume");
   try {
     const list = await api("/api/matches?status=in_progress");
+    const unsent = await mgIdbUnsent();
     document.getElementById("match-resume-list").replaceChildren(...list.map(m => {
-      const text = m.players.map(p => `${p.nick} ${m.scores[p.seat]}`).join(" · ");
+      const text = m.players.map(p => `${p.nick} ${m.scores[p.seat]}`).join(" · ")
+        + (unsent[m.id] ? ` · niewysłane lotki: ${unsent[m.id]}` : "");
       const go = msEl("button", {type: "button", className: "ms-btn", textContent: "Wznów"});
       go.onclick = () => { location.hash = "#mecz/" + m.id; };
       return msEl("div", {className: "ms-resume-item"}, msEl("span", {textContent: text}), go);
@@ -759,6 +761,7 @@ ms.startValue.addEventListener("input", msRender);
 ms.form.onsubmit = async event => {
   event.preventDefault();
   if (ms.start.disabled) return;
+  if (navigator.onLine === false) { ms.error.textContent = "Start meczu wymaga sieci"; return; }
   const rules = {
     start_score: msStartScore(),
     in_mode: ms.form.querySelector("[name=in_mode]:checked").value,
@@ -825,9 +828,50 @@ async function mgWake() {
 function mgSleep() { if (mg.lock) { mg.lock.release().catch(() => {}); mg.lock = null; } }
 document.addEventListener("visibilitychange", () => { if ((mg.active || tr.active) && document.visibilityState === "visible") mgWake(); });
 function mgLeave() { mg.active = false; mgSleep(); mgHideToast(); }
-window.addEventListener("beforeunload", event => {
-  if (mg.queue.length) { event.preventDefault(); event.returnValue = ""; }    // niezapisane lotki
-});
+
+// --- IndexedDB: kolejka i ostatnia odpowiedź meczu przeżywają zamknięcie aplikacji (T15b.2) ---
+// Baza `dart`, magazyn `matches`, klucz = id meczu, wartość {queue, data}.
+let mgIdb = null;
+function mgIdbOpen() {
+  if (!mgIdb) mgIdb = new Promise((resolve, reject) => {
+    if (!window.indexedDB) { reject(new Error("no idb")); return; }
+    const req = indexedDB.open("dart", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("matches");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return mgIdb;
+}
+async function mgIdbRun(mode, action) {
+  const db = await mgIdbOpen();
+  return new Promise((resolve, reject) => {
+    const store = db.transaction("matches", mode).objectStore("matches");
+    const req = action(store);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+const mgIdbGet = id => mgIdbRun("readonly", s => s.get(id)).catch(() => null);
+async function mgIdbUnsent() {                       // {id meczu: liczba niewysłanych poleceń}
+  const out = {};
+  try {
+    const keys = await mgIdbRun("readonly", s => s.getAllKeys());
+    const values = await mgIdbRun("readonly", s => s.getAll());
+    keys.forEach((k, i) => { if (values[i] && values[i].queue.length) out[k] = values[i].queue.length; });
+  } catch (_) {}
+  return out;
+}
+function mgSave() {
+  if (mg.id === null || !mg.data) return;
+  const done = mg.data.status !== "in_progress" && !mg.queue.length;
+  const id = mg.id;
+  const job = done ? mgIdbRun("readwrite", s => s.delete(id))
+    : mgIdbRun("readwrite", s => s.put({queue: JSON.parse(JSON.stringify(mg.queue)), data: mg.data}, id));
+  job.catch(() => {});                               // bez IndexedDB gra działa jak w T15b.2a
+}
+// Dosyłanie: po powrocie sieci i co 10 s, gdy kolejka stoi (tylko otwarty mecz).
+window.addEventListener("online", () => { if (mg.active && mg.queue.length) mgPump(); });
+setInterval(() => { if (mg.active && mg.stalled && mg.queue.length && !mg.busy) mgPump(); }, 10000);
 
 async function mgOpen(id) {
   if (mg.id !== null && mg.id !== id && (mg.queue.length || mg.busy)) {
@@ -839,8 +883,19 @@ async function mgOpen(id) {
   if (mg.id !== id) { mgReset(); mg.id = id; }
   mg.active = true; mgWake();
   if (mg.data && (mg.queue.length || mg.busy)) { mgRender(); return; }      // kolejka jeszcze nie zapisana
-  try { mg.data = await api(`/api/matches/${id}`); }
+  let stored = null;
+  if (!mg.data) {                        // ekran od razu z telefonu, także bez sieci
+    stored = await mgIdbGet(id);
+    if (mg.id !== id) return;
+    if (stored && !mg.data) {
+      mg.data = stored.data; mg.queue = stored.queue;
+      mgRender();
+      if (mg.queue.length) { mgPump(); return; }          // kolejka idzie na serwer zwykłym mgPump
+    }
+  }
+  try { mg.data = await api(`/api/matches/${id}`); if (mg.id !== id) return; }
   catch (e) {
+    if (stored) return;                  // bez sieci zostaje kopia z telefonu
     byId("mv-game").hidden = true; byId("mv-summary").hidden = false;
     const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Mecze"});
     back.onclick = () => { location.hash = "#mecz"; };
@@ -901,17 +956,18 @@ function mgRoute(loc) {
 }
 
 // --- Kolejka poleceń: client_seq nadawany przy wysyłce (po kolei), ten sam przy ponowieniu ---
-function mgEnqueue(spec) {
+function mgEnqueue(spec, beforePump) {
   if (!mg.data) return false;
   spec.matchId = mg.id;
   mg.queue.push(spec);
+  if (beforePump) beforePump();
   mgPump();
   return true;
 }
 async function mgPump() {
   if (mg.busy || !mg.queue.length || !mg.data) return;
   const cmd = mg.queue[0], confirmed = mg.data.darts;
-  if (cmd.client_seq == null) cmd.client_seq = mg.data.last_client_seq + 1;
+  if (cmd.client_seq == null) { cmd.client_seq = mg.data.last_client_seq + 1; mgSave(); }
   mg.busy = true; mg.stalled = false; mgRenderRetry();
   let data;
   try {
@@ -921,10 +977,10 @@ async function mgPump() {
     mg.busy = false;
     // sieć, 5xx (np. wdrożenie), 408, 429: kolejka zostaje, „Ponów"
     if (e instanceof TypeError || e.status >= 500 || e.status === 408 || e.status === 429) {
-      mg.stalled = true; mgRenderRetry(); return;
+      mg.stalled = true; mgRender(); return;
     }
     if (e.status === 401) {                           // sesja wygasła: lotki czekają na ponowne zalogowanie
-      mg.stalled = true; mgRenderRetry();
+      mg.stalled = true; mgRender();
       mgMsg("Sesja wygasła — zaloguj się w nowej karcie, lotki czekają");
       return;
     }
@@ -980,8 +1036,17 @@ function mgThrow(seg, ring, mode = "keys") {
   if (!mg.data) return;
   const before = mgLocal();
   if (before.state.finished) return;
-  mgEnqueue({kind: "dart", method: "POST", url: `/api/matches/${mg.id}/darts`,
-             body: {seg, ring, input_mode: mode}});
+  // Offline: brak sieci albo trasa nieznana („Trasa: …") — lotka nie widziała podpowiedzi,
+  // serwer zapisze ją bez celu. local_state: stan telefonu po lotce, do porównania na serwerze.
+  const blind = navigator.onLine === false || mg.stalled || !mgRoute(before).known;
+  const cmd = {kind: "dart", method: "POST", url: `/api/matches/${mg.id}/darts`,
+               body: {seg, ring, input_mode: mode}};
+  if (blind) cmd.body.offline = true;
+  mgEnqueue(cmd, () => {
+    const st = mgLocal().state;
+    cmd.body.local_state = {scores: st.scores, active_seat: st.active_seat, set_no: st.set_no,
+                            leg_no: st.leg_no, finished: st.finished};
+  });
   const after = mgLocal();
   mgAfterDart(before, after);
   mgRender();
@@ -1000,6 +1065,7 @@ function mgRenderRetry() {
 function mgRender() {
   const d = mg.data;
   if (!d) return;
+  mgSave();
   const over = !mg.queue.length && (d.status !== "in_progress" || d.state.finished);
   byId("mv-game").hidden = over; byId("mv-summary").hidden = !over;
   mgRenderRetry();
@@ -1036,7 +1102,8 @@ function mgRenderInfo(loc) {
   byId("mv-route").hidden = !!hideRoute;          // „Pokazuj trasę: nie" chowa tylko napis
   const darter = rv && rv.darter != null && !mg.queue.length ? rv.darter : null;
   byId("mv-darter").textContent = darter == null ? "" : `${darter}-darter w grze`;
-  byId("mv-route").textContent = !route.known ? "Trasa: …" : route.darts
+  const offline = navigator.onLine === false || mg.stalled;
+  byId("mv-route").textContent = !route.known ? (offline ? "Trasa wróci po połączeniu" : "Trasa: …") : route.darts
     ? "Trasa: " + route.darts.map((x, j) => j === 0 ? `[${mgLabel(x.seg, x.ring)}]` : mgLabel(x.seg, x.ring)).join(" ")
     : "Trasa: brak trasy";
 }
