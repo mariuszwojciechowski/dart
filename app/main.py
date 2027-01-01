@@ -2,7 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -14,7 +14,7 @@ from .db import get_session, init_db
 from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
 from .routers import auth as auth_router
-from .routers import home, nick, oidc, privacy, pwa, usage as usage_router
+from .routers import home, nick, oidc, players_api, privacy, pwa, usage as usage_router
 from .services.usage import purge_old
 
 
@@ -73,7 +73,14 @@ app.include_router(auth_router.router)
 app.include_router(oidc.router)
 app.include_router(nick.router)
 app.include_router(pwa.router)
+app.include_router(players_api.router)
 app.include_router(usage_router.router)
+
+
+@app.exception_handler(players_api.PlayerAPIError)
+async def _player_api_error(_request: Request, exc: players_api.PlayerAPIError):
+    return JSONResponse(status_code=exc.status_code,
+                        content={"error": exc.error, "message": exc.message})
 
 
 # 401 z current_user na stronie HTML → redirect na /login (przeglądarka).

@@ -53,7 +53,7 @@ T16.2 i T19 (T16.1), T17.3 (T17.2). T09.2–T09.4, T10 i T11.2 nie blokują
 drogi do meczu — można je wpleść wcześniej. Twarde zależności: PLAN.md
 §14, kolumna „Zależy od".
 
-## Karty (gotowe w `tasks/`: T09.1, T11.1 — reszta jeszcze nie napisana)
+## Karty (gotowa w `tasks/`: T11.1 — reszta jeszcze nie napisana)
 
 Każda karta w osobnej sesji. Po każdej — review Opusem (`/code-review`,
 poziom w PLAN.md §14) i poprawki tym samym modelem. „Partia" = sesja,
@@ -61,7 +61,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| [T09.1](tasks/T09.1.md) | gracze i goście: lista, profil, nick, dodanie gościa | Sonnet 5.5 medium | A | K3 |
 | [T11.1](tasks/T11.1.md) | zestawy — backend | Sonnet 5.5 medium | A | K3 |
 | T12 | silnik X01 + `x01_cases.json` | Sonnet 5.5 **high** (lepiej 5.6) | B | K1 |
 | T13 | podpowiadacz trasy | Sonnet 5.5 **high** (lepiej 5.6) | B | K2 |
@@ -100,7 +99,7 @@ po przeczytaniu kodu, na którym stoją.
 |---|---|---|---|---|
 | K1 | teraz | T12 | Opus high | B |
 | K2 | zaraz po K1 | T13 | Opus **xhigh** | B |
-| K3 | napisana 2027-01-01 | T09.1, T11.1 | Opus high | A |
+| K3 | napisana 2027-01-01 | T11.1 | Opus high | A |
 | K4 | po wdrożeniu T12 | T15b.1, T17.1, T17.2 | Opus high | B |
 | K5 | po wdrożeniu T11.1, T12, T13 | T14.1, T14.2 | Opus high | A |
 | K6 | po T14.2 | T15.1, T15.2, T13b | Sonnet 5.5 high | A |

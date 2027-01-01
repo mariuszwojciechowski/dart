@@ -43,6 +43,16 @@ section[data-tab].active { display: block; }
 h2 { font-size: 20px; margin: 8px 0 12px; }
 .soon { background: var(--black-2); border-radius: 10px; padding: 18px; line-height: 1.5; }
 .soon strong { color: var(--green-text); }
+.player-form, .player-card, .player-profile { background: var(--black-2); border-radius: 10px; padding: 14px; margin: 10px 0; }
+.player-form { display: flex; gap: 8px; flex-wrap: wrap; }
+.player-form input { flex: 1; min-width: 150px; }
+.player-form input, .player-form button, .player-card, .player-profile button { font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b; border-radius: 8px; padding: 10px; }
+.player-form button, .player-card, .player-profile button { cursor: pointer; }
+.player-card { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
+.player-card .avatar { flex: none; }
+.player-kind { opacity: .7; font-size: 13px; }
+.player-error { flex-basis: 100%; color: var(--red-text); min-height: 1em; }
+.player-profile .avatar { width: 64px; height: 64px; font-size: 24px; margin: 8px 0; }
 footer { text-align: center; font-size: 12px; opacity: .7; margin: 32px 0 8px; }
 footer a { color: var(--green-text); }
 nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex;
@@ -83,7 +93,16 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
   </section>
   <section id="tab-gracze" data-tab="gracze">
     <h2>Gracze</h2>
-    <div class="soon">Lista graczy, goście i profile — <strong>wkrótce</strong>.</div>
+    <div id="players-list-view">
+      <form class="player-form" id="guest-form">
+        <label for="guest-nick">Dodaj gościa</label>
+        <input id="guest-nick" name="nick" minlength="2" maxlength="20" required>
+        <button type="submit">Dodaj</button>
+        <div class="player-error" id="guest-error" role="status"></div>
+      </form>
+      <div id="players-list" aria-live="polite"></div>
+    </div>
+    <div id="player-profile" class="player-profile" hidden></div>
   </section>
   <section id="tab-turniej" data-tab="turniej">
     <h2>Turniej</h2>
@@ -105,6 +124,76 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
 // Zakładki = fragment adresu (#mecz …): przycisk „wstecz" i odświeżenie
 // zostają na tej samej zakładce. Domyślnie Mecz.
 const TABS = ["mecz", "trening", "statystyki", "gracze", "turniej"];
+const playersList = document.getElementById("players-list");
+const profile = document.getElementById("player-profile");
+const listView = document.getElementById("players-list-view");
+const guestForm = document.getElementById("guest-form");
+const guestError = document.getElementById("guest-error");
+const headerNick = document.querySelector(".who > span:nth-child(2)");
+const headerInitials = document.querySelector(".who .avatar");
+let playersCache = [];
+function showProfile(player) {
+  listView.hidden = true;
+  profile.hidden = false;
+  profile.replaceChildren();
+  const avatar = document.createElement("div"); avatar.className = "avatar";
+  avatar.textContent = player.initials;
+  const title = document.createElement("h3"); title.textContent = player.nick;
+  const kind = document.createElement("p"); kind.className = "player-kind";
+  kind.textContent = player.is_guest ? "Gość" : "Konto";
+  const back = document.createElement("button"); back.type = "button";
+  back.textContent = "← Wróć"; back.onclick = () => { profile.hidden = true; listView.hidden = false; };
+  profile.append(avatar, title, kind);
+  if (player.can_edit) {
+    const form = document.createElement("form"); form.className = "player-form";
+    const input = document.createElement("input"); input.name = "nick"; input.value = player.nick;
+    input.minLength = 2; input.maxLength = 20; input.required = true;
+    input.setAttribute("aria-label", "Nowy nick");
+    const save = document.createElement("button"); save.textContent = "Zmień nick";
+    const error = document.createElement("div"); error.className = "player-error"; error.setAttribute("role", "status");
+    form.append(input, save, error);
+    form.onsubmit = async event => {
+      event.preventDefault(); error.textContent = "";
+      try {
+        const updated = await api(`/api/players/${player.id}`, {method:"PATCH", body:JSON.stringify({nick:input.value})});
+        if (updated.is_me) { headerNick.textContent = updated.nick; headerInitials.textContent = updated.initials; }
+        await loadPlayers(); showProfile(updated);
+      } catch (e) { error.textContent = e.message; }
+    };
+    profile.append(form);
+  }
+  profile.append(back);
+}
+async function api(url, options = {}) {
+  const response = await fetch(url, {headers:{"Content-Type":"application/json"}, ...options});
+  if (!response.ok) {
+    let message = "Nie udało się wykonać operacji.";
+    try { message = (await response.json()).detail?.message || message; } catch (_) {}
+    throw new Error(message);
+  }
+  return response.status === 204 ? null : response.json();
+}
+async function loadPlayers() {
+  playersList.replaceChildren();
+  try {
+    playersCache = await api("/api/players");
+    for (const player of playersCache) {
+      const button = document.createElement("button"); button.type = "button"; button.className = "player-card";
+      const avatar = document.createElement("span"); avatar.className = "avatar"; avatar.textContent = player.initials;
+      const name = document.createElement("span"); name.textContent = player.nick;
+      const kind = document.createElement("span"); kind.className = "player-kind";
+      kind.textContent = player.is_guest ? "gość" : (player.is_me ? "ty" : "konto");
+      button.append(avatar, name, kind); button.onclick = () => showProfile(player); playersList.append(button);
+    }
+  } catch (e) { playersList.textContent = e.message; }
+}
+guestForm.onsubmit = async event => {
+  event.preventDefault(); guestError.textContent = "";
+  try {
+    const player = await api("/api/players", {method:"POST", body:JSON.stringify({nick:guestForm.querySelector('[name=nick]').value})});
+    guestForm.reset(); await loadPlayers(); showProfile(player);
+  } catch (e) { guestError.textContent = e.message; }
+};
 function showTab() {
   const name = location.hash.slice(1);
   const tab = TABS.includes(name) ? name : "mecz";
@@ -114,6 +203,7 @@ function showTab() {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  if (tab === "gracze") { profile.hidden = true; listView.hidden = false; loadPlayers(); }
 }
 window.addEventListener("hashchange", () => {
   showTab();

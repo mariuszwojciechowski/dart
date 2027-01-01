@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T09.1 — gracze i goście (6.0.0)
+
+- Zakładka Gracze ma listę, profil publiczny, dodawanie gości i zmianę nicku z kontrolą uprawnień.
+- Zmiany nicku zapisują poprzedni i nowy nick w `player_log`; dodano API i zdarzenia użycia.
+- Uaktualniono notę prywatności; pełna suita: 170 passed.
+
 ## 2027-01-01 — T08c — logowanie po review: bezpieczne sesje i nicki (5.2.0)
 
 - Przywrócono testy kont T06; Google przejmujące konto z hasłem kasuje hasło i wygasza inne sesje.

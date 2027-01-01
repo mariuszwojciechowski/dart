@@ -1,0 +1,115 @@
+"""API listy graczy, publicznych profili i edycji nicków."""
+import json
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from .. import auth
+from ..db import db_session
+from ..models import Player, PlayerLog, User
+from ..services import players, usage
+from .auth import NICK_ERRORS
+
+router = APIRouter(prefix="/api/players", tags=["players"])
+
+
+class NickBody(BaseModel):
+    nick: str
+
+
+class PlayerAPIError(Exception):
+    def __init__(self, status_code: int, error: str, message: str):
+        self.status_code = status_code
+        self.error = error
+        self.message = message
+
+
+def _active_player(db: Session, player_id: int) -> Player:
+    player = db.get(Player, player_id)
+    if player is None or player.deleted_at is not None or player.merged_into_player_id is not None:
+        raise HTTPException(404)
+    return player
+
+
+def _serialize(player: Player, user: User) -> dict:
+    return {
+        "id": player.id,
+        "nick": player.nick,
+        "initials": players.initials(player.nick),
+        "is_guest": player.user_id is None,
+        "is_me": player.user_id == user.id,
+        "can_edit": players.can_edit_player(user, player),
+    }
+
+
+def _nick_error(problem: str) -> PlayerAPIError:
+    status = 409 if problem == "nick_taken" else 422
+    return PlayerAPIError(status, problem, NICK_ERRORS[problem])
+
+
+def _validate_nick(db: Session, nick: str, player_id: int | None = None) -> str:
+    problem = players.nick_problem(nick)
+    if problem:
+        raise _nick_error(problem)
+    norm = players.nick_norm(nick)
+    query = select(Player.id).where(Player.nick_norm == norm)
+    if player_id is not None:
+        query = query.where(Player.id != player_id)
+    if db.scalar(query) is not None:
+        raise _nick_error("nick_taken")
+    return players.clean_nick(nick)
+
+
+@router.get("")
+def list_players(user: User = Depends(auth.current_user), db: Session = Depends(db_session)):
+    rows = db.scalars(
+        select(Player).where(Player.deleted_at.is_(None),
+                             Player.merged_into_player_id.is_(None))
+        .order_by(Player.nick_norm, Player.id)).all()
+    return [_serialize(player, user) for player in rows]
+
+
+@router.get("/{player_id}")
+def get_player(player_id: int, user: User = Depends(auth.current_user),
+               db: Session = Depends(db_session)):
+    return _serialize(_active_player(db, player_id), user)
+
+
+@router.post("", status_code=201)
+def add_guest(payload: NickBody, user: User = Depends(auth.current_user),
+              db: Session = Depends(db_session)):
+    nick = _validate_nick(db, payload.nick)
+    guest = Player(nick=nick, nick_norm=players.nick_norm(nick), user_id=None,
+                   created_by_user_id=user.id)
+    db.add(guest)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise _nick_error("nick_taken")
+    db.commit()
+    usage.bump(db, user.id, "guest_added")
+    return _serialize(guest, user)
+
+
+@router.patch("/{player_id}")
+def rename_player(player_id: int, payload: NickBody,
+                  user: User = Depends(auth.current_user),
+                  db: Session = Depends(db_session)):
+    player = _active_player(db, player_id)
+    if not players.can_edit_player(user, player):
+        raise HTTPException(403)
+    nick = _validate_nick(db, payload.nick, player.id)
+    if nick != player.nick:
+        before = json.dumps({"nick": player.nick}, ensure_ascii=False)
+        after = json.dumps({"nick": nick}, ensure_ascii=False)
+        player.nick = nick
+        player.nick_norm = players.nick_norm(nick)
+        db.add(PlayerLog(player_id=player.id, action="rename", before=before,
+                         after=after, by_user_id=user.id))
+        db.commit()
+        usage.bump(db, user.id, "nick_changed")
+    return _serialize(player, user)

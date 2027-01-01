@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..config import ADMIN_EMAIL
 from ..models import Player
 
 NICK_MIN = 2
@@ -47,6 +48,12 @@ def nick_problem(nick: str) -> str | None:
 
 def player_of_user(db: Session, user_id: int) -> Player | None:
     return db.scalar(select(Player).where(Player.user_id == user_id))
+
+
+def can_edit_player(user, player: Player) -> bool:
+    """Właściciel konta, każdy zalogowany dla gościa albo administrator."""
+    return (user.email == ADMIN_EMAIL or player.user_id is None
+            or player.user_id == user.id)
 
 
 def create_player(db: Session, nick: str, *, user_id: int | None,

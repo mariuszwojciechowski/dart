@@ -52,6 +52,18 @@ class Player(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime)                 # T09
 
 
+class PlayerLog(Base):
+    __tablename__ = "player_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    action: Mapped[str] = mapped_column(String)
+    before: Mapped[str | None] = mapped_column("before", Text)
+    after: Mapped[str | None] = mapped_column("after", Text)
+    by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class UsageDaily(Base):
     """Licznik dzienny: jeden wiersz = (pseudonim, dzień, zdarzenie, licznik).
     Świadomie bez FK do `user` (jak w fit): statystyki przeżywają usunięcie

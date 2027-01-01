@@ -22,7 +22,8 @@ def _events(client):
 def test_events_are_exactly_darts():
     assert set(usage.EVENTS) == {
         "login", "login_google", "register", "nick_chosen", "app_open",
-        "tab_mecz", "tab_trening", "tab_statystyki", "tab_gracze", "tab_turniej"}
+        "tab_mecz", "tab_trening", "tab_statystyki", "tab_gracze", "tab_turniej",
+        "guest_added", "nick_changed"}
     assert all(label and label[0].isupper() for label in usage.EVENTS.values())
 
 

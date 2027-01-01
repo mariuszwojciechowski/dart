@@ -32,6 +32,8 @@ EVENTS = {
     "tab_statystyki": "Zakładka Statystyki",
     "tab_gracze": "Zakładka Gracze",
     "tab_turniej": "Zakładka Turniej",
+    "guest_added": "Dodanie gościa",
+    "nick_changed": "Zmiana nicku",
 }
 
 
