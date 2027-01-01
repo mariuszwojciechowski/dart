@@ -1,6 +1,6 @@
 import os
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import DB_PATH, ensure_dirs
@@ -67,18 +67,42 @@ def init_db() -> None:
 
 
 def _migrate(engine) -> None:
-    """Migracje addytywne (create_all nie dodaje kolumn do istniejących tabel).
-    Na razie pusta — schemat T06 powstaje od zera przez create_all.
+    """Migracje addytywne (create_all nie dodaje kolumn ani indeksów do
+    istniejących tabel). Każdy krok jest idempotentny i sprawdza, czy jego
+    tabela istnieje (`_columns`).
 
-    Wzór na nową kolumnę (jak w fit, `from sqlalchemy import text`):
-        with engine.connect() as conn:
-            cols = [row[1] for row in conn.execute(text("PRAGMA table_info(player)"))]
-            if "nowa" not in cols:
-                conn.execute(text("ALTER TABLE player ADD COLUMN nowa VARCHAR"))
-                conn.commit()
+    Wzór na nową kolumnę (jak w fit):
+        cols = _columns(conn, "player")
+        if cols and "nowa" not in cols:
+            conn.execute(text("ALTER TABLE player ADD COLUMN nowa VARCHAR"))
     Nowa kolumna musi umieć uzupełnić istniejące wiersze (wartość domyślna albo
     UPDATE w tym samym kroku). Bez Alembic.
     """
+    with engine.begin() as conn:
+        if _columns(conn, "usage_daily"):
+            _usage_daily_unique(conn)
+
+
+def _columns(conn, table: str) -> list[str]:
+    """Kolumny tabeli; pusta lista = tabeli nie ma."""
+    return [row[1] for row in conn.execute(text(f'PRAGMA table_info("{table}")'))]
+
+
+def _usage_daily_unique(conn) -> None:
+    """T08b: scala duplikaty z czasu bez indeksu, potem zakłada unikalny indeks."""
+    conn.execute(text("""
+        UPDATE usage_daily SET count = (
+            SELECT SUM(u2.count) FROM usage_daily AS u2
+            WHERE u2.user_ref = usage_daily.user_ref
+              AND u2.date = usage_daily.date AND u2.event = usage_daily.event)
+        WHERE id IN (SELECT MIN(id) FROM usage_daily
+                     GROUP BY user_ref, date, event HAVING COUNT(*) > 1)"""))
+    conn.execute(text("""
+        DELETE FROM usage_daily WHERE id NOT IN (
+            SELECT MIN(id) FROM usage_daily GROUP BY user_ref, date, event)"""))
+    conn.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_usage_daily_ref_date_event "
+        "ON usage_daily (user_ref, date, event)"))
 
 
 def get_session() -> Session:

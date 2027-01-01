@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -7,12 +8,14 @@ from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import (ALLOWED_HOSTS, DEBUG, DEV_SECRET_KEY, MAX_AVATAR_BYTES, SECRET_KEY,
+                     USAGE_SALT,
                      SESSION_MAX_AGE_S, ensure_dirs)
-from .db import init_db
+from .db import get_session, init_db
 from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
 from .routers import auth as auth_router
 from .routers import home, nick, oidc, privacy, pwa, usage as usage_router
+from .services.usage import purge_old
 
 
 def install_hardening(app: FastAPI, *, debug: bool, allowed_hosts: list[str],
@@ -40,10 +43,6 @@ async def lifespan(_app: FastAPI):
     check_secrets(debug=DEBUG, secret_key=SECRET_KEY)
     ensure_dirs()
     init_db()
-    from .config import USAGE_SALT
-    from .db import get_session
-    from .services.usage import purge_old
-    import logging
     if not DEBUG and not USAGE_SALT:
         logging.getLogger(__name__).warning("DART_USAGE_SALT nie jest ustawiony")
     db = get_session()
@@ -74,6 +73,7 @@ app.include_router(auth_router.router)
 app.include_router(oidc.router)
 app.include_router(nick.router)
 app.include_router(pwa.router)
+app.include_router(usage_router.router)
 
 
 # 401 z current_user na stronie HTML → redirect na /login (przeglądarka).
@@ -85,4 +85,3 @@ async def _redirect_html_on_401(request: Request, exc: HTTPException):
     if exc.status_code == 401 and "text/html" in request.headers.get("accept", ""):
         return RedirectResponse("/login", status_code=303)
     return await http_exception_handler(request, exc)
-app.include_router(usage_router.router)

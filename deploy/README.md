@@ -100,3 +100,16 @@ Kroki ręczne, w tej kolejności:
   limit `DART_MAX_USERS`).
 - Nie wypisuj sekretów na terminal — sprawdzaj
   `sudo grep -c '^DART_GOOGLE_CLIENT_\(ID\|SECRET\)=.' /etc/dart/env` → `2`.
+
+## 6. Zmienne, które ustawia właściciel (`/etc/dart/env`)
+
+Zmiana: `sudo sed -i '/^NAZWA=/d' /etc/dart/env && echo 'NAZWA=wartość' | sudo tee -a /etc/dart/env >/dev/null && sudo systemctl restart dart`
+— bez komentarza w tej samej linii (systemd go nie obcina). Wartości
+**nigdy do repo** (repo jest publiczne).
+
+| Zmienna | Po co | Uwagi |
+|---|---|---|
+| `DART_ADMIN_EMAIL` | kto widzi `/usage` | adres konta, którym właściciel **faktycznie** się loguje (np. konto Google). Domyślnie `krasnal@krasnal.cc` — jeśli to nie jest konto właściciela, ktoś mógłby założyć je hasłem i zostać adminem |
+| `DART_INVITE_CODE` | rejestracja hasłem | pusty = rejestracja hasłem wyłączona (503) |
+| `DART_USAGE_SALT` | pseudonimy w `/usage` | generuje `setup-vm.sh`; zmiana = nowe pseudonimy |
+| `DART_AUTH`, `DART_ALLOWED_EMAILS`, `DART_MAX_USERS` | logowanie Google | sekcja 5; `/run/dart/env` (metadane VM) nadpisuje `/etc/dart/env` |

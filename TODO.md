@@ -17,7 +17,6 @@ Poprawki po review T04–T08 (2027-01-01) — **przed T09.1**, po kolei:
 
 | Karta | Zakres | Implementuje |
 |---|---|---|
-| [T08b](tasks/T08b.md) | `/usage`: admin przez `require_admin`, jeden wiersz na zdarzenie (migracja), podsumowania z liczbą osób, polskie etykiety, testy | Sonnet 5.5 medium |
 | [T08c](tasks/T08c.md) | przywrócone testy kont z T06, Google kasuje cudze hasło i sesje (`session_version`), nicki tylko łacińskie | Sonnet 5.5 high |
 
 ## Kolejność kart (żadna nie jest jeszcze napisana)

@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T08b — poprawki statystyk użycia (5.1.0)
+
+- `/usage` dla administratora pokazuje aktywność w 7 i 30 dni oraz dzienne agregaty z polskimi etykietami i liczbą osób.
+- Atomowe liczniki i addytywna migracja scalająca stare duplikaty; retencja 180 dni.
+- Dodano testy użycia, uprawnień, agregatów i migracji.
+- Pełna suita: 142 passed; ręczne sprawdzenie lokalnego `/usage` przeszło.
+
 ## 2027-01-01 — Instalacja PWA przed logowaniem (5.0.1)
 
 - Dodano manifest, metadane aplikacji mobilnej i service worker do stron logowania.

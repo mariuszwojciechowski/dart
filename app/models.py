@@ -5,7 +5,7 @@ wszystkich (nick). Wszystkie dane gry wskazują `player_id`, nigdy `user_id`.
 Gość = `Player` bez `User` (`user_id` NULL)."""
 from datetime import UTC, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -51,7 +51,13 @@ class Player(Base):
 
 
 class UsageDaily(Base):
+    """Licznik dzienny: jeden wiersz = (pseudonim, dzień, zdarzenie, licznik).
+    Świadomie bez FK do `user` (jak w fit): statystyki przeżywają usunięcie
+    konta jako czysty agregat i nie blokują kasacji wiersza `user`."""
+
     __tablename__ = "usage_daily"
+    __table_args__ = (Index("uq_usage_daily_ref_date_event",
+                            "user_ref", "date", "event", unique=True),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_ref: Mapped[str] = mapped_column(String, index=True)

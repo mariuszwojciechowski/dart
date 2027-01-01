@@ -1,10 +1,17 @@
-"""Dzienne liczniki użycia. Zapisujemy HMAC ID konta, bez e-maila i user_id."""
+"""Dzienne liczniki użycia (wzór: bilans-kcal services/usage.py, przycięty).
+
+Wiersz = (pseudonim, dzień, zdarzenie, licznik). Pseudonim to HMAC numeru
+konta z solą DART_USAGE_SALT — bez e-maila i bez user_id, nieodwracalny.
+`bump` nigdy nie rzuca wyjątku: statystyki nie mogą zepsuć logowania ani
+aplikacji — błąd idzie tylko do logu.
+"""
 import hashlib
 import hmac
 import logging
 from datetime import date, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from ..config import DEBUG, SECRET_KEY, USAGE_SALT
@@ -12,9 +19,19 @@ from ..models import UsageDaily
 
 logger = logging.getLogger(__name__)
 _FALLBACK = b"dart-krasnal-usage-v1"
+KEEP_DAYS = 180
+
 EVENTS = {
-    "login", "login_google", "register", "nick_chosen", "app_open",
-    "tab_mecz", "tab_trening", "tab_statystyki", "tab_gracze", "tab_turniej",
+    "login": "Logowanie hasłem",
+    "login_google": "Logowanie Google",
+    "register": "Rejestracja hasłem",
+    "nick_chosen": "Wybór nicku (konto Google)",
+    "app_open": "Otwarcie aplikacji",
+    "tab_mecz": "Zakładka Mecz",
+    "tab_trening": "Zakładka Trening",
+    "tab_statystyki": "Zakładka Statystyki",
+    "tab_gracze": "Zakładka Gracze",
+    "tab_turniej": "Zakładka Turniej",
 }
 
 
@@ -26,23 +43,54 @@ def user_ref(user_id: int) -> str:
 
 
 def bump(db: Session, user_id: int, event: str) -> None:
+    """+1 do dzisiejszego licznika atomowym INSERT … ON CONFLICT DO UPDATE."""
     try:
         if event not in EVENTS:
             logger.warning("usage.bump: nieznane zdarzenie %r", event)
             return
-        ref, today = user_ref(user_id), date.today()
-        row = db.scalar(select(UsageDaily).where(UsageDaily.user_ref == ref, UsageDaily.date == today, UsageDaily.event == event))
-        if row is None:
-            db.add(UsageDaily(user_ref=ref, date=today, event=event, count=1))
-        else:
-            row.count += 1
+        table = UsageDaily.__table__
+        stmt = insert(table).values(user_ref=user_ref(user_id), date=date.today(),
+                                    event=event, count=1)
+        stmt = stmt.on_conflict_do_update(
+            index_elements=["user_ref", "date", "event"],
+            set_={"count": table.c.count + 1})
+        db.execute(stmt)
         db.commit()
     except Exception:
         db.rollback()
         logger.warning("usage.bump nie powiodło się (%s)", event, exc_info=True)
 
 
-def purge_old(db: Session, keep_days: int = 180) -> int:
+def active_users(db: Session, days: int) -> int:
+    """Liczba różnych osób aktywnych w podanym okresie, łącznie z dziś."""
+    since = date.today() - timedelta(days=days - 1)
+    return db.scalar(select(func.count(func.distinct(UsageDaily.user_ref)))
+                     .where(UsageDaily.date >= since)) or 0
+
+
+def daily_summary(db: Session, days: int = 30) -> list[dict]:
+    """Dni od najnowszego z liczbą osób i zagregowanymi zdarzeniami."""
+    since = date.today() - timedelta(days=days - 1)
+    active = dict(db.execute(
+        select(UsageDaily.date, func.count(func.distinct(UsageDaily.user_ref)))
+        .where(UsageDaily.date >= since).group_by(UsageDaily.date)).all())
+    rows = db.execute(
+        select(UsageDaily.date, UsageDaily.event, func.sum(UsageDaily.count),
+               func.count(func.distinct(UsageDaily.user_ref)))
+        .where(UsageDaily.date >= since)
+        .group_by(UsageDaily.date, UsageDaily.event)).all()
+    order = {name: i for i, name in enumerate(EVENTS)}
+    out: dict = {}
+    for day, event, total, people in rows:
+        entry = out.setdefault(day, {"date": day, "active": active.get(day, 0), "events": []})
+        entry["events"].append({"event": event, "label": EVENTS.get(event, event),
+                                "total": int(total), "people": people})
+    for entry in out.values():
+        entry["events"].sort(key=lambda e: order.get(e["event"], len(order)))
+    return [out[d] for d in sorted(out, reverse=True)]
+
+
+def purge_old(db: Session, keep_days: int = KEEP_DAYS) -> int:
     result = db.execute(delete(UsageDaily).where(UsageDaily.date < date.today() - timedelta(days=keep_days)))
     db.commit()
     return result.rowcount or 0

@@ -71,10 +71,16 @@ ALLOWED_EMAILS = frozenset(e.strip().lower() for e in os.getenv("DART_ALLOWED_EM
 ALLOW_ANY_EMAIL = "*" in ALLOWED_EMAILS
 MAX_USERS = int(os.getenv("DART_MAX_USERS") or "20")
 
+# ── Statystyki użycia (T08) ──────────────────────────────────────────────────
+# Sól pseudonimów /usage (HMAC numeru konta). Generuje ją setup-vm.sh; zmiana
+# = nowe pseudonimy (stare liczniki przestają się łączyć z nowymi).
+USAGE_SALT = os.getenv("DART_USAGE_SALT", "")
+# Admin (/usage) = konto z tym e-mailem. Na produkcji: adres, którym właściciel
+# faktycznie się loguje (deploy/README.md).
+ADMIN_EMAIL = (os.getenv("DART_ADMIN_EMAIL") or "krasnal@krasnal.cc").strip().lower()
+
 
 def ensure_dirs() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if os.name == "posix":
         DATA_DIR.chmod(0o700)
-USAGE_SALT = os.getenv("DART_USAGE_SALT", "")
-ADMIN_EMAIL = (os.getenv("DART_ADMIN_EMAIL") or "krasnal@krasnal.cc").strip().lower()
