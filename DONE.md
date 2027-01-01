@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T17.2 — treningi: silnik 2 (13.0.0)
+
+- Dodano Punktowanie, Checkout z trybami losowym i 121 oraz X01 solo na wspólnych silnikach X01 i trasy.
+- Losowanie checkoutów ogranicza liczby do tych, które da się zamknąć w limicie wizyt.
+- `darts` w Checkout musi być liczbą całkowitą (3 albo 9), `3.0` daje `ValueError`.
+- Po rebase na `main` (razem z T15b.1 i T17.1): testy treningów, X01, trasy i deployu: 127 passed; test node licznika offline zielony. Pełnej suity po rebase nie uruchamiano na prośbę właściciela (przed rebase: 288 passed).
+
 ## 2027-01-01 — T17.1 — treningi: silnik 1 (12.0.0)
 
 - Dodano rejestr gier i wspólny, niezmienny typ celu treningowego.

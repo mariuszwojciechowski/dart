@@ -1,12 +1,15 @@
 """Czyste silniki treningowe i rejestr gier."""
 from __future__ import annotations
 
-from app.games.training import around_clock, bobs27, target_practice
+from app.games.training import around_clock, bobs27, checkout, scoring, target_practice, x01_solo
 
 GAMES = {
     "around_clock": around_clock,
     "target_practice": target_practice,
     "bobs27": bobs27,
+    "scoring": scoring,
+    "checkout": checkout,
+    "x01_solo": x01_solo,
 }
 
 
