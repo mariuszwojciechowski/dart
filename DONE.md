@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T14.1 — rdzeń API meczu X01 (10.0.0)
+
+- Dodano start idempotentnego meczu, zapis lotek z `client_seq`, stan z replay silnika i podpowiedź trasy.
+- Zapisano adnotacje lotek, historię legów, zestawy per leg i miejsca dla trybu placements.
+- Testy zakresu X01 i API: 44 passed; pełnej suity nie uruchamiano na prośbę właściciela.
+
 ## 2027-01-01 — T11.1b — poprawki po review: komunikaty błędów w UI, historia slotu, `usage.bump` (9.0.2)
 
 - `api()` w `app.html` czyta pole `message` z odpowiedzi API zamiast `detail.message` (`d4f6fc2`).

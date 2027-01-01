@@ -15,7 +15,7 @@ from .deps import STATIC_DIR
 from .middleware import BodyLimitMiddleware, SameOriginMiddleware, SecurityHeadersMiddleware
 from .routers import auth as auth_router
 from .routers import home, nick, oidc, players_api, privacy, pwa, usage as usage_router
-from .routers import sets_api
+from .routers import matches_api, sets_api
 from .services import sets
 from .services.usage import purge_old
 
@@ -78,6 +78,7 @@ app.include_router(nick.router)
 app.include_router(pwa.router)
 app.include_router(players_api.router)
 app.include_router(sets_api.router)
+app.include_router(matches_api.router)
 app.include_router(usage_router.router)
 
 
@@ -91,6 +92,14 @@ async def _player_api_error(_request: Request, exc: players_api.PlayerAPIError):
 async def _sets_api_error(_request: Request, exc: sets_api.SetsAPIError):
     return JSONResponse(status_code=exc.status_code,
                         content={"error": exc.code, "message": exc.message})
+
+
+@app.exception_handler(matches_api.MatchAPIError)
+async def _matches_api_error(_request: Request, exc: matches_api.MatchAPIError):
+    content = {"error": exc.code, "message": exc.message}
+    if exc.expected is not None:
+        content["expected"] = exc.expected
+    return JSONResponse(status_code=exc.status_code, content=content)
 
 
 # 401 z current_user na stronie HTML → redirect na /login (przeglądarka).

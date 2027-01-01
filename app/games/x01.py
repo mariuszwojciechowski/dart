@@ -120,6 +120,18 @@ class MatchState:
         }
 
 
+@dataclass(frozen=True)
+class DartInfo:
+    seat: int
+    set_no: int
+    leg_no: int
+    visit_no: int
+    dart_no: int
+    remaining_before: int
+    points: int
+    is_bust: bool
+
+
 def initial_state(
     rules: Rules = Rules(), players: int = 2, start_order: list[int] | tuple[int, ...] | None = None
 ) -> MatchState:
@@ -338,3 +350,37 @@ def replay(rules: Rules = Rules(), players: int = 2, darts: list[Dart] | tuple[D
     for dart in darts:
         state = throw_dart(state, dart)
     return state
+
+
+def annotate(rules: Rules, players: int, darts: list[Dart] | tuple[Dart, ...],
+             start_order: list[int] | tuple[int, ...] | None = None) -> list[DartInfo]:
+    """Replay darts and attach per-dart state, retroactively zeroing bust visits."""
+    state = initial_state(rules, players, start_order)
+    visit_counts: dict[tuple[int, int, int], int] = {}
+    result: list[DartInfo] = []
+    pending: list[int] = []
+    for dart in darts:
+        if state.finished:
+            raise ValueError("match is finished")
+        seat = state.active_seat
+        key = (state.set_no, state.leg_no, seat)
+        if state.visit_darts == 0:
+            visit_counts[key] = visit_counts.get(key, 0) + 1
+        opened_now = not state.opened[seat] and _is_opening_dart(dart, rules.in_mode)
+        points = dart.points if state.opened[seat] or opened_now else 0
+        info = DartInfo(seat=seat, set_no=state.set_no, leg_no=state.leg_no,
+                        visit_no=visit_counts[key], dart_no=state.visit_darts + 1,
+                        remaining_before=state.scores[seat], points=points, is_bust=False)
+        result.append(info)
+        pending.append(len(result) - 1)
+        before_active = state.active_seat
+        after = throw_dart(state, dart)
+        if after.last_bust:
+            for index in pending:
+                result[index] = replace(result[index], points=0, is_bust=True)
+            pending.clear()
+        elif (after.visit_darts == 0 or after.last_checkout
+              or after.active_seat != before_active or after.finished):
+            pending.clear()
+        state = after
+    return result

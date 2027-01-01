@@ -66,7 +66,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| [T14.1](tasks/T14.1.md) | mecz API — rdzeń | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | [T14.2](tasks/T14.2.md) | mecz API — korekty | Sonnet 5.5 **high** (lepiej 5.6) | A | K5 |
 | [T15.1](tasks/T15.1.md) | UI: start meczu | Sonnet 5.5 medium | A | K6 |
 | [T15.2](tasks/T15.2.md) | UI: ekran gry | Sonnet 5.5 medium | A | K6 |

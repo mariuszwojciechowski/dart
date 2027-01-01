@@ -37,6 +37,10 @@ EVENTS = {
     "component_created": "Nowy element w magazynie",
     "set_created": "Nowy zestaw",
     "slot_changed": "Wymiana elementu w zestawie",
+    "match_started": "Nowy mecz",
+    "match_finished": "Mecz zakończony",
+    "dart_entered": "Wpisana lotka",
+    "dart_retry": "Powtórzona lotka (client_seq)",
 }
 
 

@@ -107,6 +107,88 @@ class SetSlot(Base):
     by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
 
 
+class Match(Base):
+    __tablename__ = "match"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    client_id: Mapped[str] = mapped_column(String, unique=True)
+    rules: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String, index=True, default="in_progress")
+    winner_player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))
+    tournament_id: Mapped[int | None] = mapped_column(Integer)
+    last_client_seq: Mapped[int] = mapped_column(Integer, default=0)
+    created_by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class MatchPlayer(Base):
+    __tablename__ = "match_player"
+
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.id"), primary_key=True)
+    seat: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+
+
+class Leg(Base):
+    __tablename__ = "leg"
+    __table_args__ = (Index("ix_leg_match_set_leg", "match_id", "set_no", "leg_no"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("match.id"), index=True)
+    set_no: Mapped[int] = mapped_column(Integer, default=1)
+    leg_no: Mapped[int] = mapped_column(Integer, default=1)
+    starter_player_id: Mapped[int] = mapped_column(ForeignKey("player.id"))
+    winner_player_id: Mapped[int | None] = mapped_column(ForeignKey("player.id"))
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+
+
+class LegPlayerSet(Base):
+    __tablename__ = "leg_player_set"
+
+    leg_id: Mapped[int] = mapped_column(ForeignKey("leg.id"), primary_key=True)
+    seat: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"))
+    set_id: Mapped[int] = mapped_column(ForeignKey("dart_set.id"))
+
+
+class LegPlace(Base):
+    __tablename__ = "leg_place"
+
+    leg_id: Mapped[int] = mapped_column(ForeignKey("leg.id"), primary_key=True)
+    seat: Mapped[int] = mapped_column(Integer, primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"))
+    place: Mapped[int] = mapped_column(Integer)
+
+
+class Dart(Base):
+    __tablename__ = "dart"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    leg_id: Mapped[int | None] = mapped_column(ForeignKey("leg.id"), index=True)
+    training_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
+    seat: Mapped[int | None] = mapped_column(Integer)
+    set_id: Mapped[int | None] = mapped_column(ForeignKey("dart_set.id"))
+    visit_no: Mapped[int] = mapped_column(Integer)
+    dart_no: Mapped[int] = mapped_column(Integer)
+    seg: Mapped[int] = mapped_column(Integer)
+    ring: Mapped[str] = mapped_column(String)
+    points: Mapped[int] = mapped_column(Integer)
+    x_mm: Mapped[float | None] = mapped_column(Float)
+    y_mm: Mapped[float | None] = mapped_column(Float)
+    target_seg: Mapped[int | None] = mapped_column(Integer)
+    target_ring: Mapped[str | None] = mapped_column(String)
+    target_inferred: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_bust: Mapped[bool] = mapped_column(Boolean, default=False)
+    remaining_before: Mapped[int | None] = mapped_column(Integer)
+    input_mode: Mapped[str] = mapped_column(String, default="keys")
+    client_seq: Mapped[int] = mapped_column(Integer)
+    entered_by_user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
 class UsageDaily(Base):
     """Licznik dzienny: jeden wiersz = (pseudonim, dzień, zdarzenie, licznik).
     Świadomie bez FK do `user` (jak w fit): statystyki przeżywają usunięcie
