@@ -1,5 +1,13 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — T15.3 — wygląd ekranu meczu (16.1.3)
+
+- Ekran meczu od góry: tablica, baner lega, wizyta i trasa, „Ponów", komunikat, szybki rząd, klawiatura, zestawy, „Przerwij mecz"; bez nagłówka „Mecz", „← Mecze" i „⋯".
+- Trasa tylko do końca bieżącej wizyty (`Trasa: [T20] T20 S20`); bez „Zostaje N" i „N lotek do końca"; PUDŁO obok ↶, ostatni rząd 25 i BULL.
+- Jeden zapis pól przez `mgLabel` (S20, D19, T20, 25, BULL, PUDŁO), także w toaście; napisy sekcji formularza wewnątrz pól.
+- Usunięta klawiatura fizyczna (`mv-typed`, `mgParse`, `keydown`); API dalej przyjmuje `input_mode` `kbd`.
+- Testy w `tests/test_match_setup.py` + sprawdzenie ręczne na 375 px; zakres: 32 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-01 — T14.3 — poprawki po review T11.1c–T15.2 (16.1.2)
 
 - Start aplikacji commituje `ensure_default_sets`: gracze sprzed T11.1c dostają zestaw „Domyślny" (trwale, bez duplikatu po kolejnym starcie).

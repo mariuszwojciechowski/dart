@@ -9,3 +9,39 @@ def test_home_has_match_setup_and_match_view(client):
     assert r.status_code == 200
     assert 'id="match-setup"' in r.text
     assert 'id="match-view"' in r.text
+
+
+# --- T15.3: wygląd ekranu meczu (testy z karty, nie zmieniaj) ---------------
+
+def _home(client):
+    register(client)
+    return client.get("/").text
+
+
+def test_match_screen_has_no_back_menu_or_left_line(client):
+    html = _home(client)
+    for forbidden in ('id="mv-back"', 'id="mv-menu-btn"', 'id="mv-left"'):
+        assert forbidden not in html
+
+
+def test_match_screen_order_keys_sets_abandon(client):
+    html = _home(client)
+    assert html.index('id="mv-keys"') < html.index('id="mv-sets"') < html.index('id="mv-abandon"')
+
+
+def test_board_is_first_element_with_id_in_game(client):
+    html = _home(client)
+    game = html.split('id="mv-game"', 1)[1]
+    assert game.lstrip(' >\n').startswith('<div id="mv-board"')
+
+
+def test_match_screen_has_no_old_texts(client):
+    html = _home(client)
+    for text in ("lotek do końca", "Zostaje ", "BULL 50"):
+        assert text not in html
+
+
+def test_match_screen_has_no_physical_keyboard(client):
+    html = _home(client)
+    for text in ("mv-typed", "mgParse", "Klawiatura:"):
+        assert text not in html

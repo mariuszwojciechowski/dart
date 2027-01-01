@@ -54,7 +54,8 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .player-error { flex-basis: 100%; color: var(--red-text); min-height: 1em; }
 .player-profile .avatar { width: 64px; height: 64px; font-size: 24px; margin: 8px 0; }
 .ms fieldset { border: none; background: var(--black-2); border-radius: 10px; padding: 14px; margin: 10px 0; min-width: 0; }
-.ms legend { padding: 0; margin-bottom: 10px; font-weight: 700; }
+.ms legend { float: left; width: 100%; padding: 0; margin: 0 0 10px; font-weight: 700; }
+.ms legend + * { clear: both; }
 .ms [hidden] { display: none !important; }
 .ms-chips, .ms-seg, .ms-inline { display: flex; flex-wrap: wrap; gap: 8px; }
 .ms-inline { margin-top: 8px; align-items: center; }
@@ -92,8 +93,6 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .ms-resume-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #3a3533; }
 .ms-resume-item:first-of-type { border-top: none; }
 .ms-resume-item span { flex: 1; overflow-wrap: anywhere; }
-.mv-bar { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.mv-menu { margin-bottom: 8px; }
 .mv-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; }
 .mv-player { background: var(--black-2); border: 1px solid #554f4b; border-radius: 10px; padding: 8px 6px; text-align: center; }
 .mv-player.active { background: var(--red); border-color: var(--red); }
@@ -105,14 +104,16 @@ h2 { font-size: 20px; margin: 8px 0 12px; }
 .mv-banner.leg { background: var(--green); }
 .mv-info { background: var(--black-2); border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .mv-retry { background: var(--red); border-radius: 10px; padding: 8px 10px; margin: 8px 0; display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.mv-sets { font-size: 14px; }
+.mv-sets { font-size: 14px; margin-top: 10px; }
 .mv-sets .ms-row { margin: 4px 0; }
 .mv-sets .ms-row button { width: auto; padding: 0 12px; white-space: nowrap; }
 #match-view [hidden], #match-resume[hidden] { display: none !important; }
-.mv-typed { width: 100%; font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b; border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
 .mv-keys { display: grid; gap: 6px; margin: 6px 0; }
 .mv-keys.n5 { grid-template-columns: repeat(5, 1fr); }
-.mv-keys.n3 { grid-template-columns: repeat(3, 1fr); }
+.mv-keys.n2 { grid-template-columns: repeat(2, 1fr); }
+.mv-keys.n4 { grid-template-columns: repeat(4, 1fr); }
+#mecz-title[hidden] { display: none; }
+.mv-abandon { width: 100%; margin-top: 14px; }
 .mv-key { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px; border-radius: 8px; border: 1px solid #554f4b; cursor: pointer; }
 .mv-key:disabled { opacity: .35; cursor: default; }
 .mv-key.k-black { background: var(--black-2); color: var(--cream); }
@@ -158,7 +159,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
 
 <main>
   <section id="tab-mecz" data-tab="mecz">
-    <h2>Mecz</h2>
+    <h2 id="mecz-title">Mecz</h2>
     <section id="match-resume" class="ms-resume" aria-labelledby="match-resume-title" hidden>
       <h3 id="match-resume-title">Trwające mecze</h3>
       <div id="match-resume-list"></div>
@@ -241,28 +242,20 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
     </form>
     <div id="match-view" hidden>
       <div id="mv-game">
-        <div class="mv-bar">
-          <button type="button" class="ms-btn" id="mv-back">← Mecze</button>
-          <button type="button" class="ms-btn" id="mv-menu-btn" aria-expanded="false" aria-controls="mv-menu" aria-label="Menu meczu">⋯</button>
-        </div>
-        <div id="mv-menu" class="mv-menu" hidden>
-          <button type="button" class="ms-btn" id="mv-abandon">Przerwij mecz</button>
-        </div>
         <div id="mv-board" class="mv-board"></div>
         <div id="mv-banner" class="mv-banner" role="status" hidden></div>
         <div class="mv-info">
           <div id="mv-visit"></div>
-          <div id="mv-left"></div>
           <div id="mv-route"></div>
         </div>
         <div id="mv-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="mv-retry-btn" class="ms-btn">Ponów</button></div>
-        <div id="mv-sets" class="mv-sets"></div>
         <div id="mv-msg" class="player-error" role="status"></div>
-        <input id="mv-typed" class="mv-typed" readonly aria-label="Wpis z klawiatury fizycznej" placeholder="Klawiatura: t20 ⏎, d16 ⏎, 25, 50, 0">
         <div id="mv-quick" class="mv-keys n5" aria-label="Szybki rząd"></div>
-        <div id="mv-mods" class="mv-keys n3"></div>
+        <div id="mv-mods" class="mv-keys n4"></div>
         <div id="mv-keys" class="mv-keys n5"></div>
-        <div id="mv-special" class="mv-keys n3"></div>
+        <div id="mv-special" class="mv-keys n2"></div>
+        <div id="mv-sets" class="mv-sets"></div>
+        <button type="button" class="ms-btn mv-abandon" id="mv-abandon">Przerwij mecz</button>
       </div>
       <div id="mv-summary" hidden></div>
       <div id="mv-toast" class="mv-toast" role="status" hidden></div>
@@ -591,12 +584,12 @@ ms.form.onsubmit = async event => {
 const byId = id => document.getElementById(id);
 const BLACK_SEGS = new Set([20, 18, 13, 10, 2, 3, 7, 8, 14, 12]);   // czarne pola tarczy (§2)
 const mg = {id: null, active: false, data: null, pending: null, busy: false, mod: null,
-            typed: "", lock: null, toastTimer: null, pickSeat: null, summaryFor: null};
+            lock: null, toastTimer: null, pickSeat: null, summaryFor: null};
 const mgPts = (seg, ring) => ring === "MISS" ? 0 : seg * ({S: 1, D: 2, T: 3})[ring];
-function mgLabel(seg, ring) {
-  if (ring === "MISS") return "0";
-  if (seg === 25) return ring === "D" ? "50" : "25";
-  return ring === "S" ? String(seg) : ring + seg;
+function mgLabel(seg, ring) {             // jeden zapis pól: S20, D19, T20, 25, BULL, PUDŁO
+  if (ring === "MISS") return "PUDŁO";
+  if (seg === 25) return ring === "D" ? "BULL" : "25";
+  return ring + seg;
 }
 function mgKeyClass(seg, ring) {            // kolory prawdziwej tarczy
   if (seg === 25) return ring === "D" ? "k-red" : "k-green";
@@ -604,14 +597,10 @@ function mgKeyClass(seg, ring) {            // kolory prawdziwej tarczy
   if (ring === "S") return black ? "k-black" : "k-cream";
   return black ? "k-red" : "k-green";       // pierścienie: czerwony na czarnych, zielony na kremowych
 }
-function mgPlural(n, one, few, many) {
-  const last = n % 10, teen = n % 100;
-  return n === 1 ? one : (last >= 2 && last <= 4 && (teen < 12 || teen > 14)) ? few : many;
-}
 function mgMsg(text) { byId("mv-msg").textContent = text || ""; }
 function mgReset() {
-  Object.assign(mg, {data: null, pending: null, busy: false, mod: null, typed: "", pickSeat: null, summaryFor: null});
-  byId("mv-typed").value = ""; byId("mv-retry").hidden = true; mgHideToast(); mgMsg("");
+  Object.assign(mg, {data: null, pending: null, busy: false, mod: null, pickSeat: null, summaryFor: null});
+  byId("mv-retry").hidden = true; mgHideToast(); mgMsg("");
 }
 function mgHideToast() { clearTimeout(mg.toastTimer); byId("mv-toast").hidden = true; }
 function mgToast(text, onUndo) {
@@ -632,7 +621,7 @@ async function mgWake() {
 }
 function mgSleep() { if (mg.lock) { mg.lock.release().catch(() => {}); mg.lock = null; } }
 document.addEventListener("visibilitychange", () => { if (mg.active && document.visibilityState === "visible") mgWake(); });
-function mgLeave() { mg.active = false; mgSleep(); mgHideToast(); byId("mv-menu").hidden = true; }
+function mgLeave() { mg.active = false; mgSleep(); mgHideToast(); }
 
 async function mgOpen(id) {
   if (mg.id !== id) { mgReset(); mg.id = id; }
@@ -700,8 +689,8 @@ function mgAfterDart(cmd, before, data) {
   if (st1.last_bust) text = `${nick} — BUST`;
   else {
     const tail = st0.visit_darts ? before.leg_darts.slice(-st0.visit_darts) : [];
-    const points = [...tail.map(d => mgPts(d.seg, d.ring)), mgPts(cmd.body.seg, cmd.body.ring)];
-    text = `${nick} ${points.join(" · ")} = ${points.reduce((a, b) => a + b, 0)}`;
+    const darts = [...tail, cmd.body];
+    text = `${nick} ${darts.map(x => mgLabel(x.seg, x.ring)).join(" · ")} = ${darts.reduce((a, x) => a + mgPts(x.seg, x.ring), 0)}`;
   }
   mgToast(text, () => mgUndo(legEnded));       // po lotce kończącej leg — od razu z unlock
 }
@@ -745,16 +734,11 @@ function mgRenderInfo() {
   const parts = thrown.map(x => mgLabel(x.seg, x.ring));
   while (parts.length < 3) parts.push("_");
   byId("mv-visit").textContent = `Wizyta: ${parts.join(" · ")} = ${thrown.reduce((a, x) => a + mgPts(x.seg, x.ring), 0)}`;
-  byId("mv-left").textContent = `Zostaje ${st.scores[st.active_seat]}`;
-  const r = d.route;
-  if (!r) byId("mv-route").textContent = "Trasa: brak trasy";
-  else {
-    const visits = r.visits.map((v, i) => v.darts.map((x, j) => {
-      const label = mgLabel(x.seg, x.ring);
-      return i === 0 && j === 0 ? `[${label}]` : label;
-    }).join(" ") + ` → ${v.after}`).join(" · ");
-    byId("mv-route").textContent = `Trasa: ${visits} · ${r.darts_left} ${mgPlural(r.darts_left, "lotka", "lotki", "lotek")} do końca`;
-  }
+  // Trasa tylko do końca bieżącej wizyty: pierwsza wizyta z route.visits.
+  const visit = d.route && d.route.visits.length ? d.route.visits[0] : null;
+  byId("mv-route").textContent = visit && visit.darts.length
+    ? "Trasa: " + visit.darts.map((x, j) => j === 0 ? `[${mgLabel(x.seg, x.ring)}]` : mgLabel(x.seg, x.ring)).join(" ")
+    : "Trasa: brak trasy";
 }
 function mgRenderSets() {
   const box = byId("mv-sets"), d = mg.data;
@@ -801,14 +785,14 @@ function mgRenderKeys() {
   const mod = (label, value, cls) => key(label, cls, () => { mg.mod = mg.mod === value ? null : value; mgRenderKeys(); },
     {disabled: off, pressed: mg.mod === value, next: !mg.mod && !!route && route.ring === value});
   byId("mv-mods").replaceChildren(mod("DOUBLE", "D", "k-black"), mod("TRIPLE", "T", "k-black"),
+    key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}),
     key("↶", "k-black", () => mgUndo(false), {disabled: mg.busy || !!mg.pending}));
   const numbers = [];
   for (let n = 1; n <= 20; n++) numbers.push(direct(n, ring, {next: !!route && route.seg === n}));
   byId("mv-keys").replaceChildren(...numbers);
   byId("mv-special").replaceChildren(
-    direct(25, ring === "T" ? "S" : ring, {disabled: off || ring === "T", next: isRoute(25, "S") && ring === "S"}),
-    key("BULL 50", "k-red", () => mgThrow(25, "D"), {disabled: off, next: isRoute(25, "D")}),
-    key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}));
+    direct(25, "S", {next: isRoute(25, "S")}),
+    direct(25, "D", {next: isRoute(25, "D")}));
 }
 
 async function mgRenderSummary() {
@@ -841,48 +825,17 @@ async function mgRenderSummary() {
   box.replaceChildren(msEl("h3", {textContent: d.status === "finished" ? "Koniec meczu" : "Mecz przerwany"}), table, ...buttons);
 }
 
-// Menu i przerwanie meczu
-byId("mv-back").onclick = () => { location.hash = "#mecz"; };
-byId("mv-menu-btn").onclick = () => {
-  const menu = byId("mv-menu"); menu.hidden = !menu.hidden;
-  byId("mv-menu-btn").setAttribute("aria-expanded", String(!menu.hidden));
-};
+// Przerwanie meczu (przycisk na dole karty gry)
 byId("mv-abandon").onclick = () => {
   if (!confirm("Przerwać mecz? Lotki zostaną w statystykach, wynik nie.")) return;
-  byId("mv-menu").hidden = true;
   mgSend({kind: "abandon", method: "POST", url: `/api/matches/${mg.id}/abandon`, body: {}});
 };
-
-// Klawiatura fizyczna: [s|d|t]+1–20, 25, d25, 50 (= D25), 0 (pudło); Enter zatwierdza.
-function mgParse(text) {
-  if (text === "50") return [25, "D"];
-  if (text === "0") return [0, "MISS"];
-  const m = /^([sdt])?(\d{1,2})$/.exec(text);
-  if (!m) return null;
-  const seg = Number(m[2]), ring = (m[1] || "s").toUpperCase();
-  if (seg === 25) return ring === "T" ? null : [25, ring];
-  return seg >= 1 && seg <= 20 ? [seg, ring] : null;
-}
-document.addEventListener("keydown", event => {
-  if (!mg.active || byId("mv-game").hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName) && event.target.id !== "mv-typed") return;
-  const typed = byId("mv-typed");
-  if (event.key === "Enter") {
-    if (!mg.typed) return;
-    event.preventDefault();
-    const dart = mgParse(mg.typed), raw = mg.typed;
-    mg.typed = ""; typed.value = "";
-    if (!dart) { mgMsg(`Niepoprawny wpis „${raw}". Użyj np. t20, d16, 25, 50, 0.`); return; }
-    mgMsg(""); mgThrow(dart[0], dart[1], "kbd");
-  } else if (event.key === "Backspace") { mg.typed = mg.typed.slice(0, -1); typed.value = mg.typed; }
-  else if (event.key === "Escape") { mg.typed = ""; typed.value = ""; mgMsg(""); }
-  else if (/^[a-zA-Z0-9]$/.test(event.key) && mg.typed.length < 3) { mg.typed += event.key.toLowerCase(); typed.value = mg.typed; }
-});
 
 function showMatchTab(sub) {
   const id = /^\d+$/.test(sub || "") ? Number(sub) : null;
   ms.form.hidden = id !== null;
   byId("match-view").hidden = id === null;
+  byId("mecz-title").hidden = id !== null;
   if (id !== null) { byId("match-resume").hidden = true; mgOpen(id); }
   else { mgLeave(); msLoad(); }
 }

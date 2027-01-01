@@ -61,7 +61,7 @@ drogi do meczu — można je wpleść wcześniej. Twarde zależności: PLAN.md
 ## Karty (pozostałe karty nie są jeszcze napisane)
 
 Gotowe (decyzje właściciela wpisane 2027-01-01): tor A —
-[T15.3](tasks/T15.3.md), [T14.4](tasks/T14.4.md),
+[T14.4](tasks/T14.4.md),
 [T15b.2a](tasks/T15b.2a.md), [T17.3](tasks/T17.3.md), [T18](tasks/T18.md),
 [T13b](tasks/T13b.md), [T13c](tasks/T13c.md); tor B —
 [T16.1](tasks/T16.1.md).
@@ -72,7 +72,6 @@ w której powstaje karta (niżej).
 
 | Karta | Zakres | Implementuje | Tor | Partia |
 |---|---|---|---|---|
-| T15.3 | wygląd ekranu meczu (tablica na górze, trasa do końca wizyty, PUDŁO obok ↶, zestawy na dole) | Sonnet 5.5 medium | A | uwagi właściciela |
 | T14.4 | szybszy zapis lotki: jedno przeliczenie meczu, pole `darts` | Sonnet 5.5 **high** | A | uwagi właściciela |
 | T15b.2a | wpis lotki bez czekania: licznik JS na ekranie, kolejka w pamięci | Sonnet 5.5 **high** | A | uwagi właściciela |
 | T17.3 | treningi — API | Sonnet 5.5 medium | A | K11 |
