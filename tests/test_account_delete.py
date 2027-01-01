@@ -145,3 +145,13 @@ def test_11_counter(client):
     db = client.session_factory()
     assert db.scalar(select(UsageDaily.count).where(UsageDaily.event == "account_deleted")) == 1
     db.close()
+
+
+def test_t09_6_delete_clears_shell_cache_once(client):
+    """T09.6: usunięcie konta czyści cache powłoki (jedna funkcja, wspólna z „Wyloguj")."""
+    register(client)
+    page = client.get("/").text
+    assert page.count('caches.delete("dart-shell")') == 1
+    body = page.split("function deleteAccountSection", 1)[1].split("\nfunction ", 1)[0]
+    assert "clearShellCache()" in body
+    assert body.index("clearShellCache()") < body.index("location = result.redirect")

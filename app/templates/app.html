@@ -856,6 +856,7 @@ function deleteAccountSection(player) {
   confirmBtn.onclick = async () => {
     try {
       const result = await api("/api/account/delete", {method: "POST", body: JSON.stringify({confirm_nick: input.value})});
+      await clearShellCache();
       location = result.redirect;
     } catch (e) { error.textContent = e.message; }
   };
@@ -1980,10 +1981,13 @@ window.addEventListener("hashchange", () => {
 showTab();
 refreshHeaderAvatar();
 
-// Wylogowanie czyści kopię powłoki (nick zalogowanego), kolejka w IndexedDB zostaje (T17.5).
+// Wylogowanie i usunięcie konta czyszczą kopię powłoki (nick zalogowanego), kolejka w IndexedDB zostaje (T17.5, T09.6).
+async function clearShellCache() {
+  try { if (window.caches) await caches.delete("dart-shell"); } catch (_) {}
+}
 document.querySelector('form[action="/logout"]').addEventListener("submit", async event => {
   event.preventDefault();
-  try { if (window.caches) await caches.delete("dart-shell"); } catch (_) {}
+  await clearShellCache();
   event.target.submit();
 });
 

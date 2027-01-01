@@ -1,5 +1,10 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T09.6 — usunięcie konta czyści cache powłoki (19.11.1)
+
+- `clearShellCache()` (`caches.delete("dart-shell")`, błąd ignorowany) wydzielone z obsługi „Wyloguj" i wywoływane też po udanym `POST /api/account/delete`, przed przejściem na `result.redirect` — następna osoba na telefonie bez sieci nie zobaczy powłoki z nickiem usuniętego konta. Kolejka w IndexedDB zostaje.
+- Test w `tests/test_account_delete.py` (`caches.delete("dart-shell")` raz w HTML; wywołanie przed `location = result.redirect`); zakres z `test_pwa`, `test_home` — 38 passed. Bez ręcznego sprawdzenia w przeglądarce (karta go nie wymaga); pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T16b — ELO: ranking, profil z wykresem, zmiana w podsumowaniu, unieważnianie meczu (19.11.0)
 
 - `services/elo_db.py`: `match_records` (mecze `finished`; legi i sety z wierszy `Leg`, bez odtwarzania lotek), `elo_table`, `ranking`, `player_elo`, `deltas_of_match`, `void_match`; liczby liczy wyłącznie `elo.replay` (silnik T16b.1 bez zmian). API `routers/elo_api.py`: `GET /api/elo?accounts_only=1`, `GET /api/players/{id}/elo`, `POST /api/admin/matches/{id}/void` (`finished` → `abandoned`, 409 `not_finished`, `PlayerLog` `match_voided` każdemu graczowi).
