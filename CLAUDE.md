@@ -67,10 +67,10 @@ Porównaj ją ze sobą:
   jest zielony lokalnie**. Przed pushem `git pull --rebase` — tor silników
   też pushuje na `main`. Od T02 push = wdrożenie na produkcję (CI: testy →
   deploy; czerwony pytest w CI blokuje deploy). Nie ma stagingu.
-- **Tor silników — gałąź `silniki`** (decyzja właściciela G8,
+- **Tor silników — gałąź `engines`** (decyzja właściciela G8,
   2027-01-01). Karty z torem B w [TODO.md](TODO.md) (T12, T13, T15b.1,
-  T17.1, T17.2, T16.1) robi się na gałęzi `silniki` w osobnym worktree
-  `/Users/admin/git/dart-silniki`, równolegle z kartami na `main`:
+  T17.1, T17.2, T16.1) robi się na gałęzi `engines` w osobnym worktree
+  `/Users/admin/git/dart-engines`, równolegle z kartami na `main`:
   - karta toru B zmienia tylko swoje pliki (`app/games/`, `app/services/`,
     `static/x01-offline.js`, `tests/`, workflow tylko w T15b.1) — **nigdy**
     `main.py`, `app.html`, `models.py`, `db.py` ani `usage.EVENTS`. Karta
@@ -83,10 +83,10 @@ Porównaj ją ze sobą:
   - zrobiona karta idzie na `main` tak: `git fetch && git rebase
     origin/main` → `VERSION` policzony od nowa względem `main` (oba tory go
     podbijają) → w DONE.md oba wpisy, nowszy na górze → pełny `pytest`
-    zielony → `git push origin silniki:main` (tylko fast-forward; odrzucony
+    zielony → `git push origin engines:main` (tylko fast-forward; odrzucony
     → rebase i od nowa). To push na `main`, czyli deploy — te same warunki
     co wyżej;
-  - na gałęzi `silniki` pracuje jedna sesja naraz.
+  - na gałęzi `engines` pracuje jedna sesja naraz.
 - **Każda zmiana w kodzie podnosi `VERSION`** wg `VERSIONING.md` — część
   „zrobione", nie osobny krok.
 - Zrobiona karta: usuń jej wiersz z [TODO.md](TODO.md) i plik
@@ -131,4 +131,4 @@ Krok „Statystyki" w każdej karcie: nowe zdarzenia do usage.EVENTS i usage.bum
 
 ## Stan bieżący
 
-Fazy 0a i 0b zakończone (2027-01-01, 5.2.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07), `/usage` (T08) i poprawkami kont po review (T08c). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Prace idą dwoma torami (G8): A na `main` — T09.1, potem T11.1; B na gałęzi `silniki` — T12, T13. Pierwsze do napisania są karty T12 (partia K1) i T13 (K2); tory, etapy i partie w [TODO.md](TODO.md).
+Fazy 0a i 0b zakończone (2027-01-01, 5.2.0): `dart.krasnal.cc` na produkcji z deployem z CI jak w fit, utwardzeniem (T04), notą `/prywatnosc` (T05), kontami z hasłem i Google (T06, T06b), powłoką aplikacji z PWA (T07), `/usage` (T08) i poprawkami kont po review (T08c). Karty od T09 są podzielone (T09.1–T09.4, T11.1… — PLAN.md §14, decyzje G6 i G7); kolejność i partie pisania kart w [TODO.md](TODO.md). Prace idą dwoma torami (G8): A na `main` — T09.1, potem T11.1; B na gałęzi `engines` — T12, T13. Pierwsze do napisania są karty T12 (partia K1) i T13 (K2); tory, etapy i partie w [TODO.md](TODO.md).

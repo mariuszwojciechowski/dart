@@ -19,7 +19,7 @@ Poprawki po review T04–T08 zakończone; szczegóły T08c są w [DONE.md](DONE.
 
 - **Tor A — `main`**: karty, które zmieniają aplikację (`main.py`,
   `app.html`, `models.py`, `db.py`, `usage.EVENTS`). Po kolei.
-- **Tor B — gałąź `silniki`** w worktree `/Users/admin/git/dart-silniki`:
+- **Tor B — gałąź `engines`** w worktree `/Users/admin/git/dart-engines`:
   czyste silniki i licznik JS. Po kolei, ale równolegle z torem A. Zasady
   (własne `.venv`, rebase, `VERSION`, push na `main`) — CLAUDE.md, „Tor
   silników".
@@ -28,9 +28,13 @@ Karty piszemy na `main`; tor B bierze je przez `git rebase origin/main`.
 
 ### Tor B — przygotowanie (raz)
 
+Zrobione 2027-01-01 — worktree `/Users/admin/git/dart-engines` na gałęzi
+`engines` istnieje. Na start karty tylko `git fetch && git rebase origin/main`
+(CLAUDE.md). Od zera, gdyby worktree zniknął:
+
 ```bash
-git -C /Users/admin/git/dart worktree add /Users/admin/git/dart-silniki -b silniki origin/main
-cd /Users/admin/git/dart-silniki
+git -C /Users/admin/git/dart worktree add /Users/admin/git/dart-engines -b engines origin/main
+cd /Users/admin/git/dart-engines
 python3.12 -m venv .venv
 .venv/bin/pip install --only-binary bcrypt -e . pytest httpx
 .venv/bin/python -m pytest -q
@@ -38,7 +42,7 @@ python3.12 -m venv .venv
 
 ### Etapy
 
-| Etap | Tor A — `main` | Tor B — `silniki` |
+| Etap | Tor A — `main` | Tor B — `engines` |
 |---|---|---|
 | 1 | T09.1 ✓ → T11.1 ✓ → T11.1b → T12b ✓ | T12 ✓ → T13 ✓ |
 | | **czeka:** T14.1 rusza po T11.1b i T12b | |
