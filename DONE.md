@@ -1,14 +1,14 @@
 # DONE — zrobione karty
 
+## 2027-01-01 — Instalacja PWA przed logowaniem (5.0.1)
+
+- Dodano manifest, metadane aplikacji mobilnej i service worker do stron logowania.
+
 ## 2027-01-01 — T08 — statystyki użycia (5.0.0)
 
 - Dzienne zdarzenia pseudonimizowane HMAC, retencja 180 dni.
 - Panel /usage tylko dla administratora; API rejestracji zakładek.
 - Lokalnych testów nie wykonano.
-
-## 2027-01-01 — Instalacja PWA przed logowaniem (5.0.1)
-
-- Dodano manifest, metadane aplikacji mobilnej i service worker do stron logowania.
 
 ## 2027-01-01 — T07 — powłoka aplikacji i PWA (4.0.0)
 
