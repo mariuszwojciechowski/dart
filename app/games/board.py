@@ -11,6 +11,7 @@ BULL_R = 6.35
 OUTER_BULL_R = 15.9
 TRIPLE = (99.0, 107.0)
 DOUBLE = (162.0, 170.0)
+SINGLE_CENTRE = (OUTER_BULL_R + TRIPLE[0]) / 2   # środek wewnętrznego singla (57,45 mm)
 TRIPLE_CENTRE = 103.0
 DOUBLE_CENTRE = 166.0
 
@@ -37,8 +38,8 @@ def field_centre(seg: int, ring: str) -> tuple[float, float] | None:
         return None
     if seg == 25:
         return (0.0, 0.0) if ring in ("S", "D") else None
-    if ring not in ("T", "D") or seg not in ORDER:
-        return None  # środek pola single — czeka na decyzję właściciela (Q1)
-    r = TRIPLE_CENTRE if ring == "T" else DOUBLE_CENTRE
+    if ring not in ("S", "T", "D") or seg not in ORDER:
+        return None
+    r = {"S": SINGLE_CENTRE, "T": TRIPLE_CENTRE, "D": DOUBLE_CENTRE}[ring]
     angle = radians(ORDER.index(seg) * 18)
     return (round(r * sin(angle), 3) + 0.0, round(r * cos(angle), 3) + 0.0)

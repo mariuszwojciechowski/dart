@@ -68,3 +68,9 @@ def test_7_wrong_number_of_sets(set_ids):
     matches, legs, darts = m1()
     with pytest.raises(ValueError):
         compare_sets(A, set_ids, matches, legs, darts, [])
+
+
+def test_single_target_uses_the_single_field_centre():
+    x, y = field_centre(20, "S")
+    g = group([bd(x, y, 20, "S")])
+    assert g["darts"] == 1 and g["offset"] == [0.0, 0.0]

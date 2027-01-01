@@ -1,5 +1,11 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T20.2 — środek pola single (19.17.2)
+
+- `board.field_centre(seg, "S")` zwraca środek wewnętrznego singla: promień `(OUTER_BULL_R + TRIPLE[0]) / 2` = 57,45 mm na osi pola; `(25, "S")` bez zmian.
+- `board_stats.group` bierze lotki z celem single przez `field_centre` (bez zmian w kodzie); `field_at` i `board.js` bez zmian.
+- Testy: zdjęty `skip` z C6, `S` w teście „w obie strony", nowy test w `tests/test_board_stats.py`; zakres: 93 passed.
+
 ## 2027-01-02 — T16.2b — Statystyki bez spóźnionych odpowiedzi (19.17.1)
 
 - `app.html`: liczniki żądań `st.seq` (`stRender`, `stSetView`), `stt.seq` (`sttRender`), `fm.seq` (`fmLoad`); po każdym `await` (także w `catch`) numer różny od licznika → `return` bez zmian na ekranie. Dawne sprawdzenie gracza zastąpił licznik.

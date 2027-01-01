@@ -63,14 +63,13 @@ Tor A po T18.1 czeka na T16.2a, jeśli tor B jeszcze jej nie wypchnął.
 ## Karty
 
 Gotowe w `tasks/` (2027-01-01): tor A —
-brak; tor B — T20.2.
+brak; tor B — brak.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T20.2 | środek pola single (decyzja T20.1 Q1) | Haiku 5.5 low | B |
 | T21 | heatmapy, porównanie zestawów — UI | nienapisana | A |
 | T22 | turniej (po MVP) | później | A |
 | — | wykresy w czasie w statystykach (po MVP) | karta do napisania | A |
