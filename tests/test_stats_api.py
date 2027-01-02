@@ -1,6 +1,7 @@
 """T16.2 — trasy statystyk meczowych i zakładka Statystyki. Liczby sprawdza T16.2a (`test_match_stats`),
 tu: trasy, filtry, uprawnienia, zdarzenie i HTML. Dane: mecz M1 jak w `test_match_stats`."""
 import json
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import select
@@ -111,3 +112,43 @@ def test_stats_functions_drop_late_responses():
         end = min(end, html.index("\nfunction ", start + 1), html.index("\nconst ", start + 1))
         body = html[start:end]
         assert ".seq" in body and "seq !== " in body, name
+
+
+# --- T16.2c: lotki na lega tylko przy jednym wariancie startu -------------------------
+
+def _match_at(world, start_score):
+    body = {"client_id": str(uuid4()), "rules": {"start_score": start_score, "legs_best_of": 1},
+            "players": [{"player_id": world.a, "set_id": world.set_a1},
+                        {"player_id": world.b, "set_id": world.set_b}]}
+    r = world.client.post("/api/matches", json=body)
+    assert r.status_code == 201, r.text
+
+
+def test_t16_2c_1_start_scores_count_all_matches_by_start(world):
+    _match_at(world, 501)
+    _match_at(world, 501)
+    starts = world.client.get(f"/api/stats/players/{world.a}").json()["start_scores"]
+    assert starts == [{"start_score": 501, "matches": 2}, {"start_score": 101, "matches": 1}]
+
+
+def test_t16_2c_2_start_scores_ignore_filters(world):
+    _match_at(world, 501)
+    body = world.client.get(f"/api/stats/players/{world.a}?start_score=101").json()
+    assert body["start_scores"] == [{"start_score": 101, "matches": 1},
+                                    {"start_score": 501, "matches": 1}]
+    assert body["stats"]["matches"] == 1
+
+
+def test_t16_2c_3_equal_counts_sorted_by_start_score(client):
+    fresh = World(client)
+    _match_at(fresh, 701)
+    _match_at(fresh, 301)
+    starts = client.get(f"/api/stats/players/{fresh.a}").json()["start_scores"]
+    assert [s["start_score"] for s in starts] == [301, 701]
+
+
+def test_t16_2c_4_html_offers_chosen_variant_not_fixed_list(world):
+    html = world.client.get("/").text
+    assert "wybierz wariant" in html
+    select = html.split('id="st-start"', 1)[1].split("</select>", 1)[0]
+    assert '<option value="301">' not in select and '<option value="501">' not in select

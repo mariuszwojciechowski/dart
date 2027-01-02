@@ -125,10 +125,22 @@ def _records(player_id: int, match_recs, legs, darts, by_id) -> dict:
             for key, v in best.items()}
 
 
+def start_scores(db: Session, player_id: int) -> list[dict]:
+    """Starty z wszystkich meczów gracza (bez filtrów): więcej meczów pierwsze, przy remisie niższy start."""
+    counts: dict[int, int] = {}
+    for (rules,) in db.execute(select(Match.rules).join(MatchPlayer, MatchPlayer.match_id == Match.id)
+                               .where(MatchPlayer.player_id == player_id)):
+        start = json.loads(rules)["start_score"]
+        counts[start] = counts.get(start, 0) + 1
+    ordered = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    return [{"start_score": start, "matches": n} for start, n in ordered]
+
+
 def player_report(db: Session, player_id: int, filters: Filters) -> dict:
     match_recs, legs, darts, by_id = _load(db, player_id, filters)
     return {"stats": engine.player_stats(player_id, match_recs, legs, darts),
-            "records": _records(player_id, match_recs, legs, darts, by_id)}
+            "records": _records(player_id, match_recs, legs, darts, by_id),
+            "start_scores": start_scores(db, player_id)}
 
 
 def set_report(db: Session, player_id: int, set_id: int, filters: Filters) -> dict:

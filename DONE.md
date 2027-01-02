@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T16.2c — lotki na lega tylko przy jednym wariancie startu (19.18.2)
+
+- `match_stats.start_scores` i pole `start_scores` w `player_report`: starty ze wszystkich meczów gracza (bez filtrów), więcej meczów pierwsze, przy remisie niższy start.
+- Filtr „Wariant” zbudowany z tych startów (`501 (7)`), domyślnie 501 albo pierwszy z listy; wybór zostaje przy zmianie gracza, gdy nowy gracz ma ten start.
+- Przy „każdy” zamiast liczb: „wybierz wariant” w „Lotki na lega” (gracz i zestaw), rekord „Najkrótszy leg (lotek)”, wiersz „Lotki na lega” w porównaniu zestawów i w treningu X01 solo („wszystkie razem”).
+- Testy: `tests/test_stats_api.py` (4 nowe); cały plik: 16 passed. Pełnej suity nie uruchamiano (puszcza właściciel).
+
 ## 2027-01-02 — T21.2 — heatmapa nie blokuje przewijania (19.18.1)
 
 - `app.html`: `bdHeat` owija tarczę w `div.st-heat` zamiast `div.dartboard` (ta klasa ma `touch-action: none`); reguły `.st-heat` (szerokość 100%, `max-width: 420px`, wyśrodkowana) bez `touch-action` i `user-select`. `.dartboard` i tarcza do wpisu lotek bez zmian.

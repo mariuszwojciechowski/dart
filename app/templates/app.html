@@ -469,7 +469,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
     <form id="st-filters" class="player-form">
       <label>Gracz <select id="st-player"></select></label>
       <label>Okres <select id="st-days"><option value="">cała historia</option><option value="7">7 dni</option><option value="30">30 dni</option><option value="90">90 dni</option><option value="365">rok</option></select></label>
-      <label>Wariant <select id="st-start"><option value="">każdy</option><option value="301">301</option><option value="501">501</option><option value="701">701</option></select></label>
+      <label>Wariant <select id="st-start"><option value="">każdy</option></select></label>
       <label>Wyjście <select id="st-out"><option value="">każde</option><option value="double">double</option><option value="straight">dowolne</option><option value="master">master</option></select></label>
       <label>Przeciwnik <select id="st-opp"><option value="">każdy</option></select></label>
       <label>Liczba graczy <select id="st-count"><option value="">dowolna</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
@@ -1091,13 +1091,16 @@ const stNick = id => (st.players.find(p => p.id === id) || {nick: `#${id}`}).nic
 function stTop(map, n, fmt) {            // najczęstsze pozycje słownika {klucz: liczba}
   return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => fmt(k, v)).join(" · ") || "—";
 }
+const stAnyStart = () => byId("st-start").value === "";   // „każdy": lotki na lega bez wyboru wariantu
+const STT_PICK = "wybierz wariant";
 function stMatchCards(s) {
   const cards = [
     stCard("Średnia 3 lotek", stFmt(s.avg3), `lotki: ${s.darts} · mecze: ${s.matches} · legi: ${s.legs}`),
     stCard("Pierwsze 9", stFmt(s.first9)),
     stCard("Śr. w wygranych / przegranych legach", `${stFmt(s.avg3_won)} / ${stFmt(s.avg3_lost)}`),
     stCard("Checkout", stFmt(s.checkout_pct, "%"), `na wizytę: ${stFmt(s.checkout_visit_pct, "%")}`),
-    stCard("Lotki na lega", `najlepszy ${stFmt(s.best_leg)}`, `średnio ${stFmt(s.avg_leg_darts)} · ` +
+    stAnyStart() ? stCard("Lotki na lega", STT_PICK, "wybierz start w filtrze Wariant")
+      : stCard("Lotki na lega", `najlepszy ${stFmt(s.best_leg)}`, `średnio ${stFmt(s.avg_leg_darts)} · ` +
       Object.entries(s.legs_within).map(([n, c]) => `≤${n}: ${c}`).join(" · ")),
     stCard("Wizyty", `najwyższa ${stFmt(s.best_visit)}`, `bust: ${s.busts}`),
     stCard("Przedziały wizyt", Object.entries(s.visit_bands).sort((a, b) => b[0] - a[0])
@@ -1121,7 +1124,8 @@ function stSetCards(s) {
     stCard("Średnia 3 lotek", stFmt(s.avg3), `z ${s.darts} lotek`),
     stCard("Pierwsze 9", stFmt(s.first9), `z ${s.darts} lotek`),
     stCard("Checkout", stFmt(s.checkout_pct, "%"), `z ${s.darts} lotek`),
-    stCard("Lotki na lega", `najlepszy ${stFmt(s.best_leg)}`, `średnio ${stFmt(s.avg_leg_darts)} · legi: ${s.legs}`),
+    stAnyStart() ? stCard("Lotki na lega", STT_PICK, "wybierz start w filtrze Wariant")
+      : stCard("Lotki na lega", `najlepszy ${stFmt(s.best_leg)}`, `średnio ${stFmt(s.avg_leg_darts)} · legi: ${s.legs}`),
     stCard("Wizyty", `najwyższa ${stFmt(s.best_visit)}`, `bust: ${s.busts}`),
     stCard("Przedziały wizyt", Object.entries(s.visit_bands).sort((a, b) => b[0] - a[0]).map(([n, c]) => `${n === "180" ? "180" : n + "+"}: ${c}`).join(" · "), "", true),
     stCard("Bilans", `mecze ${s.matches_won}:${s.matches_lost} · legi ${s.legs_won}:${s.legs_lost}`, "tylko mecze rozegrane jednym zestawem", true),
@@ -1133,6 +1137,7 @@ const ST_RECORDS = [["best_checkout", "Najwyższy checkout"], ["best_leg", "Najk
 function stRecordCards(records) {
   return msEl("div", {className: "st-grid"}, ...ST_RECORDS.map(([key, label]) => {
     const r = records[key];
+    if (key === "best_leg" && stAnyStart()) return stCard(label, STT_PICK, "wybierz start w filtrze Wariant");
     return stCard(label, r ? String(r.value) : "—", r ? stDate(r.date) : "");
   }));
 }
@@ -1149,12 +1154,26 @@ async function stLoad() {
   }
   stRender();
 }
+function stFillStarts(starts) {             // lista „Wariant" z własnych startów gracza (T16.2c)
+  const sel = byId("st-start");
+  const wasSet = st.startSet === true;
+  st.startSet = true;
+  const values = starts.map(x => String(x.start_score));
+  const keep = wasSet ? sel.value : null;
+  let value = keep !== null && (keep === "" || values.includes(keep)) ? keep
+    : values.includes("501") ? "501" : (values[0] ?? "");
+  sel.replaceChildren(msEl("option", {value: "", textContent: "każdy"}),
+    ...starts.map(x => msEl("option", {value: String(x.start_score), textContent: `${x.start_score} (${x.matches})`})));
+  sel.value = value;
+}
 async function stRender() {
-  const id = byId("st-player").value, q = stQuery(), seq = ++st.seq;   // spóźniona odpowiedź nie nadpisuje ekranu
+  const id = byId("st-player").value, q = stQuery(), seq = ++st.seq, startUsed = byId("st-start").value;   // spóźniona odpowiedź nie nadpisuje ekranu
   byId("st-msg").textContent = ""; byId("st-set-view").hidden = true; byId("st-main").hidden = false;
   try {
     const report = await api(`/api/stats/players/${id}` + (q ? `?${q}` : ""));
     if (seq !== st.seq) return;
+    stFillStarts(report.start_scores);
+    if (byId("st-start").value !== startUsed) return stRender();   // lista zmieniła wybór: pokaż z nowym filtrem
     byId("st-matches").replaceChildren(stMatchCards(report.stats));
     byId("st-records").replaceChildren(stRecordCards(report.records));
     const sets = await api(`/api/players/${id}/sets?archived=1`);
@@ -1212,8 +1231,9 @@ const STT_CARDS = {
     ["Skuteczność wg zakresu", Object.entries(s.success_pct).map(([k, v]) => `${k}: ${stFmt(v, "%")}`).join(" · ") || "—", "", true],
     ["Lotek na sukces", stFmt(s.darts_per_success)], ["Najwyższy poziom", stFmt(s.max_level)],
     ["Trafienia doubli", stFmt(s.double_pct, "%")]],
-  x01_solo: s => [
-    ["Najlepszy leg (lotek)", stFmt(s.best_leg)], ["Średnio lotek na leg", stFmt(s.avg_leg_darts)],
+  x01_solo: (s, anyVariant) => [
+    ["Najlepszy leg (lotek)", anyVariant ? STT_PICK : stFmt(s.best_leg)],
+    ["Średnio lotek na leg", anyVariant ? STT_PICK : stFmt(s.avg_leg_darts)],
     ["Średnia 3 lotek", stFmt(s.avg3)], ["Checkout", stFmt(s.checkout_pct, "%")]],
 };
 const sttEl = id => document.getElementById(id);
@@ -1244,7 +1264,7 @@ async function sttRender(reset) {
     const n = report.sessions;
     sttEl("stt-meta").textContent = `Sesje: ukończone ${n.finished} · przerwane ${n.abandoned} · w toku ${n.in_progress}`;
     sttEl("stt-cards").replaceChildren(msEl("div", {className: "st-grid"},
-      ...STT_CARDS[game](report.stats).map(([label, value, note, wide]) => stCard(label, value, note, wide))));
+      ...STT_CARDS[game](report.stats, !sttEl("stt-variant").value).map(([label, value, note, wide]) => stCard(label, value, note, wide))));
   } catch (e) { if (seq !== stt.seq) return; sttEl("stt-meta").textContent = e.message; sttEl("stt-cards").replaceChildren(); }
 }
 const fm = {data: null, seq: 0};
@@ -1330,7 +1350,7 @@ async function stCompare() {
       ["Średnia 3 lotek", x => per(x.stats.avg3, x.stats.darts)],
       ["% T20", x => per(x.t20_pct == null ? null : x.t20_pct + "%", x.stats.darts)],
       ["Checkout", x => per(x.stats.checkout_pct == null ? null : x.stats.checkout_pct + "%", x.stats.darts)],
-      ["Lotki na lega", x => per(x.stats.avg_leg_darts, x.stats.darts)],
+      ["Lotki na lega", x => stAnyStart() ? STT_PICK : per(x.stats.avg_leg_darts, x.stats.darts)],
       ["Rozrzut (mm)", x => per(x.board.spread_mm, x.board.darts)],
     ];
     const cell = (tag, text) => msEl(tag, {textContent: text});
