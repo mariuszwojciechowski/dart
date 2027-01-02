@@ -216,7 +216,7 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .mv-table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; }
 .mv-table th, .mv-table td { padding: 6px 4px; text-align: center; border-top: 1px solid #3a3533; }
 .mv-table th { font-weight: 600; opacity: .8; border-top: none; }
-.mv-table td:nth-child(2), .mv-table th:nth-child(2) { text-align: left; font-weight: 700; }
+.mv-table td:first-child, .mv-table th:first-child { text-align: left; font-weight: 700; }   /* kolumna statystyk, dalej gracze (T24.3) */
 #mv-summary { background: var(--black-2); border-radius: 10px; padding: 14px; }
 #mv-summary .ms-btn { margin: 4px 6px 0 0; }
 footer { text-align: center; font-size: 12px; opacity: .7; margin: 32px 0 8px; }
@@ -561,6 +561,8 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         </div>
         <h4>Scalenia</h4>
         <div id="adm-merges"></div>
+        <h4>Mecze</h4>
+        <div id="adm-matches"></div>
         <h4>Historia</h4>
         <div id="adm-players"></div>
         <table id="adm-log"></table>
@@ -2163,18 +2165,28 @@ async function mgRenderSummary() {
   if (mg.id !== id) return;
   const hasSets = d.rules.sets_to_win != null;
   const cell = v => v == null ? "—" : String(v);
+  const num = (v, digits) => v == null ? "—" : Number(v).toFixed(digits);
+  const pct = v => v == null ? "—" : `${Math.round(v)}%`;
   const finished = d.status === "finished";
   const eloOf = p => { const row = d.players.find(x => x.player_id === p.player_id); return row && row.elo_delta != null ? eloSign(row.elo_delta) : "—"; };
-  const head = ["Msc.", "Gracz", hasSets ? "Sety/Legi" : "Legi", "Śr. 3 lotki", "Najl. wizyta", "Najw. checkout"];
-  if (finished) head.push("ELO");
+  // Tabela „statystyka × gracz”: kolumny to gracze (kolejność jak w miejscach), wiersze to statystyki.
+  const rows = [
+    ["Miejsce", p => cell(p.place)],
+    [hasSets ? "Sety/Legi" : "Legi", p => hasSets ? `${p.sets_won}/${p.legs_won}` : String(p.legs_won)],
+    ["Śr. 3 lotek", p => num(p.avg3, 2)],
+    ["Śr. 9 pierwszych", p => num(p.stats.first9, 2)],
+    ["Doubles", p => p.stats.checkout_attempts ? `${pct(p.stats.checkout_pct)} (${p.stats.checkout_hits}/${p.stats.checkout_attempts})` : "—"],
+    ["Zamknięcia wizyt %", p => pct(p.stats.checkout_visit_pct)],
+    ["60+", p => cell(p.stats.bands["60"])], ["100+", p => cell(p.stats.bands["100"])],
+    ["140+", p => cell(p.stats.bands["140"])], ["180", p => cell(p.stats.bands["180"])],
+    ["Najl. wizyta", p => cell(p.best_visit)], ["Najw. checkout", p => cell(p.best_checkout)],
+    ["Najkrótszy leg (lotki)", p => cell(p.stats.best_leg)],
+  ];
+  if (finished) rows.push(["ELO", eloOf]);
   const table = msEl("table", {className: "mv-table"},
-    msEl("thead", {}, msEl("tr", {}, ...head.map(h => msEl("th", {textContent: h})))),
-    msEl("tbody", {}, ...s.players.map(p => msEl("tr", {},
-      msEl("td", {textContent: String(p.place)}), msEl("td", {textContent: p.nick}),
-      msEl("td", {textContent: hasSets ? `${p.sets_won}/${p.legs_won}` : String(p.legs_won)}),
-      msEl("td", {textContent: p.avg3.toFixed(2)}), msEl("td", {textContent: cell(p.best_visit)}),
-      msEl("td", {textContent: cell(p.best_checkout)}),
-      ...(finished ? [msEl("td", {textContent: eloOf(p)})] : [])))));
+    msEl("thead", {}, msEl("tr", {}, msEl("th", {textContent: ""}), ...s.players.map(p => msEl("th", {textContent: p.nick})))),
+    msEl("tbody", {}, ...rows.map(([label, value]) => msEl("tr", {},
+      msEl("td", {textContent: label}), ...s.players.map(p => msEl("td", {textContent: value(p)}))))));
   const buttons = [];
   if (d.status === "finished") {
     const undo = msEl("button", {type: "button", className: "ms-btn", textContent: "Cofnij ostatnią lotkę"});
@@ -2184,15 +2196,6 @@ async function mgRenderSummary() {
   const again = msEl("button", {type: "button", className: "ms-btn", textContent: "Nowy mecz"});
   again.onclick = () => { location.hash = "#mecz"; };
   buttons.push(again);
-  if (IS_ADMIN && finished) {
-    const voidButton = msEl("button", {type: "button", className: "ms-btn", textContent: "Unieważnij mecz"});
-    voidButton.onclick = async () => {
-      if (!confirm("Mecz wypadnie z ELO i rankingu. Jego lotki zostaną w statystykach jak w przerwanym meczu.")) return;
-      try { await api(`/api/admin/matches/${id}/void`, {method: "POST"}); await mgRefresh("Mecz unieważniony"); }
-      catch (e) { mgMsg(e.message); }
-    };
-    buttons.push(voidButton);
-  }
   box.replaceChildren(msEl("h3", {textContent: d.status === "finished" ? "Koniec meczu" : "Mecz przerwany"}), table, ...buttons);
 }
 
@@ -2626,6 +2629,7 @@ async function admLoad() {
     ...list.map(p => msEl("option", {value: p.id, textContent: p.nick})));
   fill("adm-guest", active.filter(p => p.is_guest));
   fill("adm-account", active.filter(p => !p.is_guest && p.empty));
+  admMatches();
   let merges = [];
   try { merges = await api("/api/admin/merges"); } catch (e) { admMsg(e.message); }
   document.getElementById("adm-merges").replaceChildren(...(merges.length ? merges.map(m => {
@@ -2646,6 +2650,22 @@ async function admLoad() {
     btn.onclick = () => admLog(p);
     return msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: p.nick + (p.deleted ? " (usunięty)" : "")}), btn);
   }));
+}
+// Ostatnie zakończone mecze z przyciskiem „Unieważnij” (T24.3; wcześniej na ekranie podsumowania).
+async function admMatches() {
+  const box = document.getElementById("adm-matches");
+  let list;
+  try { list = await api("/api/admin/matches"); } catch (e) { admMsg(e.message); return; }
+  box.replaceChildren(...(list.length ? list.map(m => {
+    const text = `${(m.finished_at || "").slice(0, 16).replace("T", " ")} · ${m.players.join(" – ")} · ${m.start_score} · wygrał ${m.winner_nick || "—"}`;
+    const btn = msEl("button", {type: "button", className: "ms-btn", textContent: "Unieważnij"});
+    btn.onclick = async () => {
+      if (!confirm("Mecz wypadnie z ELO i rankingu. Jego lotki zostaną w statystykach jak w przerwanym meczu.")) return;
+      try { await api(`/api/admin/matches/${m.id}/void`, {method: "POST"}); admMsg(""); admMatches(); }
+      catch (e) { admMsg(e.message); }
+    };
+    return msEl("div", {className: "ms-row"}, msEl("span", {className: "ms-nick", textContent: text}), btn);
+  }) : [msEl("p", {textContent: "Brak."})]));
 }
 async function admLog(player) {
   const table = document.getElementById("adm-log");

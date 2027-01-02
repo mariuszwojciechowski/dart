@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T24.3 — podsumowanie meczu ze statystykami; unieważnianie w panelu admina (19.21.0)
+
+- `match_stats.summary_stats(db, match)`: statystyki każdego gracza z samego meczu (`first9`, `checkout_pct`/`hits`/`attempts`, `checkout_visit_pct`, `bands` 60/100/140/180 — „140” to 140 + 171, `best_leg`) przez `engine.player_stats`; `GET /api/matches/{id}/summary` dodaje je jako `stats` w każdym wierszu `players`.
+- Podsumowanie meczu: tabela „statystyka × gracz” (Miejsce, Legi/Sety, Śr. 3 lotek, Śr. 9 pierwszych, Doubles, Zamknięcia wizyt %, 60+…180, Najl. wizyta, Najw. checkout, Najkrótszy leg, ELO); przycisk „Unieważnij mecz” zniknął z ekranu.
+- Panel admina: sekcja „Mecze” (`#adm-matches`, `admMatches`) z 20 ostatnimi zakończonymi meczami i „Unieważnij” (ten sam `confirm`); trasa `GET /api/admin/matches` (403 dla nie-admina, unieważnione i przerwane znikają), zdarzenie `admin_matches_viewed`.
+- Testy: nowy `tests/test_match_summary_stats.py` (10), `test_usage` z nowym zdarzeniem; zakres karty: 113 passed. Ręcznie (375 px): tabela podsumowania i unieważnienie z panelu. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T24.2 — treningi z jednym celem: cztery pola i historia kropkami (19.20.0)
 
 - `app.html`: w `target_practice`, `around_clock` i `bobs27` (stała `TR_FOUR_KEYS`) wpis to cztery duże pola 2×2 (`trRenderFourKeys`): `S/D/T{n}` i `PUDŁO`, dla Bulla `25`, `BULL`, `PUDŁO`; pole równe pierścieniowi celu ma obwódkę `next`, bez celu brak pól. Pod polami rząd `↶` + przełącznik Tarcza/Klawiatura (`#tr-under`).

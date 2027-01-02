@@ -125,6 +125,37 @@ def _records(player_id: int, match_recs, legs, darts, by_id) -> dict:
             for key, v in best.items()}
 
 
+def summary_stats(db: Session, match: Match) -> dict[int, dict]:
+    """Statystyki każdego gracza z samego meczu (wszystkie legi, także niedokończony) do podsumowania (T24.3)."""
+    rules = json.loads(match.rules)
+    seats = [p.player_id for p in match_service._players(db, match.id)]
+    rec = MatchRec(id=match.id, status=match.status, out_mode=rules["out_mode"],
+                   winner_player_id=match.winner_player_id, player_ids=tuple(seats), sets_won={})
+    leg_rows = db.scalars(select(Leg).where(Leg.match_id == match.id).order_by(Leg.id)).all()
+    legs = [LegRec(id=leg.id, match_id=leg.match_id, winner_player_id=leg.winner_player_id)
+            for leg in leg_rows]
+    dart_rows = db.scalars(select(Dart).where(Dart.leg_id.in_([leg.id for leg in leg_rows]))
+                           .order_by(Dart.id)).all() if leg_rows else []
+    darts = [DartRec(leg_id=d.leg_id, player_id=d.player_id, set_id=d.set_id, visit_no=d.visit_no,
+                     seg=d.seg, ring=d.ring, points=d.points, is_bust=d.is_bust,
+                     remaining_before=d.remaining_before if d.remaining_before is not None else 0,
+                     target_seg=d.target_seg, target_ring=d.target_ring) for d in dart_rows]
+    result = {}
+    for player_id in seats:
+        s = engine.player_stats(player_id, [rec], legs, darts)
+        bands = s["visit_bands"]
+        result[player_id] = {
+            "first9": s["first9"],
+            "checkout_pct": s["checkout_pct"],
+            "checkout_hits": sum(c["hits"] for c in s["doubles"].values()),
+            "checkout_attempts": sum(c["attempts"] for c in s["doubles"].values()),
+            "checkout_visit_pct": s["checkout_visit_pct"],
+            "bands": {"60": bands[60], "100": bands[100], "140": bands[140] + bands[171], "180": bands[180]},
+            "best_leg": s["best_leg"],
+        }
+    return result
+
+
 def start_scores(db: Session, player_id: int) -> list[dict]:
     """Starty z wszystkich meczów gracza (bez filtrów): więcej meczów pierwsze, przy remisie niższy start."""
     counts: dict[int, int] = {}

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import auth
 from ..db import db_session
 from ..models import Match, User
-from ..services import matches, usage
+from ..services import match_stats, matches, usage
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 
@@ -217,4 +217,9 @@ def abandon(match_id: int, payload: SeqOnly, user: User = Depends(auth.current_u
 @router.get("/{match_id}/summary")
 def summary(match_id: int, _user: User = Depends(auth.current_user),
             db: Session = Depends(db_session)):
-    return matches.summary_json(db, _load(db, match_id))
+    match = _load(db, match_id)
+    data = matches.summary_json(db, match)
+    stats = match_stats.summary_stats(db, match)
+    for row in data["players"]:
+        row["stats"] = stats[row["player_id"]]
+    return data

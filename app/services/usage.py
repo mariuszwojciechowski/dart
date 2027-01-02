@@ -65,6 +65,7 @@ EVENTS = {
     "account_deleted": "Usunięcie konta",
     "ranking_viewed": "Otwarcie rankingu ELO",
     "match_voided": "Mecz unieważniony przez admina",
+    "admin_matches_viewed": "Lista meczów w panelu admina",
     "stats_viewed": "Podgląd statystyk",
     "dart_board": "Lotka wpisana tarczą",
     "stats_training_viewed": "Podgląd statystyk treningu",

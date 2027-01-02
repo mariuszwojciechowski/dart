@@ -1,10 +1,13 @@
 """Ranking ELO, ELO gracza i unieważnienie meczu przez admina (T16b)."""
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import auth, deps
 from ..db import db_session
-from ..models import Match, Player, User
+from ..models import Match, MatchPlayer, Player, User
 from ..services import elo_db, usage
 from .matches_api import MatchAPIError
 
@@ -47,3 +50,22 @@ def void_match(match_id: int, admin: User = Depends(_admin_or_403),
     db.commit()
     usage.bump(db, admin.id, "match_voided")
     return {"id": match.id, "status": match.status}
+
+
+@router.get("/admin/matches")
+def admin_matches(admin: User = Depends(_admin_or_403), db: Session = Depends(db_session)):
+    """20 ostatnich zakończonych meczów do unieważniania w panelu admina (T24.3)."""
+    rows = db.scalars(select(Match).where(Match.status == "finished")
+                      .order_by(Match.finished_at.desc(), Match.id.desc()).limit(20)).all()
+    out = []
+    for match in rows:
+        seated = db.scalars(select(MatchPlayer).where(MatchPlayer.match_id == match.id)
+                            .order_by(MatchPlayer.seat)).all()
+        nicks = {item.player_id: db.get(Player, item.player_id).nick for item in seated}
+        out.append({"id": match.id,
+                    "finished_at": match.finished_at.isoformat() if match.finished_at else None,
+                    "start_score": json.loads(match.rules)["start_score"],
+                    "players": [nicks[item.player_id] for item in seated],
+                    "winner_nick": nicks.get(match.winner_player_id)})
+    usage.bump(db, admin.id, "admin_matches_viewed")
+    return out
