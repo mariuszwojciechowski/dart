@@ -3,7 +3,9 @@ bez resetu hasła i zgody LLM).
 
 Rejestracja hasłem tworzy naraz konto (`User`) i gracza (`Player`) z nickiem —
 w jednej transakcji: nie ma konta bez gracza, jeśli nick jest zajęty."""
+import re
 import secrets
+import unicodedata
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -18,6 +20,21 @@ from ..models import User
 from ..services import players, usage
 
 router = APIRouter()
+
+# Kreski, które telefony wstawiają zamiast łącznika (iPhone: półpauza, pauza).
+_DASHES = re.compile("[\u2010-\u2015\u2212]")
+
+
+def _invite_key(value: str) -> bytes:
+    """Kod zaproszenia do porównania: NFKC, każda kreska jako „-", bez spacji,
+    bez wielkości liter; bajty, bo compare_digest nie przyjmuje napisów spoza ASCII."""
+    value = _DASHES.sub("-", unicodedata.normalize("NFKC", value))
+    return "".join(value.split()).casefold().encode()
+
+
+def _invite_matches(given: str) -> bool:
+    return secrets.compare_digest(_invite_key(given), _invite_key(INVITE_CODE))
+
 
 NICK_ERRORS = {
     "nick_length": f"Nick musi mieć od {players.NICK_MIN} do {players.NICK_MAX} znaków.",
@@ -105,7 +122,7 @@ def register_submit(request: Request, email: str = Form(...), nick: str = Form(.
     ip = auth.client_ip(request)
     if auth.invite_is_locked(ip):
         return RedirectResponse("/register?error=locked", status_code=303)
-    if not secrets.compare_digest(invite_code.strip(), INVITE_CODE):
+    if not _invite_matches(invite_code):
         auth.note_failed_invite(ip)
         return RedirectResponse("/register?error=invite", status_code=303)
     auth.reset_failed_invite(ip)

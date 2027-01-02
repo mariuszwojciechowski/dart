@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — Poprawka: kod zaproszenia wpisany z iPhone'a (19.18.3)
+
+- Zgłoszenie użytkowników: iPhone zamienia łącznik w kodzie na półpauzę, `secrets.compare_digest` na napisie spoza ASCII rzucał `TypeError` → błąd 500; klawiatura zmieniała też pierwszą literę na wielką → „Nieprawidłowy kod zaproszenia".
+- `routers/auth.py`: `_invite_matches` porównuje oba kody po ujednoliceniu (NFKC, każda kreska U+2010–2015 i U+2212 jako „-", bez spacji, bez wielkości liter) jako bajty. Limit 10 prób na 15 minut bez zmian.
+- `register.html`: pole kodu z `autocapitalize="none" autocorrect="off" spellcheck="false"`.
+- Testy: nowy `tests/test_invite_code.py` (11) + `tests/test_auth.py` — 34 passed. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T16.2c — lotki na lega tylko przy jednym wariancie startu (19.18.2)
 
 - `match_stats.start_scores` i pole `start_scores` w `player_report`: starty ze wszystkich meczów gracza (bez filtrów), więcej meczów pierwsze, przy remisie niższy start.
