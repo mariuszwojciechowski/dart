@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T25 — Sprzęt: przebudowa Magazynu (19.22.0)
+
+- Przełącznik Zestawy / Magazyn jako złączone przyciski (wybrany na kremowo, bez `danger`). Lista Magazynu: nagłówek grupy z „+” (`aria-label` „Dodaj: Beczka”…), wiersz z nazwą i szarym skrótem („23 g · 48 mm · 90% W”), bez przycisków; górny „+ nowy element” usunięty.
+- Dotknięcie wiersza (tylko `can_edit`) rozwija go w miejscu, naraz jeden: formularz edycji i rząd „Zapisz”, „Dodaj taki sam”, „Wycofaj”, „Usuń” z linią „Wycofaj — już nie używasz, historia zostaje”; „Usuń” pyta `confirm`. Wycofane: tylko „Dodaj taki sam” i „Usuń”.
+- `gearComponentForm`: jedna kolumna, etykiety nad polami, rodzaj poza formularzem (nagłówek „Nowa beczka”…), Marka/Model, Waga i Długość obok siebie wg rodzaju (piórko tylko waga, akcesoria żadne), atrybuty i Notatka w „Więcej” z polskimi napisami list (`GEAR_VALUE_LABEL`); edycja wysyła tylko pola widoczne w formularzu. „Wymień” w zestawie używa tego samego formularza.
+- Testy: nowy `tests/test_gear_stock_ui.py` (6); zakres karty: 50 passed. Ręcznie (375 px): dodanie z „+”, edycja, „Dodaj taki sam”, wycofanie, usunięcie i anulowanie potwierdzenia, „Wymień” → „+ nowy element”. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T24.3 — podsumowanie meczu ze statystykami; unieważnianie w panelu admina (19.21.0)
 
 - `match_stats.summary_stats(db, match)`: statystyki każdego gracza z samego meczu (`first9`, `checkout_pct`/`hits`/`attempts`, `checkout_visit_pct`, `bands` 60/100/140/180 — „140” to 140 + 171, `best_leg`) przez `engine.player_stats`; `GET /api/matches/{id}/summary` dodaje je jako `stats` w każdym wierszu `players`.

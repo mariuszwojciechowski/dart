@@ -46,6 +46,35 @@ header a.hdr-link { display: flex; flex: none; text-decoration: none; color: inh
 .player-profile button.danger { background: var(--red); border-color: var(--red); }
 .player-profile button:disabled { opacity: .5; cursor: not-allowed; }
 .avatar-edit { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+/* Sprzęt (T25): przełącznik segmentowy, lista Magazynu i formularz elementu */
+.gear button { min-height: 44px; }
+.seg { display: flex; margin: 8px 0; }
+.seg button { flex: 1; border-radius: 0; }
+.seg button:first-child { border-radius: 8px 0 0 8px; }
+.seg button:last-child { border-radius: 0 8px 8px 0; margin-left: -1px; }
+.seg button[aria-pressed="true"] { background: var(--cream); color: var(--black); border-color: var(--cream); font-weight: 700; }
+.gear-head { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.gear-head h4 { margin: 0; }
+.gear-head .gear-add { width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.gear-item { border-top: 1px solid #3a3533; }
+.gear-row { display: flex; flex-direction: column; gap: 2px; padding: 10px 2px; }
+.gear-row[role="button"] { cursor: pointer; }
+.gear-row small { opacity: .65; font-size: 13px; }
+.gear-panel { padding: 0 2px 12px; }
+.gear-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.gear-hint { margin: 4px 0 0; font-size: 13px; opacity: .7; }
+.gear button.gear-primary { background: var(--red); border-color: var(--red); font-weight: 700; }
+.gear-form { display: flex; flex-direction: column; gap: 10px; background: var(--black-2); border-radius: 10px; padding: 12px; margin: 8px 0; }
+.gear-form label { display: block; font-size: 14px; }
+.gear-form .gear-label { display: block; opacity: .8; margin-bottom: 4px; }
+.gear-form input:not([type=checkbox]), .gear-form select { width: 100%; font: inherit; color: var(--cream); background: #302c2a; border: 1px solid #554f4b; border-radius: 8px; padding: 10px; min-height: 44px; }
+.gear-form .gear-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.gear-form .gear-check input { width: 22px; height: 22px; }
+.gear-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gear-form summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.gear-more { display: flex; flex-direction: column; gap: 10px; }
+.gear-buttons { display: flex; gap: 8px; }
+.gear-buttons button { flex: 1; }
 .who button { font: inherit; font-size: 13px; background: none; border: none; padding: 4px;
               color: var(--green-text); text-decoration: underline; cursor: pointer; }
 main { max-width: 680px; margin: 0 auto; padding: 16px; }
@@ -693,6 +722,17 @@ const GEAR_ATTR_LABEL = {max_diameter_mm: "Średnica maks. (mm)", tungsten_pct: 
   shape: "Kształt", thread: "Gwint", coating: "Powłoka", weight_balance: "Rozkład wagi", material: "Materiał",
   length_class: "Długość", spinning: "Obrotowy", system: "System", pattern: "Wzór", thickness_um: "Grubość (µm)",
   surface: "Powierzchnia", movable: "Ruchomy", quantity: "Ilość"};
+// Polskie napisy wartości z list wyboru; na serwer idzie klucz po angielsku, bez zmian.
+const GEAR_VALUE_LABEL = {
+  weight_balance: {front: "przód", center: "środek", rear: "tył"},
+  material: {nylon: "nylon", aluminium: "aluminium", composite: "kompozyt", carbon: "karbon", titanium: "tytan"},
+  length_class: {extra_short: "bardzo krótki", short: "krótki", intermediate: "pośredni", medium: "średni", long: "długi"},
+};
+const gearValueLabel = (key, value) => (GEAR_VALUE_LABEL[key] || {})[value] ?? String(value);
+const GEAR_NEW = {barrel: "Nowa beczka", shaft: "Nowy shaft", flight: "Nowe piórko", point: "Nowy grot", accessory: "Nowe akcesorium"};
+// Które pola liczbowe ma rodzaj (akcesoria nie mają ani wagi, ani długości; piórko ma tylko wagę).
+const GEAR_SIZES = {barrel: {weight: true, length: true}, shaft: {weight: true, length: true}, point: {weight: true, length: true},
+                     flight: {weight: true, length: false}, accessory: {weight: false, length: false}};
 const gearName = c => c ? ([c.brand, c.model].filter(Boolean).join(" ") || GEAR_LABEL[c.kind]) : "—";
 const gearWhen = iso => new Date(iso + "Z").toLocaleString("pl-PL", {dateStyle: "short", timeStyle: "short"});
 function gearLocalNow() {
@@ -702,12 +742,12 @@ function gearLocalNow() {
 const gearBtn = (text, onclick) => Object.assign(msEl("button", {type: "button", textContent: text}), {onclick});
 function gearSection(player) {
   const box = msEl("section", {className: "gear"});
-  const bar = msEl("div", {className: "avatar-edit"}), body = msEl("div");
+  const bar = msEl("div", {className: "seg"}), body = msEl("div");
   let sub = "sets";
   const show = () => {
     bar.replaceChildren(...[["sets", "Zestawy"], ["stock", "Magazyn"]].map(([key, label]) => {
       const b = gearBtn(label, () => { sub = key; show(); });
-      b.setAttribute("aria-pressed", String(sub === key)); if (sub === key) b.className = "danger"; return b;
+      b.setAttribute("aria-pressed", String(sub === key)); return b;
     }));
     (sub === "sets" ? gearSets : gearStock)(player, body);
   };
@@ -715,16 +755,15 @@ function gearSection(player) {
   show();
   return box;
 }
-// Formularz elementu: tworzenie (POST) albo edycja (PATCH); `kind` zablokowany przy edycji.
-function gearComponentForm(player, {kind, initial, onSaved, onCancel}) {
-  const form = msEl("div", {className: "player-form"});
-  const kindSel = msEl("select", {disabled: !!initial});
-  kindSel.setAttribute("aria-label", "Rodzaj");
-  kindSel.append(...GEAR_SLOTS.map(k => msEl("option", {value: k, textContent: GEAR_LABEL[k], selected: k === kind})));
+// Formularz elementu: tworzenie (POST) albo edycja (PATCH). Rodzaj przychodzi z „+” grupy, „Wymień” albo z edytowanego
+// elementu, więc nie jest polem. `inline` (edycja w rozwiniętym wierszu): bez własnych przycisków, zapis przez `form.save()`.
+function gearComponentForm(player, {kind, initial, onSaved, onCancel, inline}) {
+  const form = msEl("div", {className: "gear-form"});
+  const labelled = (text, input) => msEl("label", {}, msEl("span", {className: "gear-label", textContent: text}), input);
   const brands = msEl("datalist", {id: "gear-brands-" + Math.random().toString(36).slice(2)});
   const models = msEl("datalist", {id: brands.id + "m"});
-  const brand = msEl("input", {placeholder: "Marka", value: initial?.brand || ""});
-  const model = msEl("input", {placeholder: "Model", value: initial?.model || ""});
+  const brand = msEl("input", {value: initial?.brand || ""});
+  const model = msEl("input", {value: initial?.model || ""});
   brand.setAttribute("list", brands.id); model.setAttribute("list", models.id);
   const suggest = async (field, input, list, extra = "") => {
     try {
@@ -734,30 +773,28 @@ function gearComponentForm(player, {kind, initial, onSaved, onCancel}) {
   };
   brand.oninput = () => suggest("brand", brand, brands);
   model.oninput = () => suggest("model", model, models, `&brand=${encodeURIComponent(brand.value)}`);
-  const weight = msEl("input", {placeholder: "Waga (g)", type: "number", step: "any", min: "0", value: initial?.weight_g ?? ""});
-  const length = msEl("input", {placeholder: "Długość (mm)", type: "number", step: "any", min: "0", value: initial?.length_mm ?? ""});
-  const notes = msEl("input", {placeholder: "Notatka", value: initial?.notes || ""});
-  const attrsBox = msEl("div", {className: "avatar-edit"}), attrInputs = {};
-  const drawAttrs = () => {
-    attrsBox.replaceChildren();
-    for (const key in attrInputs) delete attrInputs[key];
-    const spec = GEAR_ATTRS[kindSel.value], old = initial?.attrs || {};
-    for (const [key, type] of Object.entries(spec)) {
-      let input;
-      if (Array.isArray(type)) {
-        input = msEl("select", {}, msEl("option", {value: "", textContent: "—"}),
-          ...type.map(v => msEl("option", {value: String(v), textContent: String(v)})));
-        input.value = old[key] === undefined ? "" : String(old[key]);
-      } else if (type === "bool") { input = msEl("input", {type: "checkbox", checked: !!old[key]}); }
-      else { input = msEl("input", {type: type === "text" ? "text" : "number", step: "any", value: old[key] ?? ""}); }
-      input.setAttribute("aria-label", GEAR_ATTR_LABEL[key] || key);
-      attrInputs[key] = {input, type};
-      attrsBox.append(msEl("label", {}, GEAR_ATTR_LABEL[key] || key, " ", input));
-    }
-  };
-  kindSel.onchange = drawAttrs; drawAttrs();
+  const sizes = GEAR_SIZES[kind];
+  const numberInput = value => msEl("input", {type: "number", step: "any", min: "0", value: value ?? ""});
+  const weight = numberInput(initial?.weight_g), length = numberInput(initial?.length_mm);
+  const notes = msEl("input", {value: initial?.notes || ""});
+  const attrInputs = {}, more = msEl("div", {className: "gear-more"}), old = initial?.attrs || {};
+  for (const [key, type] of Object.entries(GEAR_ATTRS[kind])) {
+    const name = GEAR_ATTR_LABEL[key] || key;
+    let input;
+    if (Array.isArray(type)) {
+      input = msEl("select", {}, msEl("option", {value: "", textContent: "—"}),
+        ...type.map(v => msEl("option", {value: String(v), textContent: gearValueLabel(key, v)})));
+      input.value = old[key] === undefined ? "" : String(old[key]);
+    } else if (type === "bool") { input = msEl("input", {type: "checkbox", checked: !!old[key]}); }
+    else { input = msEl("input", {type: type === "text" ? "text" : "number", step: "any", value: old[key] ?? ""}); }
+    input.setAttribute("aria-label", name);
+    attrInputs[key] = {input, type};
+    more.append(type === "bool" ? msEl("label", {className: "gear-check"}, input, name) : labelled(name, input));
+  }
+  more.append(labelled("Notatka", notes));
   const error = msEl("div", {className: "player-error", role: "status"});
-  const save = gearBtn("Zapisz", async () => {
+  const save = async () => {
+    error.textContent = "";
     const attrs = {};
     for (const [key, {input, type}] of Object.entries(attrInputs)) {
       if (type === "bool") { if (input.checked) attrs[key] = true; }
@@ -765,17 +802,27 @@ function gearComponentForm(player, {kind, initial, onSaved, onCancel}) {
         : type === "text" ? input.value : Number(input.value);
     }
     const num = el => el.value === "" ? null : Number(el.value);
-    const data = {brand: brand.value || null, model: model.value || null, weight_g: num(weight),
-                  length_mm: num(length), notes: notes.value || null, attrs};
+    // Tylko pola, które rodzaj ma w formularzu — edycja nie kasuje wartości, których tu nie widać.
+    const data = {brand: brand.value || null, model: model.value || null, notes: notes.value || null, attrs,
+                  ...(sizes.weight ? {weight_g: num(weight)} : {}), ...(sizes.length ? {length_mm: num(length)} : {})};
     try {
       const saved = initial
         ? await api(`/api/components/${initial.id}`, {method: "PATCH", body: JSON.stringify(data)})
-        : await api(`/api/players/${player.id}/components`, {method: "POST", body: JSON.stringify({kind: kindSel.value, ...data})});
+        : await api(`/api/players/${player.id}/components`, {method: "POST", body: JSON.stringify({kind, ...data})});
       onSaved(saved);
     } catch (e) { error.textContent = e.message; }
-  });
-  form.append(kindSel, brand, brands, model, models, weight, length, notes, attrsBox, save);
-  if (onCancel) form.append(gearBtn("Anuluj", onCancel));
+  };
+  form.save = save;
+  if (!initial) form.append(msEl("strong", {textContent: GEAR_NEW[kind]}));
+  form.append(labelled("Marka", brand), brands, labelled("Model", model), models);
+  if (sizes.weight) form.append(msEl("div", {className: "gear-two"}, labelled("Waga (g)", weight),
+    ...(sizes.length ? [labelled("Długość (mm)", length)] : [])));
+  form.append(msEl("details", {}, msEl("summary", {textContent: "Więcej"}), more));
+  if (!inline) {
+    const buttons = msEl("div", {className: "gear-buttons"}, Object.assign(gearBtn("Zapisz", save), {className: "gear-primary"}));
+    if (onCancel) buttons.append(gearBtn("Anuluj", onCancel));
+    form.append(buttons);
+  }
   form.append(error);
   return form;
 }
@@ -894,41 +941,65 @@ async function gearStock(player, body) {
   try { comps = await api(`/api/players/${player.id}/components?retired=1`); }
   catch (e) { body.replaceChildren(msEl("p", {textContent: e.message})); return; }
   const refresh = () => gearStock(player, body);
-  const newBox = msEl("div");
-  const describe = c => [gearName(c), c.weight_g != null ? `${c.weight_g} g` : null, c.length_mm != null ? `${c.length_mm} mm` : null,
-    ...Object.entries(c.attrs || {}).map(([k, v]) => `${GEAR_ATTR_LABEL[k] || k}: ${v === true ? "tak" : v}`)].filter(Boolean).join(" · ");
+  let openId = null, addKind = null, retiredOpen = false;      // naraz jeden rozwinięty element albo jeden formularz „+”
+  const shortcut = c => [c.weight_g != null ? `${c.weight_g} g` : null, c.length_mm != null ? `${c.length_mm} mm` : null,
+    c.kind === "barrel" && c.attrs && c.attrs.tungsten_pct ? `${c.attrs.tungsten_pct}% W` : null].filter(Boolean).join(" · ");
   const item = c => {
+    const open = player.can_edit && openId === c.id;
     const error = msEl("div", {className: "player-error", role: "status"});
-    const editBox = msEl("div");
     const run = async action => { try { await action(); refresh(); } catch (e) { error.textContent = e.message; } };
-    const row = msEl("div", {className: "player-card"}, msEl("span", {textContent: describe(c)}));
+    const sub = shortcut(c);
+    const row = msEl("div", {className: "gear-row"}, msEl("strong", {textContent: gearName(c)}),
+      ...(sub ? [msEl("small", {textContent: sub})] : []));
+    const box = msEl("div", {className: "gear-item"}, row);
     if (player.can_edit) {
-      const actions = msEl("div", {className: "avatar-edit"});
-      if (!c.retired) actions.append(gearBtn("Edytuj", () => {
-        editBox.firstChild ? editBox.replaceChildren() : editBox.replaceChildren(gearComponentForm(player,
-          {kind: c.kind, initial: c, onSaved: refresh, onCancel: () => editBox.replaceChildren()}));
-      }));
-      actions.append(gearBtn("Dodaj taki sam", () => run(() => api(`/api/players/${player.id}/components`, {method: "POST",
-        body: JSON.stringify({kind: c.kind, brand: c.brand, model: c.model, weight_g: c.weight_g, length_mm: c.length_mm, attrs: c.attrs})}))));
-      if (!c.retired) actions.append(gearBtn("Wycofaj", () => run(() => api(`/api/components/${c.id}/retire`, {method: "POST"}))));
-      actions.append(gearBtn("Usuń", () => run(() => api(`/api/components/${c.id}`, {method: "DELETE"}))));
-      row.append(actions);
+      const toggle = () => { openId = open ? null : c.id; addKind = null; render(); };
+      row.setAttribute("role", "button"); row.setAttribute("tabindex", "0"); row.setAttribute("aria-expanded", String(open));
+      row.onclick = toggle;
+      row.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
     }
-    row.append(editBox, error);
-    return row;
+    if (open) {
+      const panel = msEl("div", {className: "gear-panel"});
+      const form = c.retired ? null : gearComponentForm(player, {kind: c.kind, initial: c, inline: true, onSaved: refresh});
+      const actions = msEl("div", {className: "gear-actions"});
+      if (form) { panel.append(form); actions.append(Object.assign(gearBtn("Zapisz", () => form.save()), {className: "gear-primary"})); }
+      actions.append(gearBtn("Dodaj taki sam", () => run(() => api(`/api/players/${player.id}/components`, {method: "POST",
+        body: JSON.stringify({kind: c.kind, brand: c.brand, model: c.model, weight_g: c.weight_g, length_mm: c.length_mm,
+                              notes: c.notes, attrs: c.attrs})}))));
+      if (!c.retired) actions.append(gearBtn("Wycofaj", () => run(() => api(`/api/components/${c.id}/retire`, {method: "POST"}))));
+      actions.append(gearBtn("Usuń", () => {
+        if (!confirm(`Usunąć element ${gearName(c)}? Tego nie da się cofnąć.`)) return;
+        run(() => api(`/api/components/${c.id}`, {method: "DELETE"}));
+      }));
+      panel.append(actions);
+      if (!c.retired) panel.append(msEl("p", {className: "gear-hint", textContent: "Wycofaj — już nie używasz, historia zostaje"}));
+      panel.append(error);
+      box.append(panel);
+    }
+    return box;
   };
-  const groups = GEAR_SLOTS.map(kind => {
-    const mine = comps.filter(c => c.kind === kind && !c.retired);
-    return msEl("div", {}, msEl("h4", {textContent: GEAR_LABEL[kind]}), ...(mine.length ? mine.map(item) : [msEl("p", {textContent: "Brak."})]));
-  });
-  const retired = comps.filter(c => c.retired);
-  body.replaceChildren(
-    ...(player.can_edit ? [gearBtn("+ nowy element", () => {
-      newBox.firstChild ? newBox.replaceChildren() : newBox.replaceChildren(gearComponentForm(player,
-        {kind: "barrel", onSaved: refresh, onCancel: () => newBox.replaceChildren()}));
-    }), newBox] : []),
-    ...groups,
-    msEl("details", {}, msEl("summary", {textContent: `Wycofane (${retired.length})`}), ...retired.map(item)));
+  const render = () => {
+    const groups = GEAR_SLOTS.map(kind => {
+      const mine = comps.filter(c => c.kind === kind && !c.retired);
+      const head = msEl("div", {className: "gear-head"}, msEl("h4", {textContent: GEAR_LABEL[kind]}));
+      if (player.can_edit) {
+        const add = gearBtn("+", () => { addKind = addKind === kind ? null : kind; openId = null; render(); });
+        add.className = "gear-add"; add.setAttribute("aria-label", `Dodaj: ${GEAR_LABEL[kind]}`);
+        add.setAttribute("aria-expanded", String(addKind === kind));
+        head.append(add);
+      }
+      return msEl("div", {className: "gear-group"}, head,
+        ...(player.can_edit && addKind === kind ? [gearComponentForm(player, {kind, onSaved: refresh,
+          onCancel: () => { addKind = null; render(); }})] : []),
+        ...(mine.length ? mine.map(item) : [msEl("p", {textContent: "Brak."})]));
+    });
+    const retired = comps.filter(c => c.retired);
+    const retiredBox = msEl("details", {open: retiredOpen}, msEl("summary", {textContent: `Wycofane (${retired.length})`}),
+      ...retired.map(item));
+    retiredBox.ontoggle = () => { retiredOpen = retiredBox.open; };
+    body.replaceChildren(...groups, retiredBox);
+  };
+  render();
 }
 // Usunięcie konta (T09.4): ekran ze skutkami, wpisanie nicku, czerwony przycisk.
 function deleteAccountSection(player) {
