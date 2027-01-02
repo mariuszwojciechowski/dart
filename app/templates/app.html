@@ -28,6 +28,8 @@
 html, body { margin: 0; background: var(--black); color: var(--cream);
              font-family: -apple-system, "Segoe UI", Inter, sans-serif; }
 body { min-height: 100vh; padding-bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom)); }
+body.in-game { padding-bottom: env(safe-area-inset-bottom); }           /* ekran gry: bez dolnego paska (T24.1) */
+body.in-game nav.tabs { display: none; }
 header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px;
          padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: var(--black-2); }
 header img { width: 36px; height: 36px; }
@@ -143,10 +145,17 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .mv-nick { font-weight: 700; overflow-wrap: anywhere; }
 .mv-score { font-size: 32px; font-weight: 800; line-height: 1.1; }
 .mv-legs { font-size: 12px; opacity: .9; }
-.mv-banner { margin: 8px 0; padding: 10px; border-radius: 10px; font-weight: 800; text-align: center; }
+#mv-head { position: relative; }
+.mv-banner { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 1; margin: 0; padding: 10px; border-radius: 10px; font-weight: 800; text-align: center; }
 .mv-banner.bust { background: var(--red); }
 .mv-banner.leg { background: var(--green); }
 .mv-info { background: var(--black-2); border-radius: 10px; padding: 10px; margin: 8px 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.mv-bar { margin-bottom: 8px; }
+.mv-info.fixed { overflow-wrap: normal; }
+.mv-line { height: 24px; line-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mv-line.row { display: flex; align-items: center; gap: 8px; }
+#mv-route { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mv-darter { flex: none; min-width: 30px; height: 22px; line-height: 18px; text-align: center; font-weight: 800; border: 2px solid var(--cream); border-radius: 11px; padding: 0 6px; }
 .mv-retry { background: var(--red); border-radius: 10px; padding: 8px 10px; margin: 8px 0; display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .mv-sets { font-size: 14px; margin-top: 10px; }
 .mv-sets .ms-row { margin: 4px 0; }
@@ -159,8 +168,8 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .route-pref-row { display: flex; align-items: center; gap: 6px; }
 .route-pref-row label { flex: 1; }
 .route-prefs input:not([type=checkbox]) { width: 100%; margin: 6px 0; }
-.tr-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
-#tr-head { font-weight: 700; overflow-wrap: anywhere; }
+.tr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+#tr-head { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .tr-target { background: var(--black-2); border-radius: 10px; padding: 14px 10px; margin: 8px 0; text-align: center; font-size: 40px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
 .tr-last { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; margin: 8px 0; }
 .tr-dart { padding: 4px 8px; border-radius: 8px; border: 1px solid #554f4b; font-weight: 700; }
@@ -173,10 +182,13 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .mv-keys.n5 { grid-template-columns: repeat(5, 1fr); }
 .mv-keys.n2 { grid-template-columns: repeat(2, 1fr); }
 .mv-keys.n4 { grid-template-columns: repeat(4, 1fr); }
+.mv-keys.mods { grid-template-columns: repeat(4, 1fr) 1.5fr; }              /* piąta kolumna: przełącznik wpisu */
 #mecz-title[hidden] { display: none; }
 .mv-abandon { width: 100%; margin-top: 14px; }
 .mv-key { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px; border-radius: 8px; border: 1px solid #554f4b; cursor: pointer; }
 .mv-key:disabled { opacity: .35; cursor: default; }
+.mv-key.sm { font-size: 13px; }
+.mv-key.sw { grid-column: 5; }
 .mv-key.k-black { background: var(--black-2); color: var(--cream); }
 .mv-key.k-cream { background: var(--cream); color: var(--black); border-color: var(--cream); }
 .mv-key.k-red { background: var(--red); color: var(--cream); border-color: var(--red); }
@@ -184,7 +196,7 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .mv-key.next { box-shadow: inset 0 0 0 3px var(--black), inset 0 0 0 5px var(--cream); }
 .mv-key[aria-pressed="true"] { background: var(--cream); color: var(--black); }
 .mv-toast { position: fixed; left: 12px; right: 12px; z-index: 3; max-width: 656px; margin: 0 auto;
-            bottom: calc(var(--tabs-h) + env(safe-area-inset-bottom) + 12px);
+            top: calc(env(safe-area-inset-top) + 8px);
             display: flex; align-items: center; gap: 10px; background: var(--cream); color: var(--black);
             border-radius: 10px; padding: 10px 12px; font-weight: 700; box-shadow: 0 2px 10px #000a; }
 .mv-toast span { flex: 1; }
@@ -303,20 +315,22 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
     </form>
     <div id="match-view" hidden>
       <div id="mv-game">
-        <div id="mv-board" class="mv-board"></div>
-        <div id="mv-banner" class="mv-banner" role="status" hidden></div>
-        <div class="mv-info">
-          <div id="mv-visit"></div>
-          <div id="mv-route"></div>
-          <div id="mv-darter"></div>
+        <div class="mv-bar"><button type="button" class="ms-btn" id="mv-back">← Mecz</button></div>
+        <div id="mv-head">
+          <div id="mv-board" class="mv-board"></div>
+          <div id="mv-banner" class="mv-banner" role="status" hidden></div>
         </div>
-        <div id="mv-retry" class="mv-retry" role="alert" hidden>Nie zapisano<span id="mv-retry-n"></span> — <button type="button" id="mv-retry-btn" class="ms-btn">Ponów</button></div>
-        <div id="mv-msg" class="player-error" role="status"></div>
+        <div class="mv-info fixed">
+          <div id="mv-visit" class="mv-line"></div>
+          <div class="mv-line row"><span id="mv-route"></span><span id="mv-darter" class="mv-darter"></span></div>
+        </div>
         <div id="mv-quick" class="mv-keys n5" aria-label="Szybki rząd"></div>
-        <div id="mv-mods" class="mv-keys n4"></div>
+        <div id="mv-mods" class="mv-keys mods"></div>
         <div id="mv-dartboard" class="dartboard" hidden></div>
         <div id="mv-keys" class="mv-keys n5"></div>
         <div id="mv-special" class="mv-keys n2"></div>
+        <div id="mv-retry" class="mv-retry" role="alert" hidden>Nie zapisano<span id="mv-retry-n"></span> — <button type="button" id="mv-retry-btn" class="ms-btn">Ponów</button></div>
+        <div id="mv-msg" class="player-error" role="status"></div>
         <div id="mv-sets" class="mv-sets"></div>
         <button type="button" class="ms-btn mv-abandon" id="mv-abandon">Przerwij mecz</button>
       </div>
@@ -444,7 +458,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
     </form>
     <div id="training-view" hidden>
       <div id="tr-game-view">
-        <div class="tr-bar"><span id="tr-head"></span>
+        <div class="tr-bar"><button type="button" class="ms-btn" id="tr-back" aria-label="Wróć do treningów">←</button><span id="tr-head"></span>
           <button type="button" class="ms-btn" id="tr-menu-btn" aria-expanded="false" aria-controls="tr-menu" aria-label="Menu treningu">⋯</button>
         </div>
         <div id="tr-menu" class="mv-menu" hidden>
@@ -453,15 +467,14 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <div id="tr-target" class="tr-target" aria-live="polite"></div>
         <div id="tr-progress" class="mv-info"></div>
         <div id="tr-last" class="tr-last" aria-label="Ostatnie lotki"></div>
-        <div id="tr-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="tr-retry-btn" class="ms-btn">Ponów</button></div>
-        <div id="tr-msg" class="player-error" role="status"></div>
-        <div id="tr-mods" class="mv-keys n4"></div>
+        <div id="tr-mods" class="mv-keys mods"></div>
         <div id="tr-dartboard" class="dartboard" hidden></div>
         <div id="tr-keys" class="mv-keys n5"></div>
         <div id="tr-special" class="mv-keys n2"></div>
+        <div id="tr-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="tr-retry-btn" class="ms-btn">Ponów</button></div>
+        <div id="tr-msg" class="player-error" role="status"></div>
       </div>
       <div id="tr-summary" hidden></div>
-      <div id="tr-toast" class="mv-toast" role="status" hidden></div>
     </div>
   </section>
   <section id="tab-statystyki" data-tab="statystyki">
@@ -1642,10 +1655,10 @@ function mgReset() {
   Object.assign(mg, {data: null, queue: [], busy: false, stalled: false, mod: null, pickSeat: null, summaryFor: null});
   byId("mv-retry").hidden = true; mgHideToast(); mgMsg("");
 }
-function mgHideToast() { clearTimeout(mg.toastTimer); byId("mv-toast").hidden = true; byId("tr-toast").hidden = true; }
-function mgToast(text, onUndo, toastId = "mv-toast") {
+function mgHideToast() { clearTimeout(mg.toastTimer); byId("mv-toast").hidden = true; }
+function mgToast(text, onUndo) {
   mgHideToast();
-  const toast = byId(toastId);
+  const toast = byId("mv-toast");
   const undo = msEl("button", {type: "button", textContent: "Cofnij"});
   undo.onclick = () => { mgHideToast(); onUndo(); };
   toast.replaceChildren(msEl("span", {textContent: text}), undo);
@@ -1731,7 +1744,7 @@ async function mgOpen(id) {
   try { mg.data = await api(`/api/matches/${id}`); if (mg.id !== id) return; }
   catch (e) {
     if (stored) return;                  // bez sieci zostaje kopia z telefonu
-    byId("mv-game").hidden = true; byId("mv-summary").hidden = false;
+    byId("mv-game").hidden = true; byId("mv-summary").hidden = false; updateInGame();
     const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Mecze"});
     back.onclick = () => { location.hash = "#mecz"; };
     byId("mv-summary").replaceChildren(msEl("p", {textContent: e.message}), back);
@@ -1975,11 +1988,36 @@ function boardMount(box, onThrow) {                 // tarcza jest budowana raz 
 }
 // Sposób wpisu gracza, który teraz rzuca: prefs.input z listy graczy ("keys" gdy brak).
 const inputModeOf = playerId => ((playersCache.find(p => p.id === playerId) || {}).prefs || {}).input || "keys";
+// Przełącznik wpisu na ekranie gry (T24.1): tylko gdy można edytować gracza przy lotkach.
+// Zwraca tablicę (pustą albo z jednym przyciskiem); PUT /api/players/{id}/prefs z obecnymi prefs i zmienionym input.
+function inputSwitchKey(playerId, say, rerender) {
+  const player = playersCache.find(p => p.id === playerId);
+  if (!player || !player.can_edit) return [];
+  const board = inputModeOf(playerId) === "board";
+  return [mgKey(board ? "Klawiatura" : "Tarcza", "k-black sm sw", async () => {
+    say("");
+    const prefs = player.prefs || {order: [], doubles: [], show_route: true};
+    try {
+      const updated = await api(`/api/players/${playerId}/prefs`, {method: "PUT", body: JSON.stringify({
+        order: prefs.order, doubles: prefs.doubles, show_route: prefs.show_route, input: board ? "keys" : "board"})});
+      playersCache = playersCache.map(p => p.id === playerId ? updated : p);
+    } catch (e) { say(e.message); return; }
+    rerender();
+  })];
+}
 async function ensureInputPrefs(rerender) {
   if (playersCache.length) return;
   try { playersCache = await api("/api/players"); rerender(); } catch (_) {}
 }
 
+// Klasa `in-game` na body: dolny pasek zakładek zniknie, gdy na ekranie jest plansza meczu albo treningu (T24.1).
+function updateInGame() {
+  const shown = (tab, view, game) => byId(tab).classList.contains("active") && !byId(view).hidden && !byId(game).hidden;
+  document.body.classList.toggle("in-game",
+    shown("tab-mecz", "match-view", "mv-game") || shown("tab-trening", "training-view", "tr-game-view"));
+}
+byId("mv-back").onclick = () => { location.hash = "#mecz"; };
+byId("tr-back").onclick = () => { location.hash = "#trening"; };
 function mgRenderRetry() {
   const show = mg.stalled && mg.queue.length > 0;
   byId("mv-retry").hidden = !show;
@@ -1991,6 +2029,7 @@ function mgRender() {
   mgSave();
   const over = !mg.queue.length && (d.status !== "in_progress" || d.state.finished);
   byId("mv-game").hidden = over; byId("mv-summary").hidden = !over;
+  updateInGame();
   mgRenderRetry();
   if (over) { mgRenderSummary(); return; }
   const loc = mgLocal();
@@ -2024,9 +2063,13 @@ function mgRenderInfo(loc) {
   // Trasa tylko do końca bieżącej wizyty (patrz mgRoute).
   const route = mgRoute(loc);
   const rv = d.route_view, hideRoute = rv && !rv.show && loc.state.active_seat === d.state.active_seat;
-  byId("mv-route").hidden = !!hideRoute;          // „Pokazuj trasę: nie" chowa tylko napis
-  const darter = rv && rv.darter != null && !mg.queue.length ? rv.darter : null;
-  byId("mv-darter").textContent = darter == null ? "" : `${darter}-darter w grze`;
+  byId("mv-route").style.visibility = hideRoute ? "hidden" : "";   // „Pokazuj trasę: nie" chowa napis, miejsce zostaje
+  // N-darter nie miga: do odpowiedzi serwera zostaje ostatnia znana wartość (rv z mg.data), tylko dla gracza przy lotkach.
+  const darter = rv && rv.darter != null && loc.state.active_seat === d.state.active_seat ? rv.darter : null;
+  const badge = byId("mv-darter");
+  badge.textContent = darter == null ? "" : String(darter);
+  badge.title = darter == null ? "" : `${darter}-darter w grze`;
+  badge.style.visibility = darter == null ? "hidden" : "";
   const offline = navigator.onLine === false || mg.stalled;
   byId("mv-route").textContent = !route.known ? (offline ? "Trasa wróci po połączeniu" : "Trasa: …") : route.darts
     ? "Trasa: " + route.darts.map((x, j) => j === 0 ? `[${mgLabel(x.seg, x.ring)}]` : mgLabel(x.seg, x.ring)).join(" ")
@@ -2075,14 +2118,16 @@ function mgRenderKeys(loc) {
   byId("mv-quick").replaceChildren(...quick);
   const mod = (label, value, cls) => key(label, cls, () => { mg.mod = mg.mod === value ? null : value; mgRenderKeys(loc); },
     {disabled: off, pressed: mg.mod === value, next: !mg.mod && !!route && route.ring === value});
+  const seatPlayer = d.players[loc.state.active_seat].player_id;
+  const switcher = inputSwitchKey(seatPlayer, mgMsg, () => mgRenderKeys(mgLocal()));
   byId("mv-mods").replaceChildren(mod("DOUBLE", "D", "k-black"), mod("TRIPLE", "T", "k-black"),
     key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}),
-    key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}));
-  const boardMode = inputModeOf(d.players[loc.state.active_seat].player_id) === "board";
+    key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}), ...switcher);
+  const boardMode = inputModeOf(seatPlayer) === "board";
   byId("mv-dartboard").hidden = !boardMode; byId("mv-keys").hidden = byId("mv-special").hidden = boardMode;
   if (boardMode) {                                        // tarcza zamiast siatki 1–20 i klawiszy 25/BULL (T20)
     byId("mv-mods").replaceChildren(key("PUDŁO", "k-black", () => mgThrow(0, "MISS"), {disabled: off}),
-      key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}));
+      key("↶", "k-black", () => mgUndo(), {disabled: off || loc.entries.length === 0}), ...switcher);
     boardMount(byId("mv-dartboard"), (seg, r, xy) => mgThrow(seg, r, "board", xy));
     boardHighlight(byId("mv-dartboard"), route);
     byId("mv-keys").replaceChildren(); byId("mv-special").replaceChildren();
@@ -2276,7 +2321,7 @@ async function trOpen(id) {
   if (tr.data && (tr.queue.length || tr.busy)) { trRenderGame(); return; }      // kolejka jeszcze nie zapisana
   try { tr.data = await api(`/api/trainings/${id}`); }
   catch (e) {
-    byId("tr-game-view").hidden = true; byId("tr-summary").hidden = false;
+    byId("tr-game-view").hidden = true; byId("tr-summary").hidden = false; updateInGame();
     const back = msEl("button", {type: "button", className: "ms-btn", textContent: "← Trening"});
     back.onclick = () => { location.hash = "#trening"; };
     byId("tr-summary").replaceChildren(msEl("p", {textContent: e.message}), back);
@@ -2344,7 +2389,6 @@ function trThrow(seg, ring, xy = null) {
   trEnqueue({kind: "dart", url: `/api/trainings/${tr.id}/darts`,
              body: {seg, ring, input_mode: xy ? "board" : "keys", ...(xy || {})}});
   if (navigator.vibrate) navigator.vibrate(20);
-  mgToast(mgLabel(seg, ring), () => trUndo(), "tr-toast");
   trRenderGame();
 }
 function trUndo() {
@@ -2381,6 +2425,7 @@ function trRenderGame() {
   if (!t) return;
   const over = t.status !== "in_progress";
   byId("tr-game-view").hidden = over; byId("tr-summary").hidden = !over;
+  updateInGame();
   if (over) { trRenderSummary(); return; }
   byId("tr-head").textContent = `${TR_GAMES[t.game]} · ${t.player.nick} · ${t.set.name}`;
   byId("tr-target").textContent = trTargetLabel(t.target) + (tr.queue.length ? " …" : "");
@@ -2396,16 +2441,17 @@ function trRenderKeys() {
   const target = t.target, ring = tr.mod || "S";          // klawisze nie czekają na serwer
   const any = target && target.ring === "ANY";
   const direct = (seg, r, extra = {}) => mgKey(mgLabel(seg, r), mgKeyClass(seg, r), () => trThrow(seg, r), extra);
+  const switcher = inputSwitchKey(t.player.id, trMsg, trRenderKeys);
   byId("tr-mods").replaceChildren(
     ...["D", "T"].map(v => mgKey(v === "D" ? "DOUBLE" : "TRIPLE", "k-black", () => { tr.mod = tr.mod === v ? null : v; trRenderKeys(); },
       {pressed: tr.mod === v, next: !tr.mod && !!target && target.ring === v})),
     mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),
-    mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}));
+    mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}), ...switcher);
   const boardMode = inputModeOf(t.player.id) === "board";
   byId("tr-dartboard").hidden = !boardMode; byId("tr-keys").hidden = byId("tr-special").hidden = boardMode;
   if (boardMode) {                                        // tarcza zamiast siatki 1–20 i klawiszy 25/BULL (T20)
     byId("tr-mods").replaceChildren(mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),
-      mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}));
+      mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}), ...switcher);
     boardMount(byId("tr-dartboard"), (seg, r, xy) => trThrow(seg, r, xy));
     boardHighlight(byId("tr-dartboard"), target);
     byId("tr-keys").replaceChildren(); byId("tr-special").replaceChildren();
@@ -2490,6 +2536,7 @@ function showTab() {
   else mgLeave();
   if (tab === "trening") showTrainingTab(TABS.includes(name) ? sub : undefined);
   else trLeave();
+  updateInGame();
 }
 window.addEventListener("hashchange", () => {
   showTab();

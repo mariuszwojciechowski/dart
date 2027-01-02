@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T24.1 — ekran gry bez skoków: mecz i trening (19.19.0)
+
+- `app.html`: w meczu kolejność pasek `← Mecz` → tabela → wiersz informacji → przyciski → `mv-retry`/`mv-msg`/`mv-sets`/„Przerwij mecz”; w treningu `←` (`tr-back`) i `tr-retry`/`tr-msg` pod przyciskami. Wiersz informacji ma stałą wysokość (dwie linie bez zawijania), N-darter to plakietka z liczbą (`visibility`, nie znika z układu, pokazuje ostatnią znaną wartość); „Pokazuj trasę: nie” chowa tekst przez `visibility`.
+- BUST, „Leg: X ✓”, „Zapisuję…” to nakładka na tabelę (`#mv-head`); klasa `in-game` na `body` chowa dolny pasek zakładek na ekranie gry; dymek po wizycie w meczu przy górnej krawędzi, w treningu dymka nie ma (`#tr-toast` usunięty).
+- Przełącznik „Tarcza”/„Klawiatura” w rzędzie `mv-mods`/`tr-mods` (piąta kolumna, tylko przy `can_edit`), `PUT /api/players/{id}/prefs` z obecnymi `prefs` i zmienionym `input`.
+- Testy: nowy `tests/test_game_layout_ui.py` (7), z `test_training_ui.py` zdjęte `id="tr-toast"`; zakres karty: 43 passed. Ręcznie (375 px, mecz i trening): przyciski nie przesuwają się przy 15 lotkach i BUST, 25/BULL widoczne bez przewijania, `←` wraca i mecz jest na liście trwających, przełącznik działa. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — Poprawka: kod zaproszenia wpisany z iPhone'a (19.18.3)
 
 - Zgłoszenie użytkowników: iPhone zamienia łącznik w kodzie na półpauzę, `secrets.compare_digest` na napisie spoza ASCII rzucał `TypeError` → błąd 500; klawiatura zmieniała też pierwszą literę na wielką → „Nieprawidłowy kod zaproszenia".

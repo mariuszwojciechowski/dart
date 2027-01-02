@@ -51,7 +51,7 @@ python3.12 -m venv .venv
 | 3 | T14.3 ✓ → T15.3 ✓ → T14.4 ✓ → T15b.2a ✓ → T17.3 ✓ → T18 ✓ → T13b ✓ → T13c ✓ | T17.2b ✓ → T17.2c ✓ → T16.1 ✓ |
 | | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 ✓ → T11.2 ✓ | T16b.1 ✓ → T20.1 ✓ → T19.1 ✓ → T21.1 ✓ → T09.5 ✓ |
 | 4 | T16b ✓ → T09.6 ✓ → T18.1 ✓ → T16b.3 ✓ → T16.2 ✓ → T19 ✓ → T20 ✓ → T16.2b ✓ → T21 ✓ → T16.2c ✓ → T21.2 ✓ | T16.2a ✓ → T19a ✓ → T20a ✓ → T20.2 ✓ |
-| 4b (uwagi z pierwszych gier) | **T24.1 → T24.2 → T24.3 → T25** | — |
+| 4b (uwagi z pierwszych gier) | T24.1 ✓ → **T24.2 → T24.3 → T25** | — |
 | 5 (po MVP) | T22.1 (po T22a) → T22.2 → T23 (po T23a) | T22a → T23a |
 
 Zależności między torami: T16.2 rusza, gdy T16.2a jest na `main`; T19 —
@@ -64,7 +64,7 @@ Etap 5: T22.1 rusza, gdy T22a jest na `main` i T25 jest zrobiona; T23 — gdy T2
 
 ## Karty
 
-Gotowe w `tasks/` (2027-01-02): tor A — T24.1, T24.2, T24.3, T25, T22.1, T22.2, T23; tor B — T22a, T23a.
+Gotowe w `tasks/` (2027-01-02): tor A — T24.2, T24.3, T25, T22.1, T22.2, T23; tor B — T22a, T23a.
 MVP zamknięte 2027-01-02: pełny pytest 716 passed.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
@@ -72,7 +72,6 @@ Każda karta w osobnej sesji. Po każdej partii — review Opusem
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T24.1 | ekran gry bez skoków: układ, N-darter, ukryty pasek, ←, dymki, przełącznik tarczy | Sonnet 5.5 medium | A |
 | T24.2 | treningi z jednym celem: cztery pola, historia kropkami (po T24.1) | Sonnet 5.5 medium | A |
 | T24.3 | podsumowanie meczu ze statystykami; unieważnianie w panelu admina | Sonnet 5.5 high | A |
 | T25 | Sprzęt: przebudowa Magazynu | Sonnet 5.5 high | A |

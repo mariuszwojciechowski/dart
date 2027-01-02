@@ -34,7 +34,7 @@ def test_form_has_six_games_and_six_presets(client):
 def test_game_screen_has_target_progress_keys_undo_toast_retry_and_menu(client):
     tab = _tab(_page(client))
     for element in ('id="tr-target"', 'id="tr-progress"', 'id="tr-keys"', 'id="tr-mods"',
-                    'id="tr-toast"', 'id="tr-retry"', 'id="tr-menu"'):
+                    'id="tr-retry"', 'id="tr-menu"'):
         assert element in tab
     assert "Zakończ trening" in tab
 
