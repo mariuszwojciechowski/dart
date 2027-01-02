@@ -38,7 +38,12 @@ nieparzyste), sety first to N (1–9), każdy gracz z zestawem „Domyślny",
 poprawka lotki zmieniająca przebieg lega → 409, reguły treningów A1–D2
 (PLAN §4, §5; karty T11.1c, T14.1, T14.2, T17.1, T17.2); ten sam gracz na dwóch miejscach meczu (po scaleniu) — ELO liczy
 każde miejsce osobno wobec rywali, parę z samym sobą pomija (2027-01-02, T16b.1 Q1); celem pola single jest środek wewnętrznego singla,
-57,45 mm od środka tarczy (2027-01-02, T20.1 Q1, karta T20.2).
+57,45 mm od środka tarczy (2027-01-02, T20.1 Q1, karta T20.2); turniej: tworzy każdy zalogowany,
+prowadzi twórca i admin, rozstawienie wg ELO albo losowo do wyboru, jeden
+format rund i osobny finał, walkower od prowadzącego (T22a, T22.1, T22.2);
+wykresy w czasie: średnia 3 lotek, checkout %, lotki na lega (przy jednym
+wariancie), wynik treningu, krok tydzień/miesiąc wg okresu (T23a, T23)
+(2027-01-02).
 
 ---
 

@@ -51,25 +51,30 @@ python3.12 -m venv .venv
 | 3 | T14.3 ✓ → T15.3 ✓ → T14.4 ✓ → T15b.2a ✓ → T17.3 ✓ → T18 ✓ → T13b ✓ → T13c ✓ | T17.2b ✓ → T17.2c ✓ → T16.1 ✓ |
 | | **T15.4** → **T17.4** (poprawki po review) → T15b.2 → T09.2 → T10 → T09.3 ✓ → T09.4 ✓ → T07.1 ✓ → T11.2 ✓ | T16b.1 ✓ → T20.1 ✓ → T19.1 ✓ → T21.1 ✓ → T09.5 ✓ |
 | 4 | T16b ✓ → T09.6 ✓ → T18.1 ✓ → T16b.3 ✓ → T16.2 ✓ → T19 ✓ → T20 ✓ → T16.2b ✓ → T21 ✓ → T16.2c ✓ → T21.2 ✓ | T16.2a ✓ → T19a ✓ → T20a ✓ → T20.2 ✓ |
-| po MVP | T22 (turniej), wykresy w czasie w statystykach (PLAN §8, karta do napisania) | — |
+| 5 (po MVP) | T22.1 (po T22a) → T22.2 → T23 (po T23a) | T22a → T23a |
 
 Zależności między torami: T16.2 rusza, gdy T16.2a jest na `main`; T19 —
 gdy T19a i T16.2; T20 — gdy T20a i T18.1; T21 — gdy T20 i T21.1.
 Tor A po T18.1 czeka na T16.2a, jeśli tor B jeszcze jej nie wypchnął.
+Etap 5: T22.1 rusza, gdy T22a jest na `main`; T23 — gdy T23a i T22.2.
 
 **Blokady** (karty nienapisane albo wstrzymane): brak.
 
 ## Karty
 
-Gotowe w `tasks/` (2027-01-02): tor A — brak; tor B — brak.
+Gotowe w `tasks/` (2027-01-02): tor A — T22.1, T22.2, T23; tor B — T22a, T23a.
+MVP zamknięte 2027-01-02: pełny pytest 716 passed.
 
 Każda karta w osobnej sesji. Po każdej partii — review Opusem
 (`/code-review`) i karty poprawek.
 
 | Karta | Zakres | Implementuje | Tor |
 |---|---|---|---|
-| T22 | turniej (po MVP) | później | A |
-| — | wykresy w czasie w statystykach (po MVP) | karta do napisania | A |
+| T22a | drabinka turnieju — silnik | Sonnet 5.5 medium | B |
+| T23a | wykresy w czasie — serwis | Sonnet 5.5 medium | B |
+| T22.1 | turniej — model, serwis, API (po T22a) | Sonnet 5.5 high | A |
+| T22.2 | turniej — zakładka i drabinka | Sonnet 5.5 medium | A |
+| T23 | wykresy w czasie — API i UI (po T23a) | Sonnet 5.5 medium | A |
 
 Odpowiedniki GPT-6 dla kolumny „Implementuje" — CLAUDE.md, skala modeli.
 
@@ -108,3 +113,4 @@ po przeczytaniu kodu, na którym stoją.
 | K21 | wykonana 2027-01-02 (po review T19–T20, bez poprawek) | T21 | Opus high | A |
 | K22 | wykonana 2027-01-02 (decyzja: lotki na lega per wariant) | T16.2c | Opus high | A |
 | K23 | wykonana 2027-01-02 (po review T21) | T21.2 | Opus high | A |
+| K24 | wykonana 2027-01-02 (etap 5, decyzje właściciela: turniej, wykresy) | T22a, T22.1, T22.2, T23a, T23 | Opus high | A, B |
