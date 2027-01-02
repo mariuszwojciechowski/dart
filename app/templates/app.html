@@ -171,8 +171,15 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .tr-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 #tr-head { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .tr-target { background: var(--black-2); border-radius: 10px; padding: 14px 10px; margin: 8px 0; text-align: center; font-size: 40px; font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
-.tr-last { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; margin: 8px 0; }
-.tr-dart { padding: 4px 8px; border-radius: 8px; border: 1px solid #554f4b; font-weight: 700; }
+.tr-last { display: flex; flex-wrap: nowrap; overflow-x: auto; align-items: center; gap: 6px; height: 38px; margin: 8px 0; scrollbar-width: none; }
+.tr-last::-webkit-scrollbar { display: none; }
+.tr-dart { flex: none; white-space: nowrap; padding: 4px 8px; border-radius: 8px; border: 1px solid #554f4b; font-weight: 700; }
+.tr-dot { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #8a837d; }
+.tr-dot.s { background: var(--green); border-color: var(--green); }
+.tr-dot.d { background: var(--cream); border-color: var(--cream); }
+.tr-dot.t { background: var(--red); border-color: var(--red); }
+.tr-dot.miss { background: transparent; border-color: #8a837d; }
+.tr-dot.pending { opacity: .5; }
 .tr-dart.hit { background: var(--green); border-color: var(--green); }
 .tr-dart.pending { opacity: .5; }
 #tr-summary { background: var(--black-2); border-radius: 10px; padding: 14px; }
@@ -188,6 +195,10 @@ details.player-card > summary { cursor: pointer; margin-bottom: 6px; }
 .mv-key { font: inherit; font-size: 18px; font-weight: 700; min-height: 48px; padding: 4px; border-radius: 8px; border: 1px solid #554f4b; cursor: pointer; }
 .mv-key:disabled { opacity: .35; cursor: default; }
 .mv-key.sm { font-size: 13px; }
+.mv-keys.four { grid-template-columns: repeat(2, 1fr); gap: 10px; }          /* cztery duże pola treningu z jednym celem (T24.2) */
+.mv-keys.four .mv-key { min-height: 96px; font-size: 30px; }
+.mv-keys.four .mv-key.wide { grid-column: 1 / -1; }
+.mv-keys.n2 .mv-key.sw { grid-column: auto; }
 .mv-key.sw { grid-column: 5; }
 .mv-key.k-black { background: var(--black-2); color: var(--cream); }
 .mv-key.k-cream { background: var(--cream); color: var(--black); border-color: var(--cream); }
@@ -471,6 +482,7 @@ nav.tabs a[aria-current="page"] { opacity: 1; color: var(--red-text); font-weigh
         <div id="tr-dartboard" class="dartboard" hidden></div>
         <div id="tr-keys" class="mv-keys n5"></div>
         <div id="tr-special" class="mv-keys n2"></div>
+        <div id="tr-under" class="mv-keys n2" hidden></div>
         <div id="tr-retry" class="mv-retry" role="alert" hidden>Nie zapisano — <button type="button" id="tr-retry-btn" class="ms-btn">Ponów</button></div>
         <div id="tr-msg" class="player-error" role="status"></div>
       </div>
@@ -2430,10 +2442,31 @@ function trRenderGame() {
   byId("tr-head").textContent = `${TR_GAMES[t.game]} · ${t.player.nick} · ${t.set.name}`;
   byId("tr-target").textContent = trTargetLabel(t.target) + (tr.queue.length ? " …" : "");
   byId("tr-progress").textContent = trProgressText(t);
-  byId("tr-last").replaceChildren(...trShownDarts().slice(-12).map(d =>
-    msEl("span", {className: "tr-dart" + (d.hit ? " hit" : "") + (d.pending ? " pending" : ""), textContent: mgLabel(d.seg, d.ring)})));
+  const last = byId("tr-last");
+  last.replaceChildren(...trShownDarts().slice(-30).map(d => {
+    if (!TR_FOUR_KEYS.has(t.game))
+      return msEl("span", {className: "tr-dart" + (d.hit ? " hit" : "") + (d.pending ? " pending" : ""), textContent: mgLabel(d.seg, d.ring)});
+    const dot = msEl("span", {className: `tr-dot ${d.ring === "MISS" ? "miss" : d.ring.toLowerCase()}` + (d.pending ? " pending" : "")});
+    dot.setAttribute("aria-label", mgLabel(d.seg, d.ring));
+    return dot;
+  }));
+  last.scrollLeft = last.scrollWidth;                     // najnowsza lotka po prawej
   trRenderRetry();
   trRenderKeys();
+}
+// Treningi z jednym celem naraz: cztery duże pola zamiast klawiatury (T24.2).
+const TR_FOUR_KEYS = new Set(["target_practice", "around_clock", "bobs27"]);
+const TR_RING_CLASS = {S: "k-green", D: "k-cream", T: "k-red"};
+function trRenderFourKeys(t) {
+  const target = t.target, box = byId("tr-keys");
+  // Cel zmienia tylko serwer: przy niepustej kolejce pola czekają, chyba że cel jest stały (celność bez `*`).
+  const fixed = t.game === "target_practice" && typeof t.config.target === "string" && !t.config.target.includes("*");
+  const off = tr.queue.length > 0 && !fixed;
+  box.className = "mv-keys four";
+  if (!target) { box.replaceChildren(); return; }
+  const field = r => mgKey(mgLabel(target.seg, r), TR_RING_CLASS[r], () => trThrow(target.seg, r), {disabled: off, next: target.ring === r});
+  box.replaceChildren(...(target.seg === 25 ? ["S", "D"] : ["S", "D", "T"]).map(field),
+    mgKey("PUDŁO", target.seg === 25 ? "k-black wide" : "k-black", () => trThrow(0, "MISS"), {disabled: off}));
 }
 function trRenderKeys() {
   const t = tr.data;
@@ -2442,12 +2475,23 @@ function trRenderKeys() {
   const any = target && target.ring === "ANY";
   const direct = (seg, r, extra = {}) => mgKey(mgLabel(seg, r), mgKeyClass(seg, r), () => trThrow(seg, r), extra);
   const switcher = inputSwitchKey(t.player.id, trMsg, trRenderKeys);
+  const boardMode = inputModeOf(t.player.id) === "board";
+  // Kolejka stoi (brak sieci): gracz sam wybiera pole na dawnej klawiaturze.
+  const four = TR_FOUR_KEYS.has(t.game) && !boardMode && !(tr.stalled && tr.queue.length > 0);
+  byId("tr-mods").hidden = four; byId("tr-under").hidden = !four;
+  if (four) {
+    byId("tr-dartboard").hidden = true; byId("tr-special").hidden = true;
+    byId("tr-keys").hidden = false; byId("tr-special").replaceChildren();
+    byId("tr-under").replaceChildren(mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}), ...switcher);
+    trRenderFourKeys(t);
+    return;
+  }
+  byId("tr-keys").className = "mv-keys n5";
   byId("tr-mods").replaceChildren(
     ...["D", "T"].map(v => mgKey(v === "D" ? "DOUBLE" : "TRIPLE", "k-black", () => { tr.mod = tr.mod === v ? null : v; trRenderKeys(); },
       {pressed: tr.mod === v, next: !tr.mod && !!target && target.ring === v})),
     mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),
     mgKey("↶", "k-black", () => trUndo(), {disabled: trShownDarts().length === 0}), ...switcher);
-  const boardMode = inputModeOf(t.player.id) === "board";
   byId("tr-dartboard").hidden = !boardMode; byId("tr-keys").hidden = byId("tr-special").hidden = boardMode;
   if (boardMode) {                                        // tarcza zamiast siatki 1–20 i klawiszy 25/BULL (T20)
     byId("tr-mods").replaceChildren(mgKey("PUDŁO", "k-black", () => trThrow(0, "MISS")),

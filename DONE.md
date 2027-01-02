@@ -1,5 +1,12 @@
 # DONE — zrobione karty
 
+## 2027-01-02 — T24.2 — treningi z jednym celem: cztery pola i historia kropkami (19.20.0)
+
+- `app.html`: w `target_practice`, `around_clock` i `bobs27` (stała `TR_FOUR_KEYS`) wpis to cztery duże pola 2×2 (`trRenderFourKeys`): `S/D/T{n}` i `PUDŁO`, dla Bulla `25`, `BULL`, `PUDŁO`; pole równe pierścieniowi celu ma obwódkę `next`, bez celu brak pól. Pod polami rząd `↶` + przełącznik Tarcza/Klawiatura (`#tr-under`).
+- Przy niepustej kolejce pola są wyłączone do odpowiedzi serwera (wyjątek: celność ze stałym celem bez `*`); gdy kolejka stoi (`tr.stalled`), wraca dawna klawiatura. Gracz z „Wpis lotek: tarcza” ma tarczę jak dotąd.
+- `#tr-last`: jedna linia bez zawijania, `overflow-x: auto`, stała wysokość, do 30 lotek, przewinięta do najnowszej; w trzech grach kropki `.tr-dot` (S zielona, D kremowa, T czerwona, pudło pusta) z `aria-label`, w pozostałych napisy jak dotąd.
+- Testy: nowy `tests/test_training_four_keys_ui.py` (5); zakres karty: 41 passed. Ręcznie (375 px): S20 ×20 lotek, Bull, D losowy (cel co 3 lotki), dookoła zegara, Bob's 27, tryb offline → klawiatura → cztery pola, przełącznik na tarczę. Pełnej suity nie uruchamiano.
+
 ## 2027-01-02 — T24.1 — ekran gry bez skoków: mecz i trening (19.19.0)
 
 - `app.html`: w meczu kolejność pasek `← Mecz` → tabela → wiersz informacji → przyciski → `mv-retry`/`mv-msg`/`mv-sets`/„Przerwij mecz”; w treningu `←` (`tr-back`) i `tr-retry`/`tr-msg` pod przyciskami. Wiersz informacji ma stałą wysokość (dwie linie bez zawijania), N-darter to plakietka z liczbą (`visibility`, nie znika z układu, pokazuje ostatnią znaną wartość); „Pokazuj trasę: nie” chowa tekst przez `visibility`.
