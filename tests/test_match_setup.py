@@ -1,5 +1,7 @@
 """T15.1 — zakładka Mecz: formularz startu meczu i widok meczu.
 Testy akceptacyjne z karty T15.1: nie zmieniaj ich, żeby przeszły (CLAUDE.md)."""
+import re
+
 from conftest import register
 
 
@@ -20,7 +22,7 @@ def _home(client):
 
 def test_match_screen_has_no_back_menu_or_left_line(client):
     html = _home(client)
-    for forbidden in ('id="mv-back"', 'id="mv-menu-btn"', 'id="mv-left"'):
+    for forbidden in ('id="mv-menu-btn"', 'id="mv-left"'):
         assert forbidden not in html
 
 
@@ -31,8 +33,10 @@ def test_match_screen_order_keys_sets_abandon(client):
 
 def test_board_is_first_element_with_id_in_game(client):
     html = _home(client)
+    # T24.1 (decyzja właściciela 2027-01-02): pasek z `← Mecz`, zaraz po nim `#mv-head` z tabelą wyników
     game = html.split('id="mv-game"', 1)[1]
-    assert game.lstrip(' >\n').startswith('<div id="mv-board"')
+    assert re.match(r'\s*>\s*<div class="mv-bar"><button[^>]*id="mv-back"[^>]*>[^<]*</button></div>\s*'
+                    r'<div id="mv-head">\s*<div id="mv-board"', game)
 
 
 def test_match_screen_has_no_old_texts(client):

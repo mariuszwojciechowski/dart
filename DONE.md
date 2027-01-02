@@ -22,6 +22,7 @@
 - Testy: nowy `tests/test_training_four_keys_ui.py` (5); zakres karty: 41 passed. Ręcznie (375 px): S20 ×20 lotek, Bull, D losowy (cel co 3 lotki), dookoła zegara, Bob's 27, tryb offline → klawiatura → cztery pola, przełącznik na tarczę. Pełnej suity nie uruchamiano.
 
 ## 2027-01-02 — T24.1 — ekran gry bez skoków: mecz i trening (19.19.0)
+- Zmiana starych testów T15.3 w `tests/test_match_setup.py` (decyzja właściciela 2027-01-02, sprzeczne z T24.1): `id="mv-back"` zdjęte z listy zakazanych w `test_match_screen_has_no_back_menu_or_left_line`; `test_board_is_first_element_with_id_in_game` sprawdza, że `#mv-game` zaczyna się od paska z `mv-back`, a zaraz po nim idzie `<div id="mv-head">` z `mv-board`. Pełny pytest wcześniej: 746 passed, 2 failed (te dwa testy).
 
 - `app.html`: w meczu kolejność pasek `← Mecz` → tabela → wiersz informacji → przyciski → `mv-retry`/`mv-msg`/`mv-sets`/„Przerwij mecz”; w treningu `←` (`tr-back`) i `tr-retry`/`tr-msg` pod przyciskami. Wiersz informacji ma stałą wysokość (dwie linie bez zawijania), N-darter to plakietka z liczbą (`visibility`, nie znika z układu, pokazuje ostatnią znaną wartość); „Pokazuj trasę: nie” chowa tekst przez `visibility`.
 - BUST, „Leg: X ✓”, „Zapisuję…” to nakładka na tabelę (`#mv-head`); klasa `in-game` na `body` chowa dolny pasek zakładek na ekranie gry; dymek po wizycie w meczu przy górnej krawędzi, w treningu dymka nie ma (`#tr-toast` usunięty).
